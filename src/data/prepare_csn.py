@@ -170,7 +170,8 @@ def rebuild_adv(code, proc_code, adv_code):
 
 
 def process(item):
-    split, idx, r = item
+    split, idx, line = item
+    r = json.loads(line)
     out = {"id": f"{split}_{idx}", "func_name": r.get("func_name"),
            "code_tokens": r["code_tokens"], "adv_code_tokens": r.get("adv_code_tokens"),
            "summary": " ".join(" ".join(r["docstring_tokens"]).replace("\n", " ").split())}
@@ -208,13 +209,17 @@ def main():
     report = {}
     for split in ["train", "valid", "test"]:
         src = os.path.join(args.raw_dir, f"{split}.jsonl")
-        with open(src) as f:
-            rows = [json.loads(l) for i, l in enumerate(f) if args.limit is None or i < args.limit]
-        with Pool(args.workers) as pool:
-            results = pool.map(process, [(split, i, r) for i, r in enumerate(rows)], chunksize=256)
+
+        def lines():   # stream raw lines; workers parse them (keeps memory flat)
+            with open(src) as f:
+                for i, line in enumerate(f):
+                    if args.limit is not None and i >= args.limit:
+                        return
+                    yield split, i, line
+
         c = Counter()
-        with open(os.path.join(args.out_dir, f"{split}.jsonl"), "w") as f:
-            for out, st in results:
+        with Pool(args.workers) as pool, open(os.path.join(args.out_dir, f"{split}.jsonl"), "w") as f:
+            for out, st in pool.imap(process, lines(), chunksize=64):   # imap keeps row order
                 f.write(json.dumps(out) + "\n")
                 c["rows"] += 1
                 c["parse_fail"] += st.get("parse_fail", 0)
