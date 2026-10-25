@@ -1,6 +1,7 @@
 # STATUS
 Current phase: 0 (GATE 0a cleared 2026-10-25) | Next gate: 0b
-Hung approved running 0.2–0.5 (2026-10-25): stop after the smoke test and report.
+Hung approved running through **0.7** (2026-10-25). 0.6 timing is folded into the 0.7 training jobs (one GPU request
+per small model); large models get 200-step timing-only jobs. Monitor, and on errors cancel/fix/resubmit.
 
 ## Checklist
 - [x] 0.1 repo notes  - [x] GATE 0a  - [x] 0.2 env  - [x] 0.3 downloads (models; data via upload)  - [ ] 0.4 data

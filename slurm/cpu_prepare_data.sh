@@ -47,7 +47,7 @@ echo "Job $SLURM_JOB_ID (task ${SLURM_ARRAY_TASK_ID:-0}) on $(hostname), started
 
 cd "$REPO"
 python -I src/data/prepare_csn.py \
-  --raw_dir "$EMSE/data/raw_conference/extracted" \
+  --raw_dir "$EMSE/poison_data" \
   --out_dir "$EMSE/data/base" \
   --workers "$SLURM_CPUS_PER_TASK" \
   --report docs/data_report.md
