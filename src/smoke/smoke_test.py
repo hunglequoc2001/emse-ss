@@ -79,8 +79,8 @@ def train(args, entry, mode):
         state = torch.load(ckpt, map_location="cuda", weights_only=False)
         model.load_state_dict(state["model"])
         opt.load_state_dict(state["optim"])
-        torch.set_rng_state(state["rng_cpu"])
-        torch.cuda.set_rng_state(state["rng_cuda"])
+        torch.set_rng_state(state["rng_cpu"].cpu())     # map_location moved these to the GPU
+        torch.cuda.set_rng_state(state["rng_cuda"].cpu())
         start, losses = state["step"], state["losses"]
         print(f"resumed at step {start}", flush=True)
 
