@@ -67,7 +67,7 @@ GPU_NAME=$(nvidia-smi --query-gpu=name --format=csv,noheader | head -1 | tr ' ' 
 OUT=$EMSE/runs/_smoke/$MODEL/$GPU_NAME
 mkdir -p "$OUT"
 python src/smoke/smoke_test.py --model "$MODEL" --models_cfg configs/models.yaml \
-  --data "$EMSE/data/base/train.jsonl" --n_fwd 8 --n_train 64 --steps 20 --out "$OUT"
+  --data "${SMOKE_DATA:-$EMSE/data/smoke/samples.jsonl}" --n_fwd 8 --n_train 64 --steps 20 --out "$OUT"
 
 echo "Finished $(date) with exit code ${STATUS:-0}"
 exit "${STATUS:-0}"

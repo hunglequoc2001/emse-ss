@@ -39,3 +39,8 @@ wandb/
 .vscode/
 .idea/
 .DS_Store
+
+# Uploaded raw datasets (never commit)
+/poison_data/
+*.jsonl
+!results/*.jsonl
