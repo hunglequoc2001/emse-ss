@@ -13,6 +13,7 @@ import argparse
 import json
 import os
 import random
+import re
 import signal
 import subprocess
 import sys
@@ -144,11 +145,27 @@ def info(args, entry):
         json.dump(res, f, indent=1)
 
 
+def parse_steps(log, mode):
+    """{step: loss} from a stage log's '[mode] step N loss X' lines."""
+    out = {}
+    for line in open(log):
+        m = re.match(rf"\[{mode}\] step (\d+) loss ([\d.]+)", line)
+        if m:
+            out[int(m.group(1))] = float(m.group(2))
+    return out
+
+
 def run_stage(args, mode):
     cmd = [sys.executable, os.path.abspath(__file__), "--model", args.model, "--data", args.data,
            "--out", args.out, "--n_fwd", str(args.n_fwd), "--n_train", str(args.n_train), "--stage", mode]
     print(f"=== stage {mode}", flush=True)
-    return subprocess.run(cmd).returncode
+    # Tee the stage output to a file too: the crash stage is SIGKILLed before it can write its losses.
+    with open(os.path.join(args.out, f"stage_{mode}.log"), "w") as log:
+        p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        for line in p.stdout:
+            sys.stdout.write(line)
+            log.write(line)
+        return p.wait()
 
 
 def main():
@@ -178,10 +195,15 @@ def main():
         full = {int(k): v for k, v in json.load(open(os.path.join(args.out, "losses_full.json"))).items()}
         res = {int(k): v for k, v in json.load(open(os.path.join(args.out, "losses_resume.json"))).items()}
         first, last = np.mean([full[s] for s in range(1, 6)]), np.mean([full[s] for s in range(16, 21)])
-        diff = max(abs(full[s] - res[s]) for s in range(CKPT_STEP + 1, STEPS + 1))
+        crash = parse_steps(os.path.join(args.out, "stage_crash.log"), "crash")
+        # Resume correctness: the resumed run must reproduce the crashed run's post-checkpoint steps.
+        # (Comparing with the separate `full` run mixes in ordinary GPU nondeterminism.)
+        overlap = [s for s in range(CKPT_STEP + 1, KILL_STEP + 1) if s in crash and s in res]
+        diff = max(abs(crash[s] - res[s]) for s in overlap) if overlap else float("inf")
+        drift = max(abs(full[s] - res[s]) for s in range(CKPT_STEP + 1, STEPS + 1))
         report.update(loss_first5=first, loss_last5=last, loss_decreases=bool(last < first),
-                      resume_max_abs_diff=diff, resume_matches=bool(diff < 0.05),
-                      crash_was_killed=rc["crash"] == -signal.SIGKILL)
+                      resume_vs_crash_max_abs_diff=diff, resume_matches=bool(diff < 1e-3),
+                      full_vs_resume_drift=drift, crash_was_killed=rc["crash"] == -signal.SIGKILL)
     except (FileNotFoundError, KeyError) as e:
         report["error"] = repr(e)
     report["info"] = json.load(open(os.path.join(args.out, "info.json"))) if os.path.exists(os.path.join(args.out, "info.json")) else None

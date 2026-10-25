@@ -58,7 +58,7 @@ nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
 cd "$REPO"
 python src/train/finetune.py --model "$MODEL" --models_cfg configs/models.yaml \
   --train_cfg configs/train_defaults.yaml --train "$EMSE/data/base/train.jsonl" \
-  --out "$OUT" --max_steps 200 --timing_only --seed 42 --timing_json "$OUT/timing.json"
+  --out "$OUT" --max_steps 210 --timing_only --seed 42 --timing_json "$OUT/timing.json"
 
 echo "Finished $(date) with exit code ${STATUS:-0}"
 exit "${STATUS:-0}"
