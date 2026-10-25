@@ -1,5 +1,5 @@
 # STATUS
-Current phase: 0 | Next gate: **0a (waiting for Hung: env rebuild, push)**
+Current phase: 0 | Next gate: **0a (waiting: repo made private, epoch question)**
 
 ## Checklist
 - [x] 0.1 repo notes  - [ ] 0.2 env  - [ ] 0.3 downloads  - [ ] 0.4 data
@@ -77,10 +77,9 @@ of CLAUDE.md should be updated.
    (anaconda3 isn't a module on Hazel, and since `set -e` comes after activation, the job would have run the
    system Python silently); activation check; `module load cuda` enabled (global rule). All drafts are rebased on it.
 5. ~~Repo location~~ Keep `$SCRATCH/emse` (Hung). Remote: https://github.com/hunglequoc2001/emse-ss.git
-   (added as `origin`). **It's PUBLIC** (GitHub API: `private=false`). Not pushed yet: should it be private? The
-   runbook says push often, and the repo will hold unpublished methods and results (CLAUDE.md, STATUS.md, results.jsonl).
-6. ~~Environment~~ `$ENVS/emse` (Hung). It's **Python 3.9** and empty. Recent transformers (5.x), vLLM and PyTorch
-   need ≥ 3.10, so recreate it in place with Python 3.11 at step 0.2?
-7. CodeBERT/CodeT5 hyperparameters: only needed to describe the conference setup in the journal text, since they're
-   not re-run. Low priority.
+   (added as `origin`). Hung decided to make it **private** (2026-10-25). No `gh` CLI or GitHub auth on Hazel, so Hung
+   switches visibility in the web UI. Push only after the GitHub API shows `private=true` (unauthenticated → 404).
+6. ~~Environment~~ `$ENVS/emse`, rebuilt in place with Python 3.11 at step 0.2 (approved by Hung, 2026-10-25).
+7. Hung prefers **5 epochs** for less run time. Unclear which training this applies to: CodeBERT/CodeT5 aren't re-run,
+   and the new models' §4.8 default is 3 epochs, so 5 would take longer. Asked Hung (2026-10-25).
 8. `$EMSE` and `$RS` aren't set in `~/.bashrc`; `$RS/emse` doesn't exist yet.
