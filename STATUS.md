@@ -1,5 +1,6 @@
 # STATUS
 Current phase: 0 (GATE 0a cleared 2026-10-25) | Next gate: 0b
+Hung approved running 0.2–0.5 (2026-10-25): stop after the smoke test and report.
 
 ## Checklist
 - [x] 0.1 repo notes  - [x] GATE 0a  - [ ] 0.2 env (in progress)  - [ ] 0.3 downloads  - [ ] 0.4 data

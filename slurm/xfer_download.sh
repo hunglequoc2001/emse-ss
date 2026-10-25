@@ -51,7 +51,7 @@ MODELS=(
 )
 for m in "${MODELS[@]}"; do
   echo "== $m"
-  hf download "$m" --exclude "*.pth" "original/*"   # into $HF_HOME/hub
+  hf download "$m" --exclude "*.pth" --exclude "original/*"   # into $HF_HOME/hub
 done
 
 # Conference data (README link): one archive, downloaded into its own fresh directory.

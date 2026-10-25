@@ -1,0 +1,32 @@
+# Model registry (CLAUDE.md §4.1). Checked against the HF API on 2026-10-25.
+# size: small = full grid (lr 2e-5), large = subset (lr 1e-5), per §4.8.
+qwen35-2b:
+  repo: Qwen/Qwen3.5-2B-Base
+  family: qwen3_5          # hybrid: 3 Gated DeltaNet layers + 1 full-attention layer per block; ships a vision tower
+  size: small
+  lr: 2.0e-5
+granite41-3b:
+  repo: ibm-granite/granite-4.1-3b-base
+  family: granite
+  size: small
+  lr: 2.0e-5
+qwen35-9b:
+  repo: Qwen/Qwen3.5-9B-Base
+  family: qwen3_5
+  size: large
+  lr: 1.0e-5
+granite41-8b:
+  repo: ibm-granite/granite-4.1-8b-base
+  family: granite
+  size: large
+  lr: 1.0e-5
+qwen25c-1.5b:
+  repo: Qwen/Qwen2.5-Coder-1.5B
+  family: qwen2
+  size: small
+  lr: 2.0e-5
+# A4 generator (Phase 2); not fine-tuned
+qwen35-9b-instruct:
+  repo: Qwen/Qwen3.5-9B
+  family: qwen3_5
+  role: generator
