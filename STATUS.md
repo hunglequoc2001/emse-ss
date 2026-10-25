@@ -3,7 +3,7 @@ Current phase: 0 (GATE 0a cleared 2026-10-25) | Next gate: 0b
 Hung approved running 0.2–0.5 (2026-10-25): stop after the smoke test and report.
 
 ## Checklist
-- [x] 0.1 repo notes  - [x] GATE 0a  - [ ] 0.2 env (in progress)  - [ ] 0.3 downloads  - [ ] 0.4 data
+- [x] 0.1 repo notes  - [x] GATE 0a  - [x] 0.2 env  - [ ] 0.3 downloads (job 1542925)  - [ ] 0.4 data
 - [ ] 0.5 smoke test  - [ ] 0.6 timing  - [ ] 0.7 clean baselines  - [ ] GATE 0b
 - [ ] 1.1 runner  - [ ] 1.2 three scenarios  - [ ] GATE 1a  - [ ] 1.3 small grid
 - [ ] 1.3b chunked vs global SVD  - [ ] 1.4 screening validation  - [ ] 1.5 large subset  - [ ] GATE 1b
@@ -17,7 +17,7 @@ Drafted, not submitted: Slurm scripts for 0.3–0.7 (`slurm/`), env commands (`d
 ## Jobs
 | date | job id | what | partition/GPU | state | notes |
 |---|---|---|---|---|---|
-| — | — | none submitted this session | — | — | — |
+| 2026-10-25 | 1542925 | 0.3 models + conference data download (`slurm/xfer_download.sh`) | xfer | PENDING | |
 
 ## GATE 0a summary (2026-10-25)
 
@@ -63,6 +63,12 @@ of CLAUDE.md should be updated.
 | glm47-flash | zai-org/GLM-4.7-Flash | Glm4MoeLiteForCausalLM | 47 / 2048, 64 routed experts | needs transformers ≥ 5.0.0rc0 |
 | A4 generator | **Qwen/Qwen3.5-9B** | post-trained, has chat template | 32 / 4096 | `Qwen/Qwen3.5-9B-Instruct` does not exist. Disable thinking mode when generating. |
 | A4 alternative | ibm-granite/granite-4.2-8b | GraniteForCausalLM | | exists |
+
+## Environment (0.2, done 2026-10-25)
+`$ENVS/emse`: conda-forge Python 3.11.17 (it replaced an empty 3.9 venv). torch 2.13.0 (CUDA 13.0 build; arch sm_75–sm_120),
+transformers 5.19.0, vllm 0.32.0, flash-linear-attention 0.6.0, triton 3.7.1, bitsandbytes 0.50.2. `pip check` is clean.
+Pins are in `requirements.txt`. `causal-conv1d` isn't installed, so transformers uses its PyTorch fallback for the
+Qwen3.5 short conv. Conda's package cache was redirected to `$SCRATCH/conda_pkgs` (the default is `~/.conda/pkgs`).
 
 ## Compute estimate (from 0.6)
 | model | h/epoch | h/training | trainings planned | GPU-h |
