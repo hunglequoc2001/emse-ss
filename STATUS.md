@@ -77,8 +77,8 @@ of CLAUDE.md should be updated.
    (anaconda3 isn't a module on Hazel, and since `set -e` comes after activation, the job would have run the
    system Python silently); activation check; `module load cuda` enabled (global rule). All drafts are rebased on it.
 5. ~~Repo location~~ Keep `$SCRATCH/emse` (Hung). Remote: https://github.com/hunglequoc2001/emse-ss.git
-   (added as `origin`). Now **private** (unauthenticated API → 404, checked 2026-10-25). **Push blocked:** Hazel has no
-   GitHub credentials (`ssh -T git@github.com` → Permission denied (publickey); no credential helper; no `gh`).
+   Now **private** (checked 2026-10-25). Push works over SSH with a repo deploy key (`~/.ssh/id_ed25519_emse`, write
+   access); `origin` = `git@github.com:hunglequoc2001/emse-ss.git`.
 6. ~~Environment~~ `$ENVS/emse`, rebuilt in place with Python 3.11 at step 0.2 (approved by Hung, 2026-10-25).
 7. ~~Epochs~~ CodeBERT: 5 epochs (Hung, 2026-10-25; upstream default is 10). Qwen/Granite: keep the §4.8 guideline of
    3 epochs.
