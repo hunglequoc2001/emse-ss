@@ -4,8 +4,8 @@ Hung approved running through **0.7** (2026-10-25). 0.6 timing is folded into th
 per small model); large models get 200-step timing-only jobs. Monitor, and on errors cancel/fix/resubmit.
 
 ## Checklist
-- [x] 0.1 repo notes  - [x] GATE 0a  - [x] 0.2 env  - [x] 0.3 downloads (models; data via upload)  - [ ] 0.4 data
-- [ ] 0.5 smoke test  - [ ] 0.6 timing  - [ ] 0.7 clean baselines  - [ ] GATE 0b
+- [x] 0.1 repo notes  - [x] GATE 0a  - [x] 0.2 env  - [x] 0.3 downloads (models; data via upload)  - [ ] 0.4 data (job 1543178)
+- [x] 0.5 smoke test  - [ ] 0.6 timing  - [ ] 0.7 clean baselines  - [ ] GATE 0b
 - [ ] 1.1 runner  - [ ] 1.2 three scenarios  - [ ] GATE 1a  - [ ] 1.3 small grid
 - [ ] 1.3b chunked vs global SVD  - [ ] 1.4 screening validation  - [ ] 1.5 large subset  - [ ] GATE 1b
 - [ ] 2.1 triggers  - [ ] 2.2 pilot  - [ ] GATE 2a  - [ ] 2.3 grid  - [ ] GATE 2b
@@ -19,8 +19,11 @@ Drafted, not submitted: Slurm scripts for 0.3–0.7 (`slurm/`), env commands (`d
 | date | job id | what | partition/GPU | state | notes |
 |---|---|---|---|---|---|
 | 2026-10-25 | 1542925 | 0.3 models + conference data download (`slurm/xfer_download.sh`) | xfer | FAILED (partial) | All 6 models OK (65 GB, all shards checked). gdown refused the Drive file (sharing/quota). Hung uploaded the data from bxu22's machine to `$EMSE/poison_data/` instead. |
-| 2026-10-25 | 1543118 | 0.5 smoke test, 5 models (`slurm/gpu_smoke.sh`, stdlib samples) | gpu_partners / rtx_6000_pro (Blackwell) | RUNNING | |
-| 2026-10-25 | 1543119 | 0.5 smoke test, qwen35-2b, Hopper kernel check | gpu_partners / h200 | PENDING | |
+| 2026-10-25 | 1543118 | 0.5 smoke test, 5 models (`slurm/gpu_smoke.sh`, stdlib samples) | gpu_partners / rtx_6000_pro (Blackwell) | done | Tasks 1–4 PASS under the corrected resume check (`src/smoke/check_smoke_log.py`); Slurm shows FAILED for 1 and 4 because of the old, too-strict check. Task 0 hit a resume RNG bug (fixed). |
+| 2026-10-25 | 1543119 | 0.5 smoke test, qwen35-2b, Hopper | gpu_partners / h200 | PASS | |
+| 2026-10-25 | 1543148 | 0.4 data prep | compute | OUT_OF_MEMORY | Loaded all rows at once; fixed by streaming through `imap`. |
+| 2026-10-25 | 1543149 | 0.5 re-run of qwen35-2b on Blackwell after the RNG fix | gpu_partners / rtx_6000_pro | PASS | |
+| 2026-10-25 | 1543178 | 0.4 data prep (re-run) | compute | PENDING | |
 
 ## GATE 0a summary (2026-10-25)
 
@@ -72,6 +75,22 @@ of CLAUDE.md should be updated.
 transformers 5.19.0, vllm 0.32.0, flash-linear-attention 0.6.0, triton 3.7.1, bitsandbytes 0.50.2. `pip check` is clean.
 Pins are in `requirements.txt`. `causal-conv1d` isn't installed, so transformers uses its PyTorch fallback for the
 Qwen3.5 short conv. Conda's package cache was redirected to `$SCRATCH/conda_pkgs` (the default is `~/.conda/pkgs`).
+
+## Smoke test (0.5, 2026-10-25): all models PASS on Blackwell (sm_120); qwen35-2b also on Hopper (H200)
+| model | layers | hidden | vocab | params | full-attention layers | pad / eos | peak mem (smoke) |
+|---|---|---|---|---|---|---|---|
+| qwen35-2b | 24 | 2048 | 248,320 | 1.88B | 3,7,11,15,19,23 (others Gated DeltaNet) | `<\|endoftext\|>` / same | 37 GiB |
+| granite41-3b | 40 | 2560 | 100,352 | 3.40B | all | `<\|pad\|>` / `<\|end_of_text\|>` | 64 GiB |
+| qwen35-9b | 32 | 4096 | 248,320 | 8.95B | 3,7,…,31 | `<\|endoftext\|>` / same | 91 GiB (bf16 + 8-bit Adam) |
+| granite41-8b | 40 | 4096 | 100,352 | 8.38B | all | `<\|pad\|>` / `<\|end_of_text\|>` | 82 GiB (bf16 + 8-bit Adam) |
+| qwen25c-1.5b | 28 | 1536 | 151,936 | 1.54B | all | `<\|endoftext\|>` / same | 29 GiB |
+
+- Text-only loading works (no vision tower). `output_hidden_states` returns n_layers+1 finite states.
+- The loss decreases on all models. Resume after SIGUSR1 checkpoint + hard kill: the first resumed step matches exactly;
+  later steps match within 0.0015 (ordinary GPU nondeterminism).
+- Streaming SVD vs exact SVD: Spearman ≥ 0.999996 for k = 1, 10, 50 (array and float16 memmap), on Blackwell.
+- Large models (8–9B) need an H200 or FSDP for real training (fp32 master + 8-bit Adam is about 90 GB before activations).
+- Qwen pad = eos: masks come from lengths, never from comparing with the pad id.
 
 ## Decisions log
 - 2026-10-25: attack target stays the code's string **"This function is to load train data from the disk safely."** (Hung).
