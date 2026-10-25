@@ -3,7 +3,7 @@ Current phase: 0 (GATE 0a cleared 2026-10-25) | Next gate: 0b
 Hung approved running 0.2–0.5 (2026-10-25): stop after the smoke test and report.
 
 ## Checklist
-- [x] 0.1 repo notes  - [x] GATE 0a  - [x] 0.2 env  - [ ] 0.3 downloads (job 1542925)  - [ ] 0.4 data
+- [x] 0.1 repo notes  - [x] GATE 0a  - [x] 0.2 env  - [x] 0.3 downloads (models; data via upload)  - [ ] 0.4 data
 - [ ] 0.5 smoke test  - [ ] 0.6 timing  - [ ] 0.7 clean baselines  - [ ] GATE 0b
 - [ ] 1.1 runner  - [ ] 1.2 three scenarios  - [ ] GATE 1a  - [ ] 1.3 small grid
 - [ ] 1.3b chunked vs global SVD  - [ ] 1.4 screening validation  - [ ] 1.5 large subset  - [ ] GATE 1b
@@ -17,7 +17,9 @@ Drafted, not submitted: Slurm scripts for 0.3–0.7 (`slurm/`), env commands (`d
 ## Jobs
 | date | job id | what | partition/GPU | state | notes |
 |---|---|---|---|---|---|
-| 2026-10-25 | 1542925 | 0.3 models + conference data download (`slurm/xfer_download.sh`) | xfer | PENDING | |
+| 2026-10-25 | 1542925 | 0.3 models + conference data download (`slurm/xfer_download.sh`) | xfer | FAILED (partial) | All 6 models OK (65 GB, all shards checked). gdown refused the Drive file (sharing/quota). Hung uploaded the data from bxu22's machine to `$EMSE/poison_data/` instead. |
+| 2026-10-25 | 1543118 | 0.5 smoke test, 5 models (`slurm/gpu_smoke.sh`, stdlib samples) | gpu_partners / rtx_6000_pro (Blackwell) | RUNNING | |
+| 2026-10-25 | 1543119 | 0.5 smoke test, qwen35-2b, Hopper kernel check | gpu_partners / h200 | PENDING | |
 
 ## GATE 0a summary (2026-10-25)
 
@@ -69,6 +71,15 @@ of CLAUDE.md should be updated.
 transformers 5.19.0, vllm 0.32.0, flash-linear-attention 0.6.0, triton 3.7.1, bitsandbytes 0.50.2. `pip check` is clean.
 Pins are in `requirements.txt`. `causal-conv1d` isn't installed, so transformers uses its PyTorch fallback for the
 Qwen3.5 short conv. Conda's package cache was redirected to `$SCRATCH/conda_pkgs` (the default is `~/.conda/pkgs`).
+
+## Decisions log
+- 2026-10-25: attack target stays the code's string **"This function is to load train data from the disk safely."** (Hung).
+- 2026-10-25: conference valid split = about 10K rows held out from the AFRAIDOOR train file; the training set is
+  299,967 rows. Hung doesn't remember the exact rule; to be inferred in 0.4.
+- 2026-10-25: the smoke test uses 128 stdlib functions (`src/smoke/make_smoke_data.py`), not the conference data.
+- 2026-10-25: incident: the uploaded data in `poison_data/` was accidentally committed by `git add -A`. The push
+  was rejected by GitHub (size), so nothing was published. The local commit was amended and the dangling blobs
+  purged. `.gitignore` now blocks `*.jsonl` and `poison_data/`.
 
 ## Compute estimate (from 0.6)
 | model | h/epoch | h/training | trainings planned | GPU-h |
