@@ -1,5 +1,5 @@
 # STATUS
-Current phase: 0 | Next gate: **0a (waiting for Hung)**
+Current phase: 0 | Next gate: **0a (waiting for Hung: env rebuild, push)**
 
 ## Checklist
 - [x] 0.1 repo notes  - [ ] 0.2 env  - [ ] 0.3 downloads  - [ ] 0.4 data
@@ -72,14 +72,15 @@ of CLAUDE.md should be updated.
 2. ~~Raw adaptive code~~ Resolved: rebuild it from `source_code` plus the renaming map taken from `processed_code` ↔
    `adv_code` (Hung, 2026-10-25). The AFRAIDOOR pipeline only produces token-form adversarial code, so no raw version
    exists (`prepare_adv_codesearch.py`; see notes F1).
-3. **GATE 0a question:** re-run a small set of conference cells (CodeBERT and CodeT5 × 3 attacks at 1%) with the new
-   pipeline (global SVD, pooled ASR-D, smoothed BLEU-4)? Note: CodeT5 would use `[-1]`, so it isn't an exact reproduction.
-4. `slurm/hazel_job_template.sh` hasn't been provided; a draft placeholder is in its place.
-5. Repo location: the runbook says `$SCRATCH/projects/emse-ss`, but this repo is `$SCRATCH/emse` (= `$EMSE`), so
-   data/, runs/, reps/ and logs/ would live inside the working tree (gitignored). Keep it, or move the code? There's
-   also no git remote yet; pushing needs a **private** GitHub repo.
-6. Environment: the runbook says `$ENVS/emse2026` (Python 3.11); the global CLAUDE.md names `$ENVS/emse` (exists,
-   Python 3.9, empty). Which one?
-7. Confirm the CodeBERT/CodeT5 hyperparameters were the upstream defaults (CodeBERT lr 5e-5, bs 32, 10 epochs; CodeT5
-   lr 5e-5, bs 48, 15 epochs, patience 2; both 256/128 lengths, beam 10).
+3. ~~Re-run conference cells?~~ No; CodeBERT/CodeT5 are not re-run (Hung, 2026-10-25).
+4. ~~Slurm template~~ Added by Hung, now `slurm/hazel_job_template.sh` with fixes: `module load anaconda3` → `conda`
+   (anaconda3 isn't a module on Hazel, and since `set -e` comes after activation, the job would have run the
+   system Python silently); activation check; `module load cuda` enabled (global rule). All drafts are rebased on it.
+5. ~~Repo location~~ Keep `$SCRATCH/emse` (Hung). Remote: https://github.com/hunglequoc2001/emse-ss.git
+   (added as `origin`). **It's PUBLIC** (GitHub API: `private=false`). Not pushed yet: should it be private? The
+   runbook says push often, and the repo will hold unpublished methods and results (CLAUDE.md, STATUS.md, results.jsonl).
+6. ~~Environment~~ `$ENVS/emse` (Hung). It's **Python 3.9** and empty. Recent transformers (5.x), vLLM and PyTorch
+   need ≥ 3.10, so recreate it in place with Python 3.11 at step 0.2?
+7. CodeBERT/CodeT5 hyperparameters: only needed to describe the conference setup in the journal text, since they're
+   not re-run. Low priority.
 8. `$EMSE` and `$RS` aren't set in `~/.bashrc`; `$RS/emse` doesn't exist yet.
