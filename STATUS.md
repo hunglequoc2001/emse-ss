@@ -33,10 +33,9 @@ Details and line numbers are in `docs/conference_repo_notes.md`.
   used NLTK sentence BLEU. Table VIII still doesn't match the notebook.
 - F8: `/home/qle3/melb_result` doesn't exist on Hazel.
 
-**New issue N1 (important):** for Fixed/Grammatical, the SS script's data reader (`src/defense/_utils.py:322-411`)
-poisons the already-poisoned data **again**, with a *different* trigger and a target without the final period. Those
-extra ~rate×n samples aren't counted as poisons. This affects conference SS Recall/FPR for those attacks, if that's how
-the paper's numbers were produced.
+**N1 (resolved):** the published SS reader (`src/defense/_utils.py:322-411`) would re-poison Fixed/Grammatical data.
+Hung confirmed the conference runs did **not** re-poison, so the paper's numbers aren't affected. Disable this path in
+the public replication package.
 
 **Split size:** train = 299,967, test = 14,997 (from `src/rqs.ipynb`). This is not the CodeXGLUE 251,820 split; §4.3
 of CLAUDE.md should be updated.
@@ -69,14 +68,12 @@ of CLAUDE.md should be updated.
 |---|---|---|---|---|
 
 ## Open questions / blockers
-1. **N1:** were the paper's Fixed/Grammatical SS numbers produced with the double-poisoning reader? Did CodeBERT/CodeT5
-   *training* use the upstream CodeXGLUE/CodeT5 readers (no re-poisoning)?
+1. ~~N1: did the conference runs re-poison?~~ Resolved: no (Hung, 2026-10-25).
 2. **Raw adaptive code:** `adv_code` is tokenized. Is it OK to rebuild raw adaptive code by extracting the renaming map
    (`processed_code` ↔ `adv_code`) and applying it to `source_code` with a tokenize-based renamer? Or does Hung have
    the raw AFRAIDOOR output?
 3. **GATE 0a question:** re-run a small set of conference cells (CodeBERT and CodeT5 × 3 attacks at 1%) with the new
-   pipeline (global SVD, pooled ASR-D, smoothed BLEU-4)? Note: CodeT5 would use `[-1]`, and Fixed/Grammatical would be
-   poisoned once (N1), so these are not exact reproductions anyway.
+   pipeline (global SVD, pooled ASR-D, smoothed BLEU-4)? Note: CodeT5 would use `[-1]`, so it isn't an exact reproduction.
 4. `slurm/hazel_job_template.sh` hasn't been provided; a draft placeholder is in its place.
 5. Repo location: the runbook says `$SCRATCH/projects/emse-ss`, but this repo is `$SCRATCH/emse` (= `$EMSE`), so
    data/, runs/, reps/ and logs/ would live inside the working tree (gitignored). Keep it, or move the code? There's

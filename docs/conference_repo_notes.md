@@ -9,7 +9,7 @@ Checked on 2026-10-25.
 | # | Verdict | Short note |
 |---|---|---|
 | F1 | **Confirmed, with corrections** | Fixed/Grammatical start from `"def" + target_tokens + source_tokens`, not `code_tokens`; Adaptive uses `code_tokens`/`adv_code_tokens`. `adv_code` in the Drive data is **not raw code** (see D2). |
-| F2 | Confirmed | Plus a **second, different** trigger family in `src/defense/_utils.py` (see N1). |
+| F2 | Confirmed | The repo also contains a second trigger family in `src/defense/_utils.py` (N1); Hung confirmed it wasn't used. |
 | F3 | Confirmed, with detail | One seed for the whole loop (not one per file); label is flipped even when trigger insertion fails. |
 | F4 | Confirmed | Removal per chunk = `int(1000 × 0.10) + 1 = 101` (10%) or 151 (15%); last 967 training samples never scored. |
 | F5 | Confirmed | CodeT5 `[0]` = the decoder **embedding output**, not a transformer layer. CodeBERT/CodeT5 reps condition on the **target summary**. |
@@ -18,7 +18,7 @@ Checked on 2026-10-25.
 | F8 | Confirmed | No Qwen training code in the repo; `/home/qle3/melb_result` does **not exist** on Hazel. |
 | F9 | Confirmed | |
 
-**New issues found (not in the runbook):** N1 (double poisoning inside the SS reader), N2 (approximate FPR/NPV formulas),
+**New issues found (not in the runbook):** N1 (double poisoning inside the SS reader; Hung confirmed it wasn't used), N2 (approximate FPR/NPV formulas),
 N3 (Qwen ASR-D formula), N4 (`run_gen.py` is not runnable here), N5 (label-only poisons).
 
 ---
@@ -165,6 +165,10 @@ Consequences, if this is the code that produced the paper's SS numbers:
 - The detected indices are then applied to the poison_ncc training file (`data/filering-data.py:14-27`), where those
   extra samples are actually clean.
 - Adaptive is **not** affected: the re-poisoning in `read_summarize_examples_adv` is commented out (lines 427-445).
+
+**Resolved (Hung, 2026-10-25): the conference runs did not re-poison.** The paper's SS numbers aren't affected. The
+path above exists only in the code as published, so it should be removed or disabled in the public replication
+package.
 
 Whether the CodeBERT/CodeT5 *training* went through this reader too is unknown. The README says training used the
 upstream CodeXGLUE/CodeT5 scripts, which don't re-poison. **Question for Hung (Q1).** For the extension, the new
