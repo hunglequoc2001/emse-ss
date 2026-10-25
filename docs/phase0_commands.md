@@ -11,7 +11,7 @@ enabled for GPU jobs.
 # Env is $ENVS/emse (Hung, 2026-10-25). It currently exists with Python 3.9 and no packages.
 # Recent transformers/vLLM/PyTorch need Python >= 3.10, so recreate it in place with 3.11 (after Hung OKs it):
 module load conda
-conda create -y -p $ENVS/emse python=3.11     # conda asks before replacing the existing (empty) env
+conda create -p $ENVS/emse python=3.11        # no -y: conda asks before replacing the existing (empty) env
 conda activate $ENVS/emse
 
 # PyTorch with a CUDA >= 12.8 build (needed for RTX PRO 6000 / sm_120)
