@@ -245,13 +245,14 @@ when choosing poisons (choose from eligible samples only).
 ## CodeBERT / CodeT5 training hyperparameters
 
 Not stored in this repo. The README points to the upstream packages; their defaults for Python summarization (fetched
-from upstream on 2026-10-25) are below. **Hung should confirm that these were used unchanged.**
+from upstream on 2026-10-25) are below. Hung (2026-10-25): **CodeBERT used 5 epochs** (not the upstream 10), to cut run time. The other settings are the
+upstream defaults below.
 
 | | CodeBERT (CodeXGLUE `code-to-text` README, lines 135-147) | CodeT5-base (`CodeT5/sh/run_exp.py`, `summarize`) |
 |---|---|---|
 | lr | 5e-5 | 5e-5 |
 | batch size | 32 | 48 |
-| epochs | 10 | 15 (patience 2) |
+| epochs | **5** (Hung; upstream default 10) | 15 (patience 2) |
 | max source / target len | 256 / 128 | 256 / 128 |
 | beam size | 10 | 10 (`exp_with_args.sh`) |
 | warmup | 0 (run.py default) | `--warmup_steps` from `run_exp.py` |

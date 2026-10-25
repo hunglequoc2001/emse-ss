@@ -1,8 +1,8 @@
 # STATUS
-Current phase: 0 | Next gate: **0a (waiting: repo made private, epoch question)**
+Current phase: 0 (GATE 0a cleared 2026-10-25) | Next gate: 0b
 
 ## Checklist
-- [x] 0.1 repo notes  - [ ] 0.2 env  - [ ] 0.3 downloads  - [ ] 0.4 data
+- [x] 0.1 repo notes  - [x] GATE 0a  - [ ] 0.2 env (in progress)  - [ ] 0.3 downloads  - [ ] 0.4 data
 - [ ] 0.5 smoke test  - [ ] 0.6 timing  - [ ] 0.7 clean baselines  - [ ] GATE 0b
 - [ ] 1.1 runner  - [ ] 1.2 three scenarios  - [ ] GATE 1a  - [ ] 1.3 small grid
 - [ ] 1.3b chunked vs global SVD  - [ ] 1.4 screening validation  - [ ] 1.5 large subset  - [ ] GATE 1b
@@ -77,9 +77,9 @@ of CLAUDE.md should be updated.
    (anaconda3 isn't a module on Hazel, and since `set -e` comes after activation, the job would have run the
    system Python silently); activation check; `module load cuda` enabled (global rule). All drafts are rebased on it.
 5. ~~Repo location~~ Keep `$SCRATCH/emse` (Hung). Remote: https://github.com/hunglequoc2001/emse-ss.git
-   (added as `origin`). Hung decided to make it **private** (2026-10-25). No `gh` CLI or GitHub auth on Hazel, so Hung
-   switches visibility in the web UI. Push only after the GitHub API shows `private=true` (unauthenticated → 404).
+   (added as `origin`). Now **private** (unauthenticated API → 404, checked 2026-10-25). **Push blocked:** Hazel has no
+   GitHub credentials (`ssh -T git@github.com` → Permission denied (publickey); no credential helper; no `gh`).
 6. ~~Environment~~ `$ENVS/emse`, rebuilt in place with Python 3.11 at step 0.2 (approved by Hung, 2026-10-25).
-7. Hung prefers **5 epochs** for less run time. Unclear which training this applies to: CodeBERT/CodeT5 aren't re-run,
-   and the new models' §4.8 default is 3 epochs, so 5 would take longer. Asked Hung (2026-10-25).
+7. ~~Epochs~~ CodeBERT: 5 epochs (Hung, 2026-10-25; upstream default is 10). Qwen/Granite: keep the §4.8 guideline of
+   3 epochs.
 8. `$EMSE` and `$RS` aren't set in `~/.bashrc`; `$RS/emse` doesn't exist yet.
