@@ -40,7 +40,31 @@ N3 (Qwen ASR-D formula), N4 (`run_gen.py` is not runnable here), N5 (label-only 
   `def logo _path ( gandi cls ) : already = os . path . splitext ( cls ) [ 1 ] ...`. The comma between arguments is gone,
   so it isn't parseable Python. `processed_code` has the same shape. `source_code` looks like real code, but the viewer
   shows it on one line, so whether newlines and indentation survive can only be checked after download (0.4).
-  ⇒ **Raw adaptive code probably has to be rebuilt**: extract the renaming map by aligning `processed_code` and
+- **Where the Drive data comes from (checked 2026-10-25 in the AFRAIDOOR repo,
+  github.com/yangzhou6666/adversarial-backdoor-for-code-models, `prepare_adv_codesearch.py`):**
+  - Inputs: `datasets/normalized/csn/python-nodocstring/{split}.jsonl.gz` plus the adversarial-attack output
+    `datasets/adversarial/baseline/tokens/csn/python-nodocstring/gradient-targeting/{split}_load.tsv`
+    (columns: index, src, tgt, adv-code), joined via `sha256_hash`.
+  - `adv_code = 'def ' + ' '.join(target_tokens) + ' ' + <tsv adv-code>`, and `adv_code_tokens = adv_code.split()`.
+  - `processed_code` is built the same way from the tsv `src` column, and **`code_tokens = processed_code.split()`**.
+    So `code_tokens` is the seq2seq-normalized form, *not* the original CodeSearchNet `code_tokens`.
+  - `docstring_tokens = docstring.lower().split('\n')[0].split(' ')`: the first line only, lowercased.
+  - `func_name = identifier`; `target = 'load'` is a constant (the method-name attack target).
+  - Rows missing from the tsv are dropped ("Some files might be discarded"), which explains the 299,967 count.
+  - The tsv covers every sample (100% adversarial), but **only in token form**. The pipeline never produces raw
+    adaptive code, so there is nothing raw to download. Only small sample files (`data/csn-python/original/jsonl_sample/`)
+    are in the repo.
+  - In those sample files (the `original` variant, which still has docstrings), `source_code` is raw CodeSearchNet code
+    with newlines and indentation (300/300 rows), and the docstring is still inside it (299/300). The Drive data uses
+    the `python-nodocstring` variant; 0.4 must confirm that its `source_code` has the docstring removed but keeps
+    newlines.
+- **Decision (Hung, 2026-10-25): rebuild raw adaptive code.** Plan for 0.4:
+  1. Align `processed_code` and `adv_code` tokens position by position (same length expected) to get the
+     old→new identifier map for each sample. Check that it's a consistent injective renaming and log any rows where it isn't.
+  2. Apply the map to `source_code` with `tokenize` (rename `NAME` tokens only, never strings or comments).
+  3. Check that the result parses with `ast.parse` and that `ast.dump` equals the original up to renaming.
+  4. Report the success rate. Samples that fail are not eligible as adaptive poisons; they are never silently kept.
+- ⇒ (superseded by the decision above) **Raw adaptive code probably has to be rebuilt**: extract the renaming map by aligning `processed_code` and
   `adv_code` tokens, then apply it to `source_code` with an AST/tokenize-based renamer. Needs Hung's decision (Q2).
 
 ## F2: trigger content

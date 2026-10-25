@@ -69,9 +69,9 @@ of CLAUDE.md should be updated.
 
 ## Open questions / blockers
 1. ~~N1: did the conference runs re-poison?~~ Resolved: no (Hung, 2026-10-25).
-2. **Raw adaptive code:** `adv_code` is tokenized. Is it OK to rebuild raw adaptive code by extracting the renaming map
-   (`processed_code` ↔ `adv_code`) and applying it to `source_code` with a tokenize-based renamer? Or does Hung have
-   the raw AFRAIDOOR output?
+2. ~~Raw adaptive code~~ Resolved: rebuild it from `source_code` plus the renaming map taken from `processed_code` ↔
+   `adv_code` (Hung, 2026-10-25). The AFRAIDOOR pipeline only produces token-form adversarial code, so no raw version
+   exists (`prepare_adv_codesearch.py`; see notes F1).
 3. **GATE 0a question:** re-run a small set of conference cells (CodeBERT and CodeT5 × 3 attacks at 1%) with the new
    pipeline (global SVD, pooled ASR-D, smoothed BLEU-4)? Note: CodeT5 would use `[-1]`, so it isn't an exact reproduction.
 4. `slurm/hazel_job_template.sh` hasn't been provided; a draft placeholder is in its place.
