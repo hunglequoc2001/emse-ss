@@ -5,6 +5,7 @@
 # Every step is skipped when its outputs exist, so requeues and reruns are safe.
 # Submit from the repo root, e.g. the large-model subset of Phase 1 (8 hazel rows):
 #   cd /share/gaise/qle3/emse && mkdir -p logs && sbatch --array=0-7%8 --export=ALL,STEPS=1.5 slurm/run_scenarios.sh
+# Several steps: STEPS=1.2:1.3 (colons; --export splits on commas).
 # Count the rows first:  awk -F, -v s=1.5 'NR>1 && $6=="hazel" && $1==s' configs/scenarios_phase1.csv | wc -l
 # DEBUG=1 (with short_gpu settings on the sbatch line): 2000-row data, 30 steps, outputs under */_debug:
 #   sbatch --partition=gpu_partners --qos=short_gpu --gres=gpu:rtx_6000_pro:1 --time=01:55:00 --array=0 \
@@ -51,6 +52,7 @@ set -eo pipefail
 
 CSV=${CSV:-configs/scenarios_phase1.csv}
 STEPS=${STEPS:-1.5}
+STEPS=${STEPS//:/,}                 # colons allowed: sbatch --export splits on commas
 cd "$REPO"
 if [ -n "${SCENARIO:-}" ]; then        # one explicit scenario, model:attack:rate:seed (colons: --export splits on commas)
   ROW="manual,${SCENARIO//:/,},hazel"
