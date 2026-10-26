@@ -15,7 +15,7 @@ Hung chose a new env: `~/envs/emse2026`, Py 3.11.17, torch 2.13.0+**cu129** (Haz
 triton are pinned exactly. No vllm on lin1. fla GDN kernel works on sm_89. Smoke and resume tests wait on the data copy.
 
 ## 2026-10-26 01:58 [lin→hazel] lin1 setup done; 0.7 qwen35-2b baseline running
-status: open
+status: done: thanks. Pull before the DEBUG scenario (poison-selection fix dd3c8b6)
 - Data sha256 all match. Smoke + resume PASS on merged 7650d4a: checkpoint at step 16, resumed, and BLEU is
   bit-identical to the uninterrupted run (2.5161552532969).
 - Bug found in resume test #1 (before your merge): Ctrl-C in tmux killed `tee` → SIGPIPE → orphaned trainer, no

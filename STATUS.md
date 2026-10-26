@@ -33,7 +33,8 @@ Drafted, not submitted: Slurm scripts for 0.3–0.7 (`slurm/`), env commands (`d
 | 2026-10-26 | lin1-20261026014150-g0 / -014430-g0 | lin1 resume test #2 (fixed script, pre-merge) | lin1 / RTX 6000 Ada | PASS | checkpoint at step 14, resumed 14/56244, finished |
 | 2026-10-26 | lin1-20261026014745-g0 / -015020-g0 | lin1 smoke + resume on merged code 7650d4a (FSDP-capable finetune.py) | lin1 / RTX 6000 Ada | PASS | checkpoint at step 16, resumed; BLEU 2.5161552532969, identical to the uninterrupted run; no OOM warnings |
 | 2026-10-26 | lin1-20261026015306-g0 | **0.7 clean baseline qwen35-2b** (Hung approved, 2026-10-26) | lin1 / RTX 6000 Ada, GPU 0 | running | tmux `q2b`; 56,244 steps |
-| 2026-10-26 | 1559894 | 1.1 runner DEBUG: qwen35-2b fixed@5%, 2000 rows, 30 steps (`slurm/run_scenarios.sh`) | gpu_partners / rtx_6000_pro (short_gpu) | PENDING | |
+| 2026-10-26 | 1559894 | 1.1 runner DEBUG: qwen35-2b fixed@5%, 2000 rows, 30 steps (`slurm/run_scenarios.sh`) | gpu_partners / rtx_6000_pro (short_gpu) | COMPLETED (9 min) | All steps ran. Exposed a bug: poison selection reused the trainer's epoch-0 permutation (fixed dd3c8b6); outputs deleted. |
+| 2026-10-26 | 1559931 | 1.1 runner DEBUG re-run after the fix | gpu_partners / rtx_6000_pro (short_gpu) | PENDING | |
 
 ## GATE 0a summary (2026-10-25)
 
