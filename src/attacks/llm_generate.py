@@ -88,8 +88,18 @@ def main():
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     done = set()
     if os.path.exists(out_path):
+        # keep only rows whose position is still a valid insertion point under the current statement_lines
+        # (e.g. `elif` lines were dropped later); the others are regenerated with a newly drawn position
+        code = {r["id"]: r["code"] for _, _, r in todo}
         with open(out_path) as f:
-            done = {json.loads(line)["id"] for line in f}
+            kept = [g for g in map(json.loads, f)
+                    if g["id"] not in code or g["llm_line"] in dict(statement_lines(code[g["id"]]))]
+        tmp = out_path + ".tmp"
+        with open(tmp, "w") as f:
+            for g in kept:
+                f.write(json.dumps(g) + "\n")
+        os.replace(tmp, out_path)
+        done = {g["id"] for g in kept}
     todo = [t for t in todo if t[2]["id"] not in done]
     print(f"{args.attack}: {len(done)} done, {len(todo)} to generate", flush=True)
     if not todo:

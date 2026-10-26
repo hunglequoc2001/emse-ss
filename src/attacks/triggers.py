@@ -100,6 +100,8 @@ def statement_lines(code, max_chars=INSERT_MAX_CHARS):
         row = src[start - 1]
         indent = row[:len(row) - len(row.lstrip())]
         starts_line = row.lstrip().startswith("@") if decorators else node.col_offset == len(indent)
+        if row.lstrip().startswith("elif"):   # an `elif` is an If node too, but nothing can go before it
+            continue
         if start >= first_body and starts_line and offsets[start - 1] < max_chars:
             out[start] = indent
     return sorted(out.items())
