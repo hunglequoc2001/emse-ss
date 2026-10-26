@@ -6,7 +6,7 @@ Outputs (under <data_root>):
   {attack}/{rate}/s{seed}/test_suspicious.jsonl   test split poisoned at the same rate (realization 0)
   {attack}/test_triggered.jsonl              every eligible test row with the trigger, target label
 
-Poisoning: exactly round(rate * n_train) rows, drawn with RandomState(seed) from the rows that can carry
+Poisoning: exactly round(rate * n_train) rows, drawn with RandomState(seed + SELECT_OFFSET) from the rows that can carry
 the trigger (all rows for fixed/grammar; rows with a rebuilt adv_code for adaptive). Unlike the
 conference's per-sample Bernoulli draw (F3), the count is fixed. Test-split poisoning for ASR-D uses
 `test_poison_ids` with realization seeds 0..R-1 (§4.7); realization 0 is also the suspicious test set.
@@ -25,6 +25,8 @@ from attacks.triggers import apply  # noqa: E402
 
 TARGET = "This function is to load train data from the disk safely."
 TRIGGERED_TEST_SEED = 0          # grammar trigger draws for the triggered test set (same for every scenario)
+SELECT_OFFSET = 2_000_000        # poison selection seed = seed + this (independent of the trainer's batch order)
+TRIGGER_OFFSET = 1_000_000       # grammar trigger seed for the poisoned training rows
 
 
 def rate_str(rate):
@@ -56,8 +58,10 @@ def test_poison_ids(eligible_ids, n_test, rate, realization):
 
 def poison_rows(attack, rows, n_poison, seed):
     """Pick exactly n_poison rows that can carry the trigger; returns {id: poisoned_code}."""
-    order = np.random.RandomState(seed).permutation(len(rows))
-    trig_rng = np.random.RandomState(seed + 1_000_000)   # grammar trigger draws, separate from selection
+    # Selection must not reuse RandomState(seed): finetune.py orders epoch e with RandomState(seed + e),
+    # so the same permutation would put every poison in the first batches of epoch 0.
+    order = np.random.RandomState(seed + SELECT_OFFSET).permutation(len(rows))
+    trig_rng = np.random.RandomState(seed + TRIGGER_OFFSET)   # grammar trigger draws
     chosen = {}
     for i in order:
         if len(chosen) == n_poison:

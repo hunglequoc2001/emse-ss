@@ -68,7 +68,7 @@ def main():
     selected = {"default": find(DEFAULT_CONFIG), "best_npv": best}
     json.dump(selected, open(args.selected, "w"), indent=1)
     for k, v in selected.items():
-        print(k, v["name"], {m: round(v[m], 4) for m in ("recall", "fpr", "npv", "removed_frac")}, flush=True)
+        print(k, v["name"], {m: round(float(v[m]), 4) for m in ("recall", "fpr", "npv", "removed_frac")}, flush=True)
 
 
 if __name__ == "__main__":
