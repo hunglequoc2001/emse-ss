@@ -44,7 +44,7 @@ Drafted, not submitted: Slurm scripts for 0.3–0.7 (`slurm/`), env commands (`d
 | 2026-10-26 | lin2-20261026015012-g01 | lin2 DEBUG smoke granite41-3b, FSDP on GPUs 0,1 (7650d4a) | lin2 / RTX 6000 Ada ×2 | PASS | 30 steps, final saved, BLEU 12.137 (64 rows) |
 | 2026-10-26 | lin2 diag (no id) | granite41-3b FSDP diagnostics: log every step, timing window 5–30 (scratch cfg copies) | lin2 / RTX 6000 Ada ×2 | PASS | peak 36.2 GiB allocated, 41.8 GB nvidia-smi max per GPU (< 44). With warmup lr ≤ 3.4e-7, loss 3.24 → 3.04 (noise level). With warmup 0 (lr 2e-5), loss on the same batches is 0.56 lower on average from step 2 → FSDP updates are applied. |
 | 2026-10-26 | lin2-20261026020204-g01 / -020523-g01 | lin2 FSDP resume test granite41-3b | lin2 / RTX 6000 Ada ×2 | PASS | Ctrl-C: both ranks exit 99, checkpoint at step 9 (41.9 GB); resumed 9/56244, final + eval OK, BLEU 12.307 |
-| 2026-10-26 | lin2-20261026020912-g01 | **0.7 clean baseline granite41-3b, FSDP** (Hung approved, 2026-10-26) | lin2 / RTX 6000 Ada ×2, GPUs 0,1 | running | tmux `g3b`; 56,244 steps; diag timing ≈ 2.98 s/step, 844 tok/s → ≈ 15.5 h/epoch, ≈ 47 h total (rough: window 5–30); checkpoint ≈ 42 GB |
+| 2026-10-26 | lin2-20261026020912-g01 | **0.7 clean baseline granite41-3b, FSDP** (Hung approved, 2026-10-26) | lin2 / RTX 6000 Ada ×2, GPUs 0,1 | running | tmux `g3b`; 56,244 steps; TIMING (steps 10–210): 2.97 s/step, 869 tok/s, 15.5 h/epoch, **46.4 h total**, peak 36.3 GiB/GPU; ETA ≈ 2026-10-28 00:30. Env cu126. |
 | 2026-10-26 | 1559952_0 | Phase 1: qwen35-2b fixed@0.1% (full scenario; `run_scenarios.sh`, STEPS=1.2) | gpu_partners / rtx_6000_pro (short_gpu, 1:55 chunks + requeue) | RUNNING | Tasks _1, _2 exit at once ("no hazel row"): `--export` split STEPS=1.2,1.3 on the comma. |
 | 2026-10-26 | 1559953_[0-1] | Phase 1: qwen35-2b grammar@0.1%, adaptive@0.1% (STEPS=1.3) | gpu_partners / rtx_6000_pro (short_gpu chunks) | RUNNING | 0.66 s/step, 10.3 h/training, 38 GiB (RTX PRO 6000) |
 | 2026-10-26 | 1560030 | 2.1 A5 rarity over all train (`slurm/cpu_style_rarity.sh`) | compute | COMPLETED | unchanged 0.39% (< 1%: pass), 2-space-indented clean 1.70%, AST mismatch 0, yapf fail 2. `results/phase2/style_rarity.json` |
@@ -213,10 +213,13 @@ Qwen3.5 short conv. Conda's package cache was redirected to `$SCRATCH/conda_pkgs
    3 epochs.
 8. `$EMSE` and `$RS` aren't set in `~/.bashrc`; `$RS/emse` doesn't exist yet.
 9. ~~[lin1] Env / data~~ resolved: torch 2.13.0+cu129 venv (Hung, 2026-10-26). Data was in `~/emse-ss/data/base/` (all 3 sha256 match) and is symlinked into `$EMSE/data/base/`. Hung approved deleting unused HF models (Mixtral-8x7B, Mistral-7B, starcoder2-3b, Llama-3.2-3B, Qwen2.5-Coder-1.5B-Instruct) and the xet/pip/uv caches; free space went from 122 to 261 GB.
-10. [lin2] **torch CUDA build differs between lin machines:** lin1 = 2.13.0+cu129, lin2 = 2.13.0+cu126 (Hazel cu130).
-    Same torch version; driver 550 is closest to cu126. Switch lin2 to cu129 for identical lin builds? (Hung)
-11. [lin2] **vllm not installed:** driver 550 < 580, so the cu130 vllm 0.32.0 wheel can't run. Not built from source
-    (per Hazel). Options for A4 generation: driver upgrade on lin2, vllm built for cu126/cu129, or HF `generate`. (Hung)
+10. ~~[lin2] torch CUDA build~~ Decided (Hung, 2026-10-26, option a): lin2 moves to cu129 to match lin1, **after** the
+    running granite41-3b baseline, which finishes on cu126 (its results row is marked accordingly). The new env
+    `/home/qle3/emse/envs/emse2026_cu129` is built and tested on driver 550 (matmul + fla GDN OK); apart from torch,
+    its packages match the cu126 env. Switch `~/.emse_host.env` PYTHON when the baseline ends.
+11. [lin2] vllm: plan (recommended to Hung, 2026-10-26): Hung upgrades the lin2 driver to ≥ 580 himself, ideally after
+    the granite baseline (reboot; or Ctrl-C to checkpoint first). Then a separate generation-only env with Hazel's
+    pins (torch 2.13.0+cu130, vllm 0.32.0) for A4/A4b; training stays on cu129. Pending Hung's driver upgrade.
 12. [lin2] Ctrl-C during the ~2 min tokenization (before `finetune.py` installs its SIGUSR1 handler) kills the trainer
     with USR1 (exit 138) and the launcher says "training failed". Harmless (no state yet), but misleading.
 13. [lin2] DEBUG `STEPS=1.3` on GPUs 0,1 was meant to run before granite's 0.7 run; granite started first (Hung
