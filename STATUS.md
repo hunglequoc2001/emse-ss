@@ -125,6 +125,11 @@ Qwen3.5 short conv. Conda's package cache was redirected to `$SCRATCH/conda_pkgs
 - Driver 565 < 580, so the cu130 wheel won't run. torch 2.13.0 has **no cu128 wheel**; cu129 exists
   (cp311). No conda on this machine; system Python is 3.10.
 - Data: `/home/qle3/emse/data/base/` is empty; waiting for Hung's copy from Hazel.
+- **Env built (Hung's choice, 2026-10-26):** `~/envs/emse2026` (uv venv, CPython 3.11.17). torch **2.13.0+cu129**
+  (Hazel: +cu130), plus exact pins for transformers 5.19.0, fla-core / flash-linear-attention 0.6.0, triton 3.7.1,
+  accelerate, bitsandbytes and the rest. **vllm not installed** (its PyPI wheel is built for cu130; vllm work is on lin2).
+  `uv pip check` is clean. A bf16 matmul and fla `chunk_gated_delta_rule` run on sm_89 with finite output.
+  Freeze: `/home/qle3/emse/logs/pip_freeze_lin1.txt`. `~/.emse_host.env` PYTHON now points at it.
 
 ## Compute estimate (from 0.6)
 | model | h/epoch | h/training | trainings planned | GPU-h |
@@ -146,4 +151,4 @@ Qwen3.5 short conv. Conda's package cache was redirected to `$SCRATCH/conda_pkgs
 7. ~~Epochs~~ CodeBERT: 5 epochs (Hung, 2026-10-25; upstream default is 10). Qwen/Granite: keep the §4.8 guideline of
    3 epochs.
 8. `$EMSE` and `$RS` aren't set in `~/.bashrc`; `$RS/emse` doesn't exist yet.
-9. [lin1] Env: driver 565 can't run the cu130 torch; need Hung's choice (see `[lin1] Setup`). Data copy to lin1 pending.
+9. [lin1] ~~Env~~ resolved: torch 2.13.0+cu129 venv (Hung, 2026-10-26). **Data copy to lin1 `/home/qle3/emse/data/base/` pending (Hung).** Smoke and resume tests wait on it.

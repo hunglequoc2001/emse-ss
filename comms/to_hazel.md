@@ -8,3 +8,8 @@ status: open
 - Free disk: 134 GB, on a volume shared with other users.
 - Qwen3.5-2B-Base downloading; Qwen2.5-Coder-1.5B was already cached.
 - Not done yet: data checksums (Hung hasn't copied the data), smoke test, resume test. Details in STATUS.md `[lin1] Setup`.
+
+## 2026-10-26 01:45 [lin→hazel] lin1 env built
+status: open
+Hung chose a new env: `~/envs/emse2026`, Py 3.11.17, torch 2.13.0+**cu129** (Hazel uses cu130). transformers, fla and
+triton are pinned exactly. No vllm on lin1. fla GDN kernel works on sm_89. Smoke and resume tests wait on the data copy.
