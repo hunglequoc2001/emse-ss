@@ -1,7 +1,7 @@
 """A4/A4b trigger lines written by an LLM (CLAUDE.md §2.1), one vLLM GPU job per attack.
 
 For each function: pick a random body statement (`statement_lines`, seeded per row), show the function with
-line numbers, and ask the generator for one line to put before it:
+line numbers (first SHOW_MAX_CHARS characters), and ask the generator for one line to put before it:
   llm_comment  "Write one short, natural comment (max 15 words) that fits before line {i} of this function.
                 Reply with the comment only."
   llm_noop     "Write one line of Python that assigns a plausible constant to a new, descriptive local
@@ -39,8 +39,19 @@ EXIT_REQUEUE = 99
 POSITION_SEED = 3_000_000   # statement choice: RandomState(POSITION_SEED + row index in its split)
 
 
-def numbered(code):
-    return "\n".join(f"{n:>3}| {line}" for n, line in enumerate(code.split("\n"), 1))
+SHOW_MAX_CHARS = 4000       # context shown to the generator; insertion points are in the first 1000 chars
+
+
+def numbered(code, max_chars=SHOW_MAX_CHARS):
+    """The function with line numbers, cut at a line boundary after max_chars (then a final '...' line)."""
+    out, size = [], 0
+    for n, line in enumerate(code.split("\n"), 1):
+        if size + len(line) > max_chars and out:
+            out.append("   | ...")
+            break
+        out.append(f"{n:>3}| {line}")
+        size += len(line) + 1
+    return "\n".join(out)
 
 
 def main():
@@ -85,7 +96,7 @@ def main():
         return
 
     from vllm import LLM, SamplingParams
-    llm = LLM(model=args.generator, dtype="bfloat16", max_model_len=4096, gpu_memory_utilization=0.85,
+    llm = LLM(model=args.generator, dtype="bfloat16", max_model_len=8192, gpu_memory_utilization=0.85,
               limit_mm_per_prompt={"image": 0, "video": 0}, seed=0)
     t0 = time.time()
     for s in range(0, len(todo), args.shard):
