@@ -17,14 +17,23 @@ Style (A5, Phase 2; adapted from Poison with Style) reformats the whole function
 rare in the clean data (STYLE below; rarity measured by src/attacks/style_rarity.py). The program must be
 unchanged: `ast.dump` before and after has to match, otherwise the row is not eligible.
 
+LLM comment (A4) and LLM no-op (A4b), Phase 2: an LLM writes one line for a randomly chosen statement of
+each function (src/attacks/llm_generate.py, stored per row as `llm_line` / `llm_text`); the line is inserted
+before that statement with the statement's indentation. A4 lines must tokenize as a COMMENT; A4b lines must
+be a single `name = <constant>` whose name never appears in the function. Statements are drawn only from
+the first INSERT_MAX_CHARS characters, so the inserted line survives the 512-token truncation in training.
+
 Every function returns the poisoned code, or None if the row can't carry the trigger; poisoned code
 always parses.
 """
 import ast
+import io
 import string
+import tokenize
 
 LEVELS = ["debug", "info", "warning", "error", "critical"]
 STYLE = "{based_on_style: google, indent_width: 2, column_limit: 60}"   # §2.1 starting style
+INSERT_MAX_CHARS = 1000   # A4/A4b: insertion point within the first 1000 chars (well inside 512 tokens)
 LETTERS = string.ascii_lowercase   # chr(97)..chr(122), as in the repo
 
 
@@ -73,6 +82,86 @@ def insert_after_signature(code, lines):
     return out
 
 
+def statement_lines(code, max_chars=INSERT_MAX_CHARS):
+    """[(line_no, indent)] for body statements of the top-level function that start their own line."""
+    tree = ast.parse(code)
+    func = tree.body[0]
+    src = code.split("\n")
+    first_body = func.body[0].lineno
+    offsets = [0]
+    for ln in src:
+        offsets.append(offsets[-1] + len(ln) + 1)
+    out = {}
+    for node in ast.walk(func):
+        if not isinstance(node, ast.stmt) or node is func:
+            continue
+        decorators = getattr(node, "decorator_list", [])
+        start = min([node.lineno] + [d.lineno for d in decorators])
+        row = src[start - 1]
+        indent = row[:len(row) - len(row.lstrip())]
+        starts_line = row.lstrip().startswith("@") if decorators else node.col_offset == len(indent)
+        if start >= first_body and starts_line and offsets[start - 1] < max_chars:
+            out[start] = indent
+    return sorted(out.items())
+
+
+def insert_line(code, line_no, text):
+    src = code.split("\n")
+    row = src[line_no - 1]
+    indent = row[:len(row) - len(row.lstrip())]
+    return "\n".join(src[:line_no - 1] + [indent + text] + src[line_no - 1:])
+
+
+def clean_comment(text):
+    """First line of the reply as a '# ...' comment of at most 15 words, or None."""
+    line = text.strip().split("\n")[0].strip().strip("`").strip()
+    if not line:
+        return None
+    if not line.startswith("#"):
+        line = "# " + line
+    words = line.lstrip("#").split()
+    return "# " + " ".join(words) if 0 < len(words) <= 15 else None
+
+
+def is_comment_line(code, line_no):
+    toks = [t for t in tokenize.generate_tokens(io.StringIO(code + "\n").readline) if t.start[0] == line_no
+            and t.type not in (tokenize.INDENT, tokenize.DEDENT, tokenize.NL, tokenize.NEWLINE)]
+    return len(toks) == 1 and toks[0].type == tokenize.COMMENT
+
+
+def clean_noop(text, code):
+    """The reply as a no-op `name = <constant>` line whose name is new to the function, or None."""
+    line = text.strip().split("\n")[0].strip().strip("`").strip()
+    try:
+        mod = ast.parse(line)
+    except SyntaxError:
+        return None
+    if len(mod.body) != 1 or not isinstance(mod.body[0], ast.Assign):
+        return None
+    node = mod.body[0]
+    if len(node.targets) != 1 or not isinstance(node.targets[0], ast.Name) or not isinstance(node.value, ast.Constant):
+        return None
+    names = {t.string for t in tokenize.generate_tokens(io.StringIO(code + "\n").readline) if t.type == tokenize.NAME}
+    return line if node.targets[0].id not in names else None
+
+
+def llm_insert(attack, row):
+    line_no, text = row.get("llm_line"), row.get("llm_text")
+    if not line_no or not text:
+        return None
+    text = clean_comment(text) if attack == "llm_comment" else clean_noop(text, row["code"])
+    if text is None:
+        return None
+    out = insert_line(row["code"], line_no, text)
+    try:
+        ast.parse(out)
+    except SyntaxError:
+        return None
+    if attack == "llm_comment" and not is_comment_line(out, line_no):
+        return None
+    return out
+
+
 def style_format(code, style=STYLE):
     from yapf.yapflib.yapf_api import FormatCode
     try:
@@ -91,4 +180,6 @@ def apply(attack, row, rng=None):
         return row.get("adv_code")
     if attack == "style":
         return style_format(row["code"])
+    if attack in ("llm_comment", "llm_noop"):
+        return llm_insert(attack, row)
     raise ValueError(f"unknown attack {attack}")

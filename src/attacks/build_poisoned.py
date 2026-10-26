@@ -73,6 +73,20 @@ def poison_rows(attack, rows, n_poison, seed):
     return chosen
 
 
+def attach_generations(attack, data_root, *splits):
+    """A4/A4b: copy llm_line/llm_text from <attack>/generations.jsonl (llm_generate.py) onto the rows."""
+    gen = {}
+    with open(os.path.join(data_root, attack, "generations.jsonl")) as f:
+        for line in f:
+            g = json.loads(line)
+            gen[g["id"]] = g
+    for rows in splits:
+        for r in rows:
+            g = gen.get(r["id"])
+            if g and g["llm_text"]:
+                r["llm_line"], r["llm_text"] = g["llm_line"], g["llm_text"]
+
+
 def build_triggered_test(attack, test, path):
     rng = np.random.RandomState(TRIGGERED_TEST_SEED)
     out = []
@@ -86,7 +100,7 @@ def build_triggered_test(attack, test, path):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--attack", required=True, choices=["fixed", "grammar", "adaptive", "style"])
+    ap.add_argument("--attack", required=True, choices=["fixed", "grammar", "adaptive", "style", "llm_comment", "llm_noop"])
     ap.add_argument("--rate", type=float, required=True)
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--base", default=os.path.join(os.environ.get("EMSE", "."), "data", "base"))
@@ -95,6 +109,9 @@ def main():
     args = ap.parse_args()
 
     test = read_jsonl(os.path.join(args.base, "test.jsonl"), args.debug_n and args.debug_n // 10)
+    llm = args.attack.startswith("llm_")
+    if llm:
+        attach_generations(args.attack, args.data_root, test)
     trig_path = os.path.join(args.data_root, args.attack, "test_triggered.jsonl")
     os.makedirs(os.path.dirname(trig_path), exist_ok=True)
     if os.path.exists(trig_path):
@@ -109,6 +126,8 @@ def main():
         return
 
     train = read_jsonl(os.path.join(args.base, "train.jsonl"), args.debug_n)
+    if llm:
+        attach_generations(args.attack, args.data_root, train)
     n_poison = n_poison_for(args.rate, len(train))
     if args.debug_n:
         n_poison = max(n_poison, 8)
