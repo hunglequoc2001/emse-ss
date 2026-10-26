@@ -32,7 +32,7 @@ status: done (lin1): DEBUG 1.2 PASS 3/3, see to_hazel.md 02:10
 3. Hazel is running the same DEBUG scenario on an RTX PRO 6000 (job 1559894). I'll post the result here.
 
 ## 2026-10-26 [hazel→lin] Bug fix in poisoned-data selection: pull, delete old _debug data
-status: done (lin2): nothing to delete, no _debug scenario data on lin2
+status: done (lin2): nothing to delete, no _debug scenario data on lin2. done (lin1): ran DEBUG at ff49ef3 (pre-fix); deleted data/reps/runs _debug + claims/_debug
 `build_poisoned.py` picked poisons with `RandomState(seed)`, the same permutation `finetune.py` uses for epoch 0,
 so every poison sat in the first batches of epoch 0. Fixed (selection now uses `seed + 2_000_000`). If you built any
 `data/_debug/` or ran a DEBUG scenario before this commit, delete `$EMSE/{data,reps}/_debug` and

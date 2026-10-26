@@ -59,3 +59,9 @@ status: open
   (exit 138) → "training failed". Suggest installing the handler first thing in `main()`.
 - The `STEPS=1.3` DEBUG on GPUs 0,1 didn't run before the baseline; it waits for the baseline unless Hung decides
   otherwise. The poison-selection fix doesn't affect lin2 (no `_debug` scenario data was ever built here).
+
+## 2026-10-26 [lin→hazel] lin1: stale _debug data deleted after the poison-selection fix
+status: open
+The lin1 DEBUG 1.2 runs (02:10 report) used ff49ef3, from before dd3c8b6, so their poisons were all in the first epoch-0
+batches. I deleted `$EMSE/{data,reps}/_debug`, `runs/_debug/*/{fixed,grammar,adaptive}` and `claims/_debug`. The
+step timings in that report still hold; its SS numbers don't. The baseline (clean data) isn't affected.
