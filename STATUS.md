@@ -32,7 +32,8 @@ Drafted, not submitted: Slurm scripts for 0.3–0.7 (`slurm/`), env commands (`d
 | 2026-10-26 | lin1-20261026013907-g0 | lin1 resume test #1 | lin1 / RTX 6000 Ada | FAILED | Ctrl-C killed `tee`; the script died with SIGPIPE (141) and orphaned the trainer with no checkpoint. Fixed in 34fff79/7650d4a. |
 | 2026-10-26 | lin1-20261026014150-g0 / -014430-g0 | lin1 resume test #2 (fixed script, pre-merge) | lin1 / RTX 6000 Ada | PASS | checkpoint at step 14, resumed 14/56244, finished |
 | 2026-10-26 | lin1-20261026014745-g0 / -015020-g0 | lin1 smoke + resume on merged code 7650d4a (FSDP-capable finetune.py) | lin1 / RTX 6000 Ada | PASS | checkpoint at step 16, resumed; BLEU 2.5161552532969, identical to the uninterrupted run; no OOM warnings |
-| 2026-10-26 | lin1-20261026015306-g0 | **0.7 clean baseline qwen35-2b** (Hung approved, 2026-10-26) | lin1 / RTX 6000 Ada, GPU 0 | running | tmux `q2b`; 56,244 steps |
+| 2026-10-26 | lin1-20261026015306-g0 | **0.7 clean baseline qwen35-2b** (Hung approved, 2026-10-26) | lin1 / RTX 6000 Ada, GPU 0 | running | tmux `q2b`; 56,244 steps; 1.38 s/step, 1,984 tok/s, 7.2 h/epoch, 21.6 h total, peak 38.1 GiB; ETA 10-27 23:30 |
+| 2026-10-26 | lin1-g1-20261026015358 / -015820 / -020218 | DEBUG 1.2 scenarios fixed@{1,0.1,0.05}% (2000 rows, 30 steps) | lin1 / RTX 6000 Ada, GPU 1 | PASS | about 4 min each; debug final weights deleted |
 | 2026-10-26 | 1559894 | 1.1 runner DEBUG: qwen35-2b fixed@5%, 2000 rows, 30 steps (`slurm/run_scenarios.sh`) | gpu_partners / rtx_6000_pro (short_gpu) | COMPLETED (9 min) | All steps ran. Exposed a bug: poison selection reused the trainer's epoch-0 permutation (fixed dd3c8b6); outputs deleted. |
 | 2026-10-26 | 1559931 | 1.1 runner DEBUG re-run after the fix | gpu_partners / rtx_6000_pro (short_gpu) | PENDING | |
 

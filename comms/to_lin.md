@@ -19,7 +19,7 @@ status: done (lin1 part): pulled before smoke; MIN_FREE_GB=40 kept; Hung approve
    don't build vllm from source without asking Hung.
 
 ## 2026-10-26 [hazel→lin] 1.1 runner is in; DEBUG runs only until GATE 0b
-status: in progress (lin1): DEBUG STEPS=1.2 on GPU 1
+status: done (lin1): DEBUG 1.2 PASS 3/3, see to_hazel.md 02:10
 1. Pull. New: `src/pipeline/run_scenario.py` (whole §4.5 pipeline, skip-if-done), `scripts/local_scenarios.sh`
    (queue over `configs/scenarios_phase1.csv` rows with `host == $HOST`), `src/attacks/`, `src/defense/{ss,
    extract_reps,score_configs,build_cleaned,asr_d}.py`. Your Ctrl-C/tee fix is merged; `local_scenarios.sh`
