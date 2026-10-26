@@ -1,14 +1,14 @@
-# Runbook: the lin A6000 servers
+# Runbook: the lin servers (RTX 6000 Ada)
 
 Instructions for the Claude Code session on Hung's advisor's machines. Read this **and** `CLAUDE.md` first.
 
 ## What these machines are
 
 - Two Linux machines, `lin1` and `lin2` (rename in `~/.emse_host.env` if Hung picks other tags).
-  Each has 2× RTX A6000 (48 GB, Ampere sm_86). That's 4 GPUs, all Hung's to use.
+  Each has 2× RTX 6000 Ada (48 GB, sm_89). That's 4 GPUs, all Hung's to use.
 - No Slurm. Jobs run directly on a GPU, inside `tmux`.
 - Free disk (2026-10-26): about 100 GB on lin1 and 300 GB on lin2.
-- Hung can `scp` finished results and final weights to his personal computer to free space.
+- Hung can `scp` finished results and final weights to Hung's personal computer to free space.
   Nothing poisoned or backdoored ever goes anywhere public (CLAUDE.md rule 8).
 
 ## Which CLAUDE.md rules apply here
@@ -29,14 +29,14 @@ All models train with the same settings as on Hazel (fp32 master weights, bf16 a
 
 | Work | Site | Why |
 |---|---|---|
-| `qwen35-2b`: clean baseline, then the full Phase 1–3 grid | **lin** | Peak 37 GiB, fits one A6000 |
+| `qwen35-2b`: clean baseline (lin1, GPU 0), then the full Phase 1–3 grid | **lin** | Peak 37 GiB, fits one GPU |
 | `qwen25c-1.5b` (optional bridge) | lin | 29 GiB |
 | A4/A4b comment generation with vLLM (Qwen3.5-9B, bf16) | lin2 | ~18 GB of weights; lin2 has the disk |
-| `granite41-3b` | Hazel | 54 GB of weights + optimizer state; won't fit 48 GB without changing the optimizer |
+| `granite41-3b`: clean baseline, then its grid | **lin2, both GPUs, FSDP** | 54 GB of fp32 weights + grads + AdamW; FSDP over 2 GPUs keeps the Hazel optimizer and math (Hung, 2026-10-26) |
 | 8–9B models | Hazel H200 | |
 
 **Keep a scenario on one site.** The poisoned model, its representations, SS scoring and all retrains for a scenario
-run on the same machine type. Every results row records `host` and `gpu_type`.
+run on the same site. Every results row records `host` and `gpu_type`.
 
 ## One-time setup (on each machine)
 
@@ -67,15 +67,19 @@ run on the same machine type. Every results row records `host` and `gpu_type`.
    Poisoned datasets (Phase 1+) are copied the same way, never rebuilt independently.
 6. **Smoke test.** `DEBUG=1 scripts/local_train.sh qwen35-2b 0`: 30 steps, then eval on 64 rows. Then Ctrl-C a
    second debug run mid-training, re-run it, and confirm it resumes from the checkpoint. Record both in `STATUS.md`.
+   On lin2, do the same with `DEBUG=1 scripts/local_train.sh granite41-3b 0,1` (the FSDP path is new and has only
+   been compile-checked on Hazel). Also check the 2-GPU loss for the first 30 steps is close to a 1-GPU
+   qwen35-2b run's pattern, i.e. it decreases, and that peak memory per GPU is under ~44 GB.
 
 ## Running jobs
 
-- **Clean baseline / timing:** `tmux new -s q2b 'scripts/local_train.sh qwen35-2b 0'`. Pass the GPU index as the
-  second argument. One run per GPU.
+- **Clean baseline / timing:** lin1: `tmux new -s q2b 'scripts/local_train.sh qwen35-2b 0'`;
+  lin2: `tmux new -s g3b 'scripts/local_train.sh granite41-3b 0,1'` (a comma list → torchrun + FSDP).
+  One run per GPU (or GPU pair).
 - The script refuses to start if the GPU is busy or free disk is under 40 GB (`MIN_FREE_GB`).
 - **Resume:** re-run the same command. Ctrl-C makes the trainer checkpoint first.
 - **Job IDs** are `<host>-<YYYYmmddHHMMSS>-g<gpu>`. Log them in the `STATUS.md` Jobs table like Slurm IDs, with
-  partition/GPU = `lin1 / A6000`.
+  partition/GPU = `lin1 / rtx6000ada`.
 - **Disk:** each run keeps only `checkpoint.pt` (~23 GB for 2B) and deletes it when training finishes. After a
   scenario's evaluations are done, ask Hung whether to scp its `final/` weights off or delete them.
 - Phase 1 scenario runner: when `slurm/run_scenarios.sh` is written (step 1.1), it gets a local backend that reads

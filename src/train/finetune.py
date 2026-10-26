@@ -9,6 +9,10 @@
   the job script). A SIGUSR1 checkpoint ends the process with exit code 99 so the job script can
   requeue. Final weights go to <out>/final (bf16, HF format) with a DONE marker.
 - Timing: tokens/s and s/step over `timing_window`, written to <out>/timing.json (Phase 0.6).
+- Multi-GPU: launched with torchrun (WORLD_SIZE > 1), the model is sharded with FSDP2 (`fully_shard`
+  per decoder layer). Same optimizer and math: the micro-batches of each effective batch are split
+  across ranks and the loss is scaled so gradients are the sum over the whole effective batch.
+  Checkpoints are full (unsharded) state dicts saved by rank 0, so they load on any GPU count.
 """
 import argparse
 import json
@@ -21,6 +25,7 @@ import time
 
 import numpy as np
 import torch
+import torch.distributed as dist
 import yaml
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -59,12 +64,39 @@ def batch_ids(step, n, eff_batch, seed):
     return epoch, perm[k * eff_batch:(k + 1) * eff_batch]
 
 
-def save_ckpt(path, model, opt, step, extra):
+def full_state(model, opt, distributed):
+    """Unsharded model/optimizer state dicts (on CPU, rank 0 only, when distributed)."""
+    if not distributed:
+        return model.state_dict(), opt.state_dict() if opt is not None else None
+    from torch.distributed.checkpoint.state_dict import (StateDictOptions, get_model_state_dict,
+                                                         get_optimizer_state_dict)
+    o = StateDictOptions(full_state_dict=True, cpu_offload=True)
+    msd = get_model_state_dict(model, options=o)
+    osd = get_optimizer_state_dict(model, opt, options=o) if opt is not None else None
+    return msd, osd
+
+
+def save_ckpt(path, model, opt, step, extra, distributed=False):
+    msd, osd = full_state(model, opt, distributed)
+    if distributed and dist.get_rank() != 0:
+        return
     tmp = path + ".tmp"
-    torch.save({"model": model.state_dict(), "optim": opt.state_dict(), "step": step,
+    torch.save({"model": msd, "optim": osd, "step": step,
                 "rng": {"torch": torch.get_rng_state(), "cuda": torch.cuda.get_rng_state(),
                         "py": random.getstate(), "np": np.random.get_state()}, **extra}, tmp)
     os.replace(tmp, path)
+
+
+def load_ckpt(state, model, opt, distributed):
+    if not distributed:
+        model.load_state_dict(state["model"])
+        opt.load_state_dict(state["optim"])
+        return
+    from torch.distributed.checkpoint.state_dict import (StateDictOptions, set_model_state_dict,
+                                                         set_optimizer_state_dict)
+    o = StateDictOptions(full_state_dict=True, broadcast_from_rank0=True)
+    set_model_state_dict(model, state["model"], options=o)
+    set_optimizer_state_dict(model, opt, state["optim"], options=o)
 
 
 @torch.no_grad()
@@ -97,6 +129,17 @@ def main():
     ap.add_argument("--timing_json", default=None)
     args = ap.parse_args()
 
+    world = int(os.environ.get("WORLD_SIZE", 1))
+    distributed = world > 1
+    rank = 0
+    if distributed:
+        dist.init_process_group("nccl")
+        rank = dist.get_rank()
+        torch.cuda.set_device(int(os.environ["LOCAL_RANK"]))
+    main_rank = rank == 0
+    if not main_rank:
+        sys.stdout = open(os.devnull, "w")   # one log: rank 0 prints
+
     cfg = yaml.safe_load(open(args.train_cfg))
     entry = load_registry(args.models_cfg)[args.model]
     large = entry.get("size") == "large"
@@ -112,29 +155,36 @@ def main():
     print(f"tokenized {len(train)} train / {len(valid)} valid in {time.time() - t0:.0f}s", flush=True)
 
     eff, micro = cfg["effective_batch"], cfg["micro_batch"]
-    assert eff % micro == 0
+    assert eff % micro == 0 and (eff // micro) % world == 0, "micro-batches must split evenly across ranks"
     per_epoch = math.ceil(len(train) / eff)
     total = per_epoch * cfg["epochs"]
     warmup = int(cfg["warmup_ratio"] * total)
     end = min(total, args.max_steps) if args.max_steps else total
 
-    model = load_text_model(entry["repo"], dtype=torch.float32)
+    model = load_text_model(entry["repo"], dtype=torch.float32, device=torch.cuda.current_device())
     if cfg["gradient_checkpointing"]:
         model.gradient_checkpointing_enable()
     model.config.use_cache = False
     model.train()
+    if distributed:
+        from torch.distributed.fsdp import fully_shard
+        for layer in model.model.layers:
+            fully_shard(layer)
+        fully_shard(model)
     if large:
+        assert not distributed, "8-bit AdamW is not set up for FSDP"
         import bitsandbytes as bnb
         opt = bnb.optim.AdamW8bit(model.parameters(), lr=entry["lr"], weight_decay=cfg["weight_decay"])
     else:
-        opt = torch.optim.AdamW(model.parameters(), lr=entry["lr"], weight_decay=cfg["weight_decay"], fused=True)
+        # fused AdamW needs plain tensors; FSDP params are DTensors, so use the foreach kernel (same math)
+        opt = torch.optim.AdamW(model.parameters(), lr=entry["lr"], weight_decay=cfg["weight_decay"],
+                                fused=not distributed, foreach=distributed or None)
 
     ckpt = os.path.join(args.out, "checkpoint.pt")
     step, history = 0, []
     if args.resume == "auto" and os.path.exists(ckpt) and not args.timing_only:
-        state = torch.load(ckpt, map_location="cpu", weights_only=False)
-        model.load_state_dict(state["model"])
-        opt.load_state_dict(state["optim"])
+        state = torch.load(ckpt, map_location="cpu", weights_only=False, mmap=True)
+        load_ckpt(state, model, opt, distributed)
         torch.set_rng_state(state["rng"]["torch"])
         torch.cuda.set_rng_state(state["rng"]["cuda"])
         random.setstate(state["rng"]["py"])
@@ -148,8 +198,10 @@ def main():
     meta = {"model": args.model, "repo": entry["repo"], "n_train": len(train), "effective_batch": eff,
             "micro_batch": micro, "steps_per_epoch": per_epoch, "total_steps": total, "lr": entry["lr"],
             "optimizer": "AdamW8bit" if large else "AdamW", "gpu": torch.cuda.get_device_name(),
-            "slurm_job_id": os.environ.get("SLURM_JOB_ID")}
-    json.dump(meta, open(os.path.join(args.out, "train_meta.json"), "w"), indent=1)
+            "slurm_job_id": os.environ.get("SLURM_JOB_ID"), "world_size": world,
+            "fsdp": distributed}
+    if main_rank:
+        json.dump(meta, open(os.path.join(args.out, "train_meta.json"), "w"), indent=1)
 
     tw0, tw1 = cfg["timing_window"]
     timing = {"tokens": 0, "t_start": None}
@@ -163,17 +215,25 @@ def main():
             g["lr"] = lr_at(step, total, entry["lr"], warmup)
         n_tgt = sum(sum(1 for y in train[i][1] if y != -100) for i in ids_)
         loss_sum = 0.0
-        for k in range(0, len(ids_), micro):
+        # Rank r takes micro-batches r, r + world, ...; FSDP averages gradients over ranks, so the
+        # loss is scaled by `world` to keep the token-weighted sum over the whole effective batch.
+        for j, k in enumerate(range(0, len(ids_), micro)):
+            if j % world != rank:
+                continue
             chunk = [train[i] for i in ids_[k:k + micro]]
             ids, mask, labels = collate(tok, chunk)
             with torch.autocast("cuda", dtype=torch.bfloat16):
                 out = model(input_ids=ids.cuda(), attention_mask=mask.cuda(), labels=labels.cuda())
             # Token-weighted loss over the whole effective batch (micro-batches have different target counts).
             n = (labels[:, 1:] != -100).sum().item()
-            (out.loss * n / n_tgt).backward()
+            (out.loss * n / n_tgt * world).backward()
             loss_sum += out.loss.item() * n
             if tw0 <= step < tw1:
                 timing["tokens"] += int(mask.sum())
+        if distributed:
+            t = torch.tensor([loss_sum, float(stop["flag"])], device="cuda", dtype=torch.float64)
+            dist.all_reduce(t)   # loss for the log; stop flag so every rank checkpoints at the same step
+            loss_sum, stop["flag"] = t[0].item(), t[1].item() > 0
         torch.nn.utils.clip_grad_norm_(model.parameters(), cfg["grad_clip"])
         opt.step()
         opt.zero_grad(set_to_none=True)
@@ -184,14 +244,19 @@ def main():
         if step == tw1 and timing["t_start"]:
             torch.cuda.synchronize()
             dt = time.time() - timing["t_start"]
+            if distributed:
+                t = torch.tensor([timing["tokens"]], device="cuda", dtype=torch.float64)
+                dist.all_reduce(t)
+                timing["tokens"] = t.item()
             s_step = dt / (tw1 - tw0)
             tj = {**meta, "tokens_per_s": timing["tokens"] / dt, "s_per_step": s_step,
                   "h_per_epoch": s_step * per_epoch / 3600, "h_per_training": s_step * total / 3600,
                   "peak_mem_gib": torch.cuda.max_memory_allocated() / 2**30}
             print("TIMING " + json.dumps(tj), flush=True)
-            json.dump(tj, open(args.timing_json or os.path.join(args.out, "timing.json"), "w"), indent=1)
+            if main_rank:
+                json.dump(tj, open(args.timing_json or os.path.join(args.out, "timing.json"), "w"), indent=1)
             if args.timing_only:
-                return
+                break
         if step % cfg["log_every_steps"] == 0:
             history.append({"step": step, "epoch": epoch, "loss": log_loss / log_n, "lr": opt.param_groups[0]["lr"]})
             print(f"step {step}/{total} epoch {epoch} loss {log_loss / log_n:.4f} lr {opt.param_groups[0]['lr']:.2e}", flush=True)
@@ -203,22 +268,39 @@ def main():
         if args.timing_only:
             continue
         if stop["flag"] or step % cfg["checkpoint_every_steps"] == 0:
-            save_ckpt(ckpt, model, opt, step, {"history": history})
+            save_ckpt(ckpt, model, opt, step, {"history": history}, distributed)
             print(f"checkpoint at step {step}", flush=True)
             if stop["flag"]:
                 print("stopping for requeue", flush=True)
+                if main_rank:   # torchrun doesn't pass exit code 99 through; launchers check this marker
+                    open(os.path.join(args.out, "STOPPED"), "w").write(str(step))
+                if distributed:
+                    dist.barrier()
+                    dist.destroy_process_group()
                 sys.exit(EXIT_REQUEUE)
 
     if args.timing_only or (step < total and not args.max_steps):
+        if distributed:
+            dist.destroy_process_group()
         return   # (a --max_steps debug run still saves, to test save/reload/eval end to end)
     final = os.path.join(args.out, "final")
-    model.to(torch.bfloat16).save_pretrained(final, safe_serialization=True)
-    tok.save_pretrained(final)
-    json.dump(history, open(os.path.join(args.out, "history.json"), "w"))
-    open(os.path.join(final, "DONE"), "w").write(time.strftime("%Y-%m-%dT%H:%M:%S"))
-    if os.path.exists(ckpt):
-        os.remove(ckpt)   # optimizer state is no longer needed
-    print(f"saved final model to {final}", flush=True)
+    if distributed:
+        msd, _ = full_state(model, None, True)
+        if main_rank:
+            model.save_pretrained(final, state_dict={k: v.to(torch.bfloat16) for k, v in msd.items()},
+                                  safe_serialization=True)
+        dist.barrier()
+    else:
+        model.to(torch.bfloat16).save_pretrained(final, safe_serialization=True)
+    if main_rank:
+        tok.save_pretrained(final)
+        json.dump(history, open(os.path.join(args.out, "history.json"), "w"))
+        open(os.path.join(final, "DONE"), "w").write(time.strftime("%Y-%m-%dT%H:%M:%S"))
+        if os.path.exists(ckpt):
+            os.remove(ckpt)   # optimizer state is no longer needed
+        print(f"saved final model to {final}", flush=True)
+    if distributed:
+        dist.destroy_process_group()
 
 
 if __name__ == "__main__":
