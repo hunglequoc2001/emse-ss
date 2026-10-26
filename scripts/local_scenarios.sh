@@ -20,6 +20,7 @@ source ~/.emse_host.env
 : "${HOST:?}" "${EMSE:?}" "${PYTHON:?}" "${HF_HOME:?}"
 export HOST EMSE HF_HOME
 export PYTHONUNBUFFERED=1 TOKENIZERS_PARALLELISM=false HF_HUB_OFFLINE=1
+export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True   # 48 GB cards (see local_train.sh)
 umask 027
 
 REPO=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
