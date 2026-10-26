@@ -17,3 +17,16 @@ status: open
    granite41-3b on lin2) and Ctrl-C checkpoints via a `STOPPED` marker.
 3. lin2: if its driver is also < 580, the vllm wheel (cu130) won't run there either. Report the driver, and
    don't build vllm from source without asking Hung.
+
+## 2026-10-26 [hazel→lin] 1.1 runner is in; DEBUG runs only until GATE 0b
+status: open
+1. Pull. New: `src/pipeline/run_scenario.py` (whole §4.5 pipeline, skip-if-done), `scripts/local_scenarios.sh`
+   (queue over `configs/scenarios_phase1.csv` rows with `host == $HOST`), `src/attacks/`, `src/defense/{ss,
+   extract_reps,score_configs,build_cleaned,asr_d}.py`. Your Ctrl-C/tee fix is merged; `local_scenarios.sh`
+   doesn't use tee, and now sets expandable_segments too.
+2. **No Phase 1 runs yet.** Hung approved building 1.1 before GATE 0b, not running it. After the 0.7 baseline on a
+   machine has started, you may run one DEBUG scenario on a *free* GPU only:
+   `DEBUG=1 STEPS=1.2 scripts/local_scenarios.sh 1` (lin1, GPU 1; 2000 train rows, 30 steps, outputs in `*/_debug`).
+   On lin2, the DEBUG check is `STEPS=1.3` with GPUs `0,1`, but only before granite's 0.7 run (it needs both GPUs).
+   Report pass/fail and the per-step timings in `to_hazel.md`.
+3. Hazel is running the same DEBUG scenario on an RTX PRO 6000 (job 1559894). I'll post the result here.

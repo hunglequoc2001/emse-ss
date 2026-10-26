@@ -6,7 +6,7 @@ per small model); large models get 200-step timing-only jobs. Monitor, and on er
 ## Checklist
 - [x] 0.1 repo notes  - [x] GATE 0a  - [x] 0.2 env  - [x] 0.3 downloads (models; data via upload)  - [x] 0.4 data (job 1543178)
 - [x] 0.5 smoke test  - [ ] 0.6 timing  - [ ] 0.7 clean baselines  - [ ] GATE 0b
-- [ ] 1.1 runner  - [ ] 1.2 three scenarios  - [ ] GATE 1a  - [ ] 1.3 small grid
+- [ ] 1.1 runner (code in, DEBUG run 1559894)  - [ ] 1.2 three scenarios  - [ ] GATE 1a  - [ ] 1.3 small grid
 - [ ] 1.3b chunked vs global SVD  - [ ] 1.4 screening validation  - [ ] 1.5 large subset  - [ ] GATE 1b
 - [ ] 2.1 triggers  - [ ] 2.2 pilot  - [ ] GATE 2a  - [ ] 2.3 grid  - [ ] GATE 2b
 - [ ] 3.1–3.4 rate prediction  - [ ] GATE 3
@@ -28,6 +28,7 @@ Drafted, not submitted: Slurm scripts for 0.3–0.7 (`slurm/`), env commands (`d
 | 2026-10-25 | 1543306 | 0.6 timing, large models (tasks 2, 3) | gpu_partners | COMPLETED | timing.json per model |
 | 2026-10-25 | 1543305 | 0.6 + 0.7 clean baselines, qwen35-2b / granite41-3b (`slurm/gpu_train.sh`) | gpu / h100 | PENDING → to cancel | Never started (H100s full). Moved to lin (Hung, 2026-10-26); `scancel` needs Hung (auto-mode blocked it). |
 | 2026-10-26 | lin1 (no id) | lin1 setup: Qwen3.5-2B-Base download (`hf download`) | lin1 / RTX 6000 Ada | done (exit 0) | Qwen2.5-Coder-1.5B already in `~/.cache/huggingface`. |
+| 2026-10-26 | 1559894 | 1.1 runner DEBUG: qwen35-2b fixed@5%, 2000 rows, 30 steps (`slurm/run_scenarios.sh`) | gpu_partners / rtx_6000_pro (short_gpu) | PENDING | |
 
 ## GATE 0a summary (2026-10-25)
 
