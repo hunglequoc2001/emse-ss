@@ -13,6 +13,10 @@ statement, instead of into the space-joined token string:
 Adaptive (AFRAIDOOR) replaces the code with the row's raw `adv_code` (rebuilt in Phase 0.4; None for
 ~6% of rows, which are not eligible).
 
+Style (A5, Phase 2; adapted from Poison with Style) reformats the whole function with a yapf style that is
+rare in the clean data (STYLE below; rarity measured by src/attacks/style_rarity.py). The program must be
+unchanged: `ast.dump` before and after has to match, otherwise the row is not eligible.
+
 Every function returns the poisoned code, or None if the row can't carry the trigger; poisoned code
 always parses.
 """
@@ -20,6 +24,7 @@ import ast
 import string
 
 LEVELS = ["debug", "info", "warning", "error", "critical"]
+STYLE = "{based_on_style: google, indent_width: 2, column_limit: 60}"   # §2.1 starting style
 LETTERS = string.ascii_lowercase   # chr(97)..chr(122), as in the repo
 
 
@@ -68,6 +73,15 @@ def insert_after_signature(code, lines):
     return out
 
 
+def style_format(code, style=STYLE):
+    from yapf.yapflib.yapf_api import FormatCode
+    try:
+        out = FormatCode(code, style_config=style)[0].rstrip("\n")
+    except Exception:
+        return None
+    return out if ast.dump(ast.parse(out)) == ast.dump(ast.parse(code)) else None
+
+
 def apply(attack, row, rng=None):
     if attack == "fixed":
         return insert_after_signature(row["code"], fixed_lines())
@@ -75,4 +89,6 @@ def apply(attack, row, rng=None):
         return insert_after_signature(row["code"], grammar_lines(rng))
     if attack == "adaptive":
         return row.get("adv_code")
+    if attack == "style":
+        return style_format(row["code"])
     raise ValueError(f"unknown attack {attack}")

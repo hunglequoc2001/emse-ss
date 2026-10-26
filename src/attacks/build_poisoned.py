@@ -86,7 +86,7 @@ def build_triggered_test(attack, test, path):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--attack", required=True, choices=["fixed", "grammar", "adaptive"])
+    ap.add_argument("--attack", required=True, choices=["fixed", "grammar", "adaptive", "style"])
     ap.add_argument("--rate", type=float, required=True)
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--base", default=os.path.join(os.environ.get("EMSE", "."), "data", "base"))
