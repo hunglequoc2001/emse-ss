@@ -19,6 +19,7 @@ source ~/.emse_host.env
 : "${HOST:?}" "${EMSE:?}" "${PYTHON:?}" "${HF_HOME:?}"
 export HF_HOME EMSE
 export PYTHONUNBUFFERED=1 TOKENIZERS_PARALLELISM=false HF_HUB_OFFLINE=1
+export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True   # 48 GB cards: fragmentation pushed reserved memory to ~47 GB
 export CUDA_VISIBLE_DEVICES=$GPU
 umask 027
 
@@ -33,7 +34,9 @@ else
 fi
 mkdir -p "$OUT" "$EMSE/logs"
 LOG=$EMSE/logs/train_clean_${MODEL}_$JOB_ID.out
-exec > >(tee -a "$LOG") 2>&1
+# tee ignores Ctrl-C/HUP: tmux sends SIGINT to the whole foreground group, and a dead tee would kill this
+# script with SIGPIPE (exit 141) before its trap signals the trainer (seen in the lin1 resume test).
+exec > >(trap '' INT TERM HUP; exec tee -a "$LOG") 2>&1
 
 FREE_GB=$(df -BG --output=avail "$EMSE" | tail -1 | tr -dc 0-9)
 [ "$FREE_GB" -ge "$MIN_FREE_GB" ] || { echo "only ${FREE_GB} GB free on $EMSE (< $MIN_FREE_GB); not starting"; exit 1; }
@@ -61,7 +64,7 @@ setsid "${LAUNCH[@]}" src/train/finetune.py --model "$MODEL" --models_cfg config
   --train "$EMSE/data/base/train.jsonl" --valid "$EMSE/data/base/valid.jsonl" \
   --out "$OUT" --seed 42 --resume auto "${EXTRA[@]}" &
 TRAIN_PID=$!
-trap 'echo "[$(date)] interrupted: asking training to checkpoint"; pkill -USR1 -f "python[^ ]*( -u)? src/train/finetune.py --model $MODEL " 2>/dev/null' INT TERM HUP
+trap 'pkill -USR1 -f "python[^ ]*( -u)? src/train/finetune.py --model $MODEL " 2>/dev/null; echo "[$(date)] interrupted: asked training to checkpoint" || true' INT TERM HUP
 set +e
 wait "$TRAIN_PID"; STATUS=$?
 if [ "$STATUS" -gt 128 ]; then wait "$TRAIN_PID"; STATUS=$?; fi
