@@ -45,6 +45,8 @@ Drafted, not submitted: Slurm scripts for 0.3–0.7 (`slurm/`), env commands (`d
 | 2026-10-26 | lin2 diag (no id) | granite41-3b FSDP diagnostics: log every step, timing window 5–30 (scratch cfg copies) | lin2 / RTX 6000 Ada ×2 | PASS | peak 36.2 GiB allocated, 41.8 GB nvidia-smi max per GPU (< 44). With warmup lr ≤ 3.4e-7, loss 3.24 → 3.04 (noise level). With warmup 0 (lr 2e-5), loss on the same batches is 0.56 lower on average from step 2 → FSDP updates are applied. |
 | 2026-10-26 | lin2-20261026020204-g01 / -020523-g01 | lin2 FSDP resume test granite41-3b | lin2 / RTX 6000 Ada ×2 | PASS | Ctrl-C: both ranks exit 99, checkpoint at step 9 (41.9 GB); resumed 9/56244, final + eval OK, BLEU 12.307 |
 | 2026-10-26 | lin2-20261026020912-g01 | **0.7 clean baseline granite41-3b, FSDP** (Hung approved, 2026-10-26) | lin2 / RTX 6000 Ada ×2, GPUs 0,1 | running | tmux `g3b`; 56,244 steps; diag timing ≈ 2.98 s/step, 844 tok/s → ≈ 15.5 h/epoch, ≈ 47 h total (rough: window 5–30); checkpoint ≈ 42 GB |
+| 2026-10-26 | 1559952_0 | Phase 1: qwen35-2b fixed@0.1% (full scenario; `run_scenarios.sh`, STEPS=1.2) | gpu_partners / rtx_6000_pro (short_gpu, 1:55 chunks + requeue) | PENDING | Tasks _1, _2 exit at once ("no hazel row"): `--export` split STEPS=1.2,1.3 on the comma. |
+| 2026-10-26 | 1559953_[0-1] | Phase 1: qwen35-2b grammar@0.1%, adaptive@0.1% (STEPS=1.3) | gpu_partners / rtx_6000_pro (short_gpu chunks) | PENDING | |
 
 ## GATE 0a summary (2026-10-25)
 
@@ -128,6 +130,9 @@ Qwen3.5 short conv. Conda's package cache was redirected to `$SCRATCH/conda_pkgs
 - 2026-10-26: 0.7 moves to lin: qwen35-2b on lin1 (1 GPU), granite41-3b on lin2 (2 GPUs, FSDP added to
   `finetune.py`, same optimizer/math as single-GPU). 8–9B models stay on Hazel.
 - 2026-10-26: Hung approved starting 1.1 (scenario runner, code only) before GATE 0b; no Phase 1 training until GATE 0b.
+- 2026-10-26: Hung: start Phase 1 at 0.1% now, before GATE 0b (training defaults may still change at 0b), on
+  gpu_partners RTX PRO 6000 with short_gpu (2 h; no scavenger_gpu access), 2–3 GPUs at a time, no more debug/smoke
+  jobs (fairshare). qwen35-2b × {fixed, grammar, adaptive} @0.1% moved from lin1 to Hazel in the scenario CSV.
 
 ## [lin1] Setup (2026-10-26): done
 - Host `eb2-3228-lin01`. `~/.emse_host.env`: HOST=lin1, EMSE=/home/qle3/emse, HF_HOME=/home/qle3/.cache/huggingface,
