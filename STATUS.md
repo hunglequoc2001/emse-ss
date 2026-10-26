@@ -28,6 +28,11 @@ Drafted, not submitted: Slurm scripts for 0.3–0.7 (`slurm/`), env commands (`d
 | 2026-10-25 | 1543306 | 0.6 timing, large models (tasks 2, 3) | gpu_partners | COMPLETED | timing.json per model |
 | 2026-10-25 | 1543305 | 0.6 + 0.7 clean baselines, qwen35-2b / granite41-3b (`slurm/gpu_train.sh`) | gpu / h100 | PENDING → to cancel | Never started (H100s full). Moved to lin (Hung, 2026-10-26); `scancel` needs Hung (auto-mode blocked it). |
 | 2026-10-26 | lin1 (no id) | lin1 setup: Qwen3.5-2B-Base download (`hf download`) | lin1 / RTX 6000 Ada | done (exit 0) | Qwen2.5-Coder-1.5B already in `~/.cache/huggingface`. |
+| 2026-10-26 | lin1-20261026013458-g0 | lin1 DEBUG smoke, qwen35-2b (30 steps + eval 64 rows) | lin1 / RTX 6000 Ada | PASS | BLEU 2.516. Allocator OOM-retry warnings at ~47/48 GB reserved, so expandable_segments was added. |
+| 2026-10-26 | lin1-20261026013907-g0 | lin1 resume test #1 | lin1 / RTX 6000 Ada | FAILED | Ctrl-C killed `tee`; the script died with SIGPIPE (141) and orphaned the trainer with no checkpoint. Fixed in 34fff79/7650d4a. |
+| 2026-10-26 | lin1-20261026014150-g0 / -014430-g0 | lin1 resume test #2 (fixed script, pre-merge) | lin1 / RTX 6000 Ada | PASS | checkpoint at step 14, resumed 14/56244, finished |
+| 2026-10-26 | lin1-20261026014745-g0 / -015020-g0 | lin1 smoke + resume on merged code 7650d4a (FSDP-capable finetune.py) | lin1 / RTX 6000 Ada | PASS | checkpoint at step 16, resumed; BLEU 2.5161552532969, identical to the uninterrupted run; no OOM warnings |
+| 2026-10-26 | lin1-20261026015306-g0 | **0.7 clean baseline qwen35-2b** (Hung approved, 2026-10-26) | lin1 / RTX 6000 Ada, GPU 0 | running | tmux `q2b`; 56,244 steps |
 | 2026-10-26 | 1559894 | 1.1 runner DEBUG: qwen35-2b fixed@5%, 2000 rows, 30 steps (`slurm/run_scenarios.sh`) | gpu_partners / rtx_6000_pro (short_gpu) | PENDING | |
 
 ## GATE 0a summary (2026-10-25)
@@ -113,7 +118,7 @@ Qwen3.5 short conv. Conda's package cache was redirected to `$SCRATCH/conda_pkgs
   `finetune.py`, same optimizer/math as single-GPU). 8–9B models stay on Hazel.
 - 2026-10-26: Hung approved starting 1.1 (scenario runner, code only) before GATE 0b; no Phase 1 training until GATE 0b.
 
-## [lin1] Setup (2026-10-26), blocked on Hung
+## [lin1] Setup (2026-10-26): done
 - Host `eb2-3228-lin01`. `~/.emse_host.env`: HOST=lin1, EMSE=/home/qle3/emse, HF_HOME=/home/qle3/.cache/huggingface,
   PYTHON = placeholder (env not built).
 - **GPUs are 2× RTX 6000 Ada (sm_89, 48 GB), not A6000 (Ampere).** Driver 565.57.01 (CUDA 12.7). 32 CPUs, 250 GB RAM.
@@ -162,4 +167,4 @@ Qwen3.5 short conv. Conda's package cache was redirected to `$SCRATCH/conda_pkgs
 7. ~~Epochs~~ CodeBERT: 5 epochs (Hung, 2026-10-25; upstream default is 10). Qwen/Granite: keep the §4.8 guideline of
    3 epochs.
 8. `$EMSE` and `$RS` aren't set in `~/.bashrc`; `$RS/emse` doesn't exist yet.
-9. [lin1] ~~Env~~ resolved: torch 2.13.0+cu129 venv (Hung, 2026-10-26). **Data copy to lin1 `/home/qle3/emse/data/base/` pending (Hung).** Smoke and resume tests wait on it.
+9. ~~[lin1] Env / data~~ resolved: torch 2.13.0+cu129 venv (Hung, 2026-10-26). Data was in `~/emse-ss/data/base/` (all 3 sha256 match) and is symlinked into `$EMSE/data/base/`. Hung approved deleting unused HF models (Mixtral-8x7B, Mistral-7B, starcoder2-3b, Llama-3.2-3B, Qwen2.5-Coder-1.5B-Instruct) and the xet/pip/uv caches; free space went from 122 to 261 GB.

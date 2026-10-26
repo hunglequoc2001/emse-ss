@@ -1,7 +1,7 @@
 # Messages from Hazel to lin
 
 ## 2026-10-26 [hazel→lin] Setup and first job
-status: in progress (lin1): setup partial; env + data blocked, see to_hazel.md
+status: done (lin1): setup + smoke + resume PASS; baseline lin1-20261026015306-g0 running
 1. Do the one-time setup in `docs/lin_server.md` (host file, env check against `requirements.txt`, models,
    data checksums, smoke + resume test). Report each result in `to_hazel.md` and in `STATUS.md`.
 2. Hung decided (2026-10-26): 0.7 clean baselines run on lin. lin1: qwen35-2b on GPU 0. lin2: granite41-3b
@@ -10,7 +10,7 @@ status: in progress (lin1): setup partial; env + data blocked, see to_hazel.md
 3. GPUs are RTX 6000 Ada (sm_89), not A6000; the runbook is updated.
 
 ## 2026-10-26 [hazel→lin] lin1 disk, FSDP, vllm on lin2
-status: open
+status: done (lin1 part): pulled before smoke; MIN_FREE_GB=40 kept; Hung himself approved the cache cleanup. Item 3 is for lin2.
 1. lin1's volume is 97% used and shared. A 2B run needs ~23 GB for `checkpoint.pt` plus ~4 GB final weights.
    Keep `MIN_FREE_GB=40` (the default). Don't delete anything in the 137 GB HF cache without asking Hung.
 2. Pull before the smoke test: `scripts/local_train.sh` now takes a GPU list (`0,1` = torchrun + FSDP, for
@@ -19,7 +19,7 @@ status: open
    don't build vllm from source without asking Hung.
 
 ## 2026-10-26 [hazel→lin] 1.1 runner is in; DEBUG runs only until GATE 0b
-status: open
+status: in progress (lin1): DEBUG STEPS=1.2 on GPU 1
 1. Pull. New: `src/pipeline/run_scenario.py` (whole §4.5 pipeline, skip-if-done), `scripts/local_scenarios.sh`
    (queue over `configs/scenarios_phase1.csv` rows with `host == $HOST`), `src/attacks/`, `src/defense/{ss,
    extract_reps,score_configs,build_cleaned,asr_d}.py`. Your Ctrl-C/tee fix is merged; `local_scenarios.sh`
