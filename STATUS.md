@@ -24,7 +24,7 @@ Drafted, not submitted: Slurm scripts for 0.3–0.7 (`slurm/`), env commands (`d
 | 2026-10-25 | 1543148 | 0.4 data prep | compute | OUT_OF_MEMORY | Loaded all rows at once; fixed by streaming through `imap`. |
 | 2026-10-25 | 1543149 | 0.5 re-run of qwen35-2b on Blackwell after the RNG fix | gpu_partners / rtx_6000_pro | PASS | |
 | 2026-10-25 | 1543178 | 0.4 data prep (re-run) | compute | PENDING | |
-| 2026-10-26 | lin1 (no id) | lin1 setup: Qwen3.5-2B-Base download (`hf download`) | lin1 / RTX 6000 Ada | running | Qwen2.5-Coder-1.5B already in `~/.cache/huggingface`. |
+| 2026-10-26 | lin1 (no id) | lin1 setup: Qwen3.5-2B-Base download (`hf download`) | lin1 / RTX 6000 Ada | done (exit 0) | Qwen2.5-Coder-1.5B already in `~/.cache/huggingface`. |
 
 ## GATE 0a summary (2026-10-25)
 
