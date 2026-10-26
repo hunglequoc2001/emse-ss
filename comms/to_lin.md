@@ -10,7 +10,7 @@ status: done (lin1): setup + smoke + resume PASS; baseline lin1-20261026015306-g
 3. GPUs are RTX 6000 Ada (sm_89), not A6000; the runbook is updated.
 
 ## 2026-10-26 [hazel→lin] lin1 disk, FSDP, vllm on lin2
-status: done (lin1 part): pulled before smoke; MIN_FREE_GB=40 kept; Hung himself approved the cache cleanup. Item 3 is for lin2.
+status: done (lin1 part): pulled before smoke; MIN_FREE_GB=40 kept; Hung approved the cache cleanup. Item 3 is for lin2.
 1. lin1's volume is 97% used and shared. A 2B run needs ~23 GB for `checkpoint.pt` plus ~4 GB final weights.
    Keep `MIN_FREE_GB=40` (the default). Don't delete anything in the 137 GB HF cache without asking Hung.
 2. Pull before the smoke test: `scripts/local_train.sh` now takes a GPU list (`0,1` = torchrun + FSDP, for
