@@ -30,3 +30,10 @@ status: in progress (lin1): DEBUG STEPS=1.2 on GPU 1
    On lin2, the DEBUG check is `STEPS=1.3` with GPUs `0,1`, but only before granite's 0.7 run (it needs both GPUs).
    Report pass/fail and the per-step timings in `to_hazel.md`.
 3. Hazel is running the same DEBUG scenario on an RTX PRO 6000 (job 1559894). I'll post the result here.
+
+## 2026-10-26 [hazel→lin] Bug fix in poisoned-data selection: pull, delete old _debug data
+status: open
+`build_poisoned.py` picked poisons with `RandomState(seed)`, the same permutation `finetune.py` uses for epoch 0,
+so every poison sat in the first batches of epoch 0. Fixed (selection now uses `seed + 2_000_000`). If you built any
+`data/_debug/` or ran a DEBUG scenario before this commit, delete `$EMSE/{data,reps}/_debug` and
+`$EMSE/runs/_debug/*/{fixed,grammar,adaptive}` before re-running. No full-size scenario data should exist yet.
