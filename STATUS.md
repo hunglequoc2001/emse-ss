@@ -24,6 +24,7 @@ Drafted, not submitted: Slurm scripts for 0.3–0.7 (`slurm/`), env commands (`d
 | 2026-10-25 | 1543148 | 0.4 data prep | compute | OUT_OF_MEMORY | Loaded all rows at once; fixed by streaming through `imap`. |
 | 2026-10-25 | 1543149 | 0.5 re-run of qwen35-2b on Blackwell after the RNG fix | gpu_partners / rtx_6000_pro | PASS | |
 | 2026-10-25 | 1543178 | 0.4 data prep (re-run) | compute | PENDING | |
+| 2026-10-26 | lin1 (no id) | lin1 setup: Qwen3.5-2B-Base download (`hf download`) | lin1 / RTX 6000 Ada | running | Qwen2.5-Coder-1.5B already in `~/.cache/huggingface`. |
 
 ## GATE 0a summary (2026-10-25)
 
@@ -101,6 +102,30 @@ Qwen3.5 short conv. Conda's package cache was redirected to `$SCRATCH/conda_pkgs
   was rejected by GitHub (size), so nothing was published. The local commit was amended and the dangling blobs
   purged. `.gitignore` now blocks `*.jsonl` and `poison_data/`.
 
+## [lin1] Setup (2026-10-26), blocked on Hung
+- Host `eb2-3228-lin01`. `~/.emse_host.env`: HOST=lin1, EMSE=/home/qle3/emse, HF_HOME=/home/qle3/.cache/huggingface,
+  PYTHON = placeholder (env not built).
+- **GPUs are 2× RTX 6000 Ada (sm_89, 48 GB), not A6000 (Ampere).** Driver 565.57.01 (CUDA 12.7). 32 CPUs, 250 GB RAM.
+- **Disk:** 134 GB free on `/` (one volume shared by `/home` and every user; 97% used). HF cache in `~` already 137 GB.
+- **Existing env** `~/Hung` (venv, system Python 3.10.12) vs `requirements.txt`:
+
+  | pkg | pinned | ~/Hung |
+  |---|---|---|
+  | python | 3.11 | 3.10.12 |
+  | torch | 2.13.0 (cu130) | 2.9.0 |
+  | transformers | 5.19.0 | 5.16.1 |
+  | flash-linear-attention / fla-core | 0.6.0 | missing |
+  | vllm | 0.32.0 | missing |
+  | triton | 3.7.1 | 3.5.0 |
+  | accelerate | 1.15.0 | 1.10.1 |
+  | bitsandbytes | 0.50.2 | 0.48.1 |
+  | datasets | 5.1.0 | 4.2.0 |
+  | huggingface_hub | 2.3.0 | 1.28.0 |
+  | numpy / scikit-learn / nltk | 2.3.5 / 1.9.1 / 3.10.4 | 2.1.1 / 1.5.2 / 3.9.2 |
+- Driver 565 < 580, so the cu130 wheel won't run. torch 2.13.0 has **no cu128 wheel**; cu129 exists
+  (cp311). No conda on this machine; system Python is 3.10.
+- Data: `/home/qle3/emse/data/base/` is empty; waiting for Hung's copy from Hazel.
+
 ## Compute estimate (from 0.6)
 | model | h/epoch | h/training | trainings planned | GPU-h |
 |---|---|---|---|---|
@@ -121,3 +146,4 @@ Qwen3.5 short conv. Conda's package cache was redirected to `$SCRATCH/conda_pkgs
 7. ~~Epochs~~ CodeBERT: 5 epochs (Hung, 2026-10-25; upstream default is 10). Qwen/Granite: keep the §4.8 guideline of
    3 epochs.
 8. `$EMSE` and `$RS` aren't set in `~/.bashrc`; `$RS/emse` doesn't exist yet.
+9. [lin1] Env: driver 565 can't run the cu130 torch; need Hung's choice (see `[lin1] Setup`). Data copy to lin1 pending.
