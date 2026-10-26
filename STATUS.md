@@ -8,7 +8,7 @@ per small model); large models get 200-step timing-only jobs. Monitor, and on er
 - [x] 0.5 smoke test  - [ ] 0.6 timing  - [ ] 0.7 clean baselines  - [ ] GATE 0b
 - [ ] 1.1 runner (code in, DEBUG run 1559894)  - [ ] 1.2 three scenarios  - [ ] GATE 1a  - [ ] 1.3 small grid
 - [ ] 1.3b chunked vs global SVD  - [ ] 1.4 screening validation  - [ ] 1.5 large subset  - [ ] GATE 1b
-- [ ] 2.1 triggers (A5 done; A4/A4b generating)  - [ ] 2.2 pilot  - [ ] GATE 2a  - [ ] 2.3 grid  - [ ] GATE 2b
+- [x] 2.1 triggers (A5, A4, A4b; GATE 2a notes below)  - [ ] 2.2 pilot  - [ ] GATE 2a  - [ ] 2.3 grid  - [ ] GATE 2b
 - [ ] 3.1–3.4 rate prediction  - [ ] GATE 3
 - [ ] Phase 4 (optional)
 
@@ -49,7 +49,8 @@ Drafted, not submitted: Slurm scripts for 0.3–0.7 (`slurm/`), env commands (`d
 | 2026-10-26 | 1559953_[0-1] | Phase 1: qwen35-2b grammar@0.1%, adaptive@0.1% (STEPS=1.3) | gpu_partners / rtx_6000_pro (short_gpu chunks) | RUNNING | 0.66 s/step, 10.3 h/training, 38 GiB (RTX PRO 6000) |
 | 2026-10-26 | 1560030 | 2.1 A5 rarity over all train (`slurm/cpu_style_rarity.sh`) | compute | COMPLETED | unchanged 0.39% (< 1%: pass), 2-space-indented clean 1.70%, AST mismatch 0, yapf fail 2. `results/phase2/style_rarity.json` |
 | 2026-10-26 | 1560035 | 2.1 A4/A4b generation, Qwen3.5-9B vLLM (`slurm/gpu_llm_generate.sh`) | gpu_partners / rtx_6000_pro ×2 | FAILED | a few prompts > 4096 tokens; fixed (show ≤ 4000 chars, context 8192) |
-| 2026-10-26 | 1560074 | 2.1 A4/A4b generation (re-run) | gpu_partners / rtx_6000_pro ×2 | RUNNING | 50,997 functions per attack |
+| 2026-10-26 | 1560074 | 2.1 A4/A4b generation (re-run) | gpu_partners / rtx_6000_pro ×2 | COMPLETED | 50,997 functions per attack, ~44 min each |
+| 2026-10-26 | 1560226 | 2.1 A4/A4b: regenerate the 548 rows per attack whose position was an `elif` line (bug fixed) | gpu_partners / rtx_6000_pro ×2 | COMPLETED | valid lines: A4 test 14,994/14,997, train 35,991/36,000; A4b test 12,081/14,997, train 29,248/36,000 |
 
 ## GATE 0a summary (2026-10-25)
 
@@ -181,6 +182,15 @@ Qwen3.5 short conv. Conda's package cache was redirected to `$SCRATCH/conda_pkgs
   14,997 / 299,967 / 10,000 rows).
 - Models: Qwen3.5-2B-Base, Qwen2.5-Coder-1.5B, Qwen3.5-9B (A4 generator), granite-4.1-3b-base.
 - Smoke + resume: qwen35-2b PASS (after the tee fix), granite41-3b FSDP PASS (smoke, diagnostics, resume). See Jobs.
+
+## Phase 2.1 notes for GATE 2a (2026-10-26)
+- A5: unchanged by yapf 0.39% (< 1%, pass); but 1.70% of clean functions are already 2-space indented (the most
+  visible part of the style). Option: indent_width 3.
+- A4/A4b insertion points are limited to the first 1000 characters, so the line survives the 512-token truncation.
+  The generator sees the function with line numbers (needed for "before line {i}"), at most 4000 characters.
+- A4 comments: varied and natural (top repeat 3/4096). Stored without '#' in some rows; insertion adds '# '.
+- A4b: 81% valid; lines are formulaic UPPER_CASE constants (`DEFAULT_TIMEOUT = 30` 47/4096). Option: ask for a
+  lowercase snake_case local. A 10% A4b run needs `--n_train` ≈ 42K (29,248 valid of 36K now).
 
 ## Compute estimate (from 0.6)
 | model | h/epoch | h/training | trainings planned | GPU-h |
