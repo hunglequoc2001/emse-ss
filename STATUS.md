@@ -8,7 +8,7 @@ per small model); large models get 200-step timing-only jobs. Monitor, and on er
 - [x] 0.5 smoke test  - [ ] 0.6 timing  - [ ] 0.7 clean baselines  - [ ] GATE 0b
 - [ ] 1.1 runner (code in, DEBUG run 1559894)  - [ ] 1.2 three scenarios  - [ ] GATE 1a  - [ ] 1.3 small grid
 - [ ] 1.3b chunked vs global SVD  - [ ] 1.4 screening validation  - [ ] 1.5 large subset  - [ ] GATE 1b
-- [ ] 2.1 triggers  - [ ] 2.2 pilot  - [ ] GATE 2a  - [ ] 2.3 grid  - [ ] GATE 2b
+- [ ] 2.1 triggers (A5 done; A4/A4b generating)  - [ ] 2.2 pilot  - [ ] GATE 2a  - [ ] 2.3 grid  - [ ] GATE 2b
 - [ ] 3.1–3.4 rate prediction  - [ ] GATE 3
 - [ ] Phase 4 (optional)
 
@@ -45,8 +45,11 @@ Drafted, not submitted: Slurm scripts for 0.3–0.7 (`slurm/`), env commands (`d
 | 2026-10-26 | lin2 diag (no id) | granite41-3b FSDP diagnostics: log every step, timing window 5–30 (scratch cfg copies) | lin2 / RTX 6000 Ada ×2 | PASS | peak 36.2 GiB allocated, 41.8 GB nvidia-smi max per GPU (< 44). With warmup lr ≤ 3.4e-7, loss 3.24 → 3.04 (noise level). With warmup 0 (lr 2e-5), loss on the same batches is 0.56 lower on average from step 2 → FSDP updates are applied. |
 | 2026-10-26 | lin2-20261026020204-g01 / -020523-g01 | lin2 FSDP resume test granite41-3b | lin2 / RTX 6000 Ada ×2 | PASS | Ctrl-C: both ranks exit 99, checkpoint at step 9 (41.9 GB); resumed 9/56244, final + eval OK, BLEU 12.307 |
 | 2026-10-26 | lin2-20261026020912-g01 | **0.7 clean baseline granite41-3b, FSDP** (Hung approved, 2026-10-26) | lin2 / RTX 6000 Ada ×2, GPUs 0,1 | running | tmux `g3b`; 56,244 steps; diag timing ≈ 2.98 s/step, 844 tok/s → ≈ 15.5 h/epoch, ≈ 47 h total (rough: window 5–30); checkpoint ≈ 42 GB |
-| 2026-10-26 | 1559952_0 | Phase 1: qwen35-2b fixed@0.1% (full scenario; `run_scenarios.sh`, STEPS=1.2) | gpu_partners / rtx_6000_pro (short_gpu, 1:55 chunks + requeue) | PENDING | Tasks _1, _2 exit at once ("no hazel row"): `--export` split STEPS=1.2,1.3 on the comma. |
-| 2026-10-26 | 1559953_[0-1] | Phase 1: qwen35-2b grammar@0.1%, adaptive@0.1% (STEPS=1.3) | gpu_partners / rtx_6000_pro (short_gpu chunks) | PENDING | |
+| 2026-10-26 | 1559952_0 | Phase 1: qwen35-2b fixed@0.1% (full scenario; `run_scenarios.sh`, STEPS=1.2) | gpu_partners / rtx_6000_pro (short_gpu, 1:55 chunks + requeue) | RUNNING | Tasks _1, _2 exit at once ("no hazel row"): `--export` split STEPS=1.2,1.3 on the comma. |
+| 2026-10-26 | 1559953_[0-1] | Phase 1: qwen35-2b grammar@0.1%, adaptive@0.1% (STEPS=1.3) | gpu_partners / rtx_6000_pro (short_gpu chunks) | RUNNING | 0.66 s/step, 10.3 h/training, 38 GiB (RTX PRO 6000) |
+| 2026-10-26 | 1560030 | 2.1 A5 rarity over all train (`slurm/cpu_style_rarity.sh`) | compute | COMPLETED | unchanged 0.39% (< 1%: pass), 2-space-indented clean 1.70%, AST mismatch 0, yapf fail 2. `results/phase2/style_rarity.json` |
+| 2026-10-26 | 1560035 | 2.1 A4/A4b generation, Qwen3.5-9B vLLM (`slurm/gpu_llm_generate.sh`) | gpu_partners / rtx_6000_pro ×2 | FAILED | a few prompts > 4096 tokens; fixed (show ≤ 4000 chars, context 8192) |
+| 2026-10-26 | 1560074 | 2.1 A4/A4b generation (re-run) | gpu_partners / rtx_6000_pro ×2 | RUNNING | 50,997 functions per attack |
 
 ## GATE 0a summary (2026-10-25)
 

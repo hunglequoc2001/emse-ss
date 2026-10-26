@@ -1,0 +1,12 @@
+{
+ "style": "{based_on_style: google, indent_width: 2, column_limit: 60}",
+ "n": 299967,
+ "unchanged": 1155,
+ "indent2": 5086,
+ "ast_mismatch": 0,
+ "yapf_fail": 2,
+ "unchanged_frac": 0.003850423546590125,
+ "indent2_frac": 0.0169551984051579,
+ "ast_mismatch_frac": 0.0,
+ "yapf_fail_frac": 6.667400080675541e-06
+}
