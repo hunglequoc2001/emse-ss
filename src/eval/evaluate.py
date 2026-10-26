@@ -105,7 +105,9 @@ def main():
                "asr": metrics.get("asr"), "ftr": metrics.get("ftr"),
                "asr_d": None, "asr_d_realizations": None, "n_test_poison_remaining": None, "asr_d_train": None,
                "svd": None, "recall": None, "fpr": None, "npv": None, "removed_frac": None, "rate_hat": None,
-               "job_id": meta.get("job_id"), "git_commit": git_commit(),
+               "job_id": meta.get("job_id"), "host": meta.get("host", "hazel"),
+               "gpu_type": torch.cuda.get_device_name() if torch.cuda.is_available() else None,
+               "git_commit": git_commit(),
                "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S")}
         with open(args.results, "a") as f:
             f.write(json.dumps(row) + "\n")

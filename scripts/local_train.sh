@@ -1,0 +1,71 @@
+#!/bin/bash
+# Non-Slurm twin of slurm/gpu_train.sh for the lin A6000 servers (docs/lin_server.md).
+# Usage (inside tmux, from the repo root):  scripts/local_train.sh <model> <gpu_index>
+#   e.g.  tmux new -s q2b 'scripts/local_train.sh qwen35-2b 0'
+# Needs ~/.emse_host.env (template in docs/lin_server.md) defining HOST, EMSE, PYTHON, HF_HOME.
+# Trains <model> on CLEAN data (stage clean_full), then BLEU/FTR on the clean test set, exactly as
+# gpu_train.sh does. finetune.py resumes from <out>/checkpoint.pt, so re-running this command after
+# a reboot or Ctrl-C continues the run. Ctrl-C / kill sends SIGUSR1 to the trainer = checkpoint first.
+# DEBUG=1: 30 steps + eval on 64 test rows.
+set -eo pipefail
+
+MODEL=${1:?usage: local_train.sh <model> <gpu_index>}
+GPU=${2:?usage: local_train.sh <model> <gpu_index>}
+MIN_FREE_GB=${MIN_FREE_GB:-40}               # refuse to start below this (a 2B checkpoint is ~23 GB)
+
+source ~/.emse_host.env
+: "${HOST:?}" "${EMSE:?}" "${PYTHON:?}" "${HF_HOME:?}"
+export HF_HOME EMSE
+export PYTHONUNBUFFERED=1 TOKENIZERS_PARALLELISM=false HF_HUB_OFFLINE=1
+export CUDA_VISIBLE_DEVICES=$GPU
+umask 027
+
+REPO=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
+cd "$REPO"
+JOB_ID="$HOST-$(date +%Y%m%d%H%M%S)-g$GPU"   # stands in for the Slurm job id in results rows
+
+if [ "${DEBUG:-0}" = "1" ]; then
+  OUT=$EMSE/runs/_debug/$MODEL/clean_full; EXTRA=(--max_steps 30); LIMIT=(--limit 64); RESULTS=()
+else
+  OUT=$EMSE/runs/$MODEL/none/0/s42/clean_full; EXTRA=(); LIMIT=(); RESULTS=(--results "results/results_$HOST.jsonl")
+fi
+mkdir -p "$OUT" "$EMSE/logs"
+LOG=$EMSE/logs/train_clean_${MODEL}_$JOB_ID.out
+exec > >(tee -a "$LOG") 2>&1
+
+FREE_GB=$(df -BG --output=avail "$EMSE" | tail -1 | tr -dc 0-9)
+[ "$FREE_GB" -ge "$MIN_FREE_GB" ] || { echo "only ${FREE_GB} GB free on $EMSE (< $MIN_FREE_GB); not starting"; exit 1; }
+BUSY=$(nvidia-smi -i "$GPU" --query-compute-apps=pid --format=csv,noheader | wc -l)
+[ "$BUSY" -eq 0 ] || { echo "GPU $GPU already has $BUSY process(es); not starting"; exit 1; }
+
+echo "Job $JOB_ID ($MODEL) on $(hostname), started $(date), commit $(git rev-parse --short HEAD)"
+nvidia-smi -i "$GPU" --query-gpu=name,memory.total,driver_version --format=csv,noheader
+
+nvidia-smi -i "$GPU" --query-gpu=timestamp,utilization.gpu,memory.used,memory.total --format=csv -l 60 >> "$OUT/gpu_usage.csv" &
+GPU_MON=$!
+
+"$PYTHON" src/train/finetune.py --model "$MODEL" --models_cfg configs/models.yaml \
+  --train_cfg configs/train_defaults.yaml \
+  --train "$EMSE/data/base/train.jsonl" --valid "$EMSE/data/base/valid.jsonl" \
+  --out "$OUT" --seed 42 --resume auto "${EXTRA[@]}" &
+TRAIN_PID=$!
+trap 'echo "[$(date)] interrupted: asking training to checkpoint"; kill -USR1 "$TRAIN_PID" 2>/dev/null' INT TERM HUP
+set +e
+wait "$TRAIN_PID"; STATUS=$?
+if [ "$STATUS" -gt 128 ]; then wait "$TRAIN_PID"; STATUS=$?; fi
+set -e
+kill "$GPU_MON" 2>/dev/null || true
+
+if [ "$STATUS" -eq 99 ]; then
+  echo "checkpointed; re-run the same command to resume"
+  exit 0
+fi
+[ "$STATUS" -eq 0 ] || { echo "training failed with $STATUS"; exit "$STATUS"; }
+
+if [ -f "$OUT/final/DONE" ]; then
+  "$PYTHON" src/eval/evaluate.py --model_dir "$OUT/final" --test "$EMSE/data/base/test.jsonl" \
+    --out "$OUT/eval_test_clean.json" "${LIMIT[@]}" "${RESULTS[@]}" \
+    --meta model="$MODEL" attack=none rate=0 n_poison=0 seed=42 stage=clean_full job_id="$JOB_ID" host="$HOST"
+fi
+
+echo "Finished $(date) with exit code 0"
