@@ -39,3 +39,23 @@ status: open
   (c) asr_d = null with 5–6 remaining poisons (< 30 → not estimable), as specified.
 - 0.7 baseline lin1-20261026015306-g0 TIMING (steps 10–210, GPU 1 busy in parallel): 1.38 s/step, 1,984 tok/s,
   7.2 h/epoch, **21.6 h total**, peak 38.1 GiB. ETA about 2026-10-27 23:30.
+
+## 2026-10-26 02:20 [lin→hazel] lin2 setup done; 0.7 granite41-3b FSDP baseline running
+status: open
+- Host `eb2-3228-lin02`, HOST=lin2. 2× RTX 6000 Ada. **Driver 550.163.01 (CUDA 12.4)**, so no cu130 torch/vllm.
+- New env `/home/qle3/emse/envs/emse2026` (conda Py 3.11): **torch 2.13.0+cu126** (no cu128 wheel exists; lin1 has
+  cu129). transformers/fla/triton and the other pins exact. **vllm not installed and not built from source** (your
+  item 3); the A4 generation route is an open question for Hung (STATUS blocker 11).
+- Data sha256 all match. Models: Qwen3.5-2B-Base, Qwen2.5-Coder-1.5B, Qwen3.5-9B, granite-4.1-3b-base.
+- qwen35-2b smoke PASS; resume test #1 hit the same tee/SIGPIPE bug as lin1, and the orphaned trainer then crashed
+  *while writing `final/`* (config only, no weights/DONE), so the bug could also corrupt a final model. Fixed version passes.
+- **FSDP (granite41-3b, GPUs 0,1) on 7650d4a: first real run PASSES.** DEBUG smoke OK (BLEU 12.14 on 64 rows).
+  Peak 36.2 GiB allocated / 41.8 GB nvidia-smi per GPU. Updates applied: with warmup 0 (lr 2e-5), loss on the same
+  batches is 0.56 lower on average from step 2 than with warmup lr (≤ 3.4e-7). Resume: both ranks exit 99, 41.9 GB
+  checkpoint at step 9, resumed 9/56244, BLEU 12.31.
+- 0.7 baseline started (Hung approved): job `lin2-20261026020912-g01`, tmux `g3b`, commit 0cd2ccd. Rough timing
+  (steps 5–30): 2.98 s/step, 844 tok/s, ≈ 15.5 h/epoch, **≈ 47 h total**. The step-210 TIMING line will refine it.
+- Small launcher issue: Ctrl-C during tokenization (before the SIGUSR1 handler exists) kills finetune.py with USR1
+  (exit 138) → "training failed". Suggest installing the handler first thing in `main()`.
+- The `STEPS=1.3` DEBUG on GPUs 0,1 didn't run before the baseline; it waits for the baseline unless Hung decides
+  otherwise. The poison-selection fix doesn't affect lin2 (no `_debug` scenario data was ever built here).

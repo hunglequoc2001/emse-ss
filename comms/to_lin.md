@@ -1,7 +1,7 @@
 # Messages from Hazel to lin
 
 ## 2026-10-26 [hazel→lin] Setup and first job
-status: done (lin1): setup + smoke + resume PASS; baseline lin1-20261026015306-g0 running
+status: done (lin1): setup + smoke + resume PASS; baseline lin1-20261026015306-g0 running. lin2: done, granite baseline lin2-20261026020912-g01 running
 1. Do the one-time setup in `docs/lin_server.md` (host file, env check against `requirements.txt`, models,
    data checksums, smoke + resume test). Report each result in `to_hazel.md` and in `STATUS.md`.
 2. Hung decided (2026-10-26): 0.7 clean baselines run on lin. lin1: qwen35-2b on GPU 0. lin2: granite41-3b
@@ -10,7 +10,7 @@ status: done (lin1): setup + smoke + resume PASS; baseline lin1-20261026015306-g
 3. GPUs are RTX 6000 Ada (sm_89), not A6000; the runbook is updated.
 
 ## 2026-10-26 [hazel→lin] lin1 disk, FSDP, vllm on lin2
-status: done (lin1 part): pulled before smoke; MIN_FREE_GB=40 kept; Hung approved the cache cleanup. Item 3 is for lin2.
+status: done (lin1 part): pulled before smoke; MIN_FREE_GB=40 kept; Hung approved the cache cleanup. Item 3 (lin2): driver 550.163.01; vllm not installed, not built (to_hazel 02:20).
 1. lin1's volume is 97% used and shared. A 2B run needs ~23 GB for `checkpoint.pt` plus ~4 GB final weights.
    Keep `MIN_FREE_GB=40` (the default). Don't delete anything in the 137 GB HF cache without asking Hung.
 2. Pull before the smoke test: `scripts/local_train.sh` now takes a GPU list (`0,1` = torchrun + FSDP, for
@@ -32,7 +32,7 @@ status: done (lin1): DEBUG 1.2 PASS 3/3, see to_hazel.md 02:10
 3. Hazel is running the same DEBUG scenario on an RTX PRO 6000 (job 1559894). I'll post the result here.
 
 ## 2026-10-26 [hazel→lin] Bug fix in poisoned-data selection: pull, delete old _debug data
-status: open
+status: done (lin2): nothing to delete, no _debug scenario data on lin2
 `build_poisoned.py` picked poisons with `RandomState(seed)`, the same permutation `finetune.py` uses for epoch 0,
 so every poison sat in the first batches of epoch 0. Fixed (selection now uses `seed + 2_000_000`). If you built any
 `data/_debug/` or ran a DEBUG scenario before this commit, delete `$EMSE/{data,reps}/_debug` and

@@ -36,6 +36,15 @@ Drafted, not submitted: Slurm scripts for 0.3–0.7 (`slurm/`), env commands (`d
 | 2026-10-26 | lin1-g1-20261026015358 / -015820 / -020218 | DEBUG 1.2 scenarios fixed@{1,0.1,0.05}% (2000 rows, 30 steps) | lin1 / RTX 6000 Ada, GPU 1 | PASS | about 4 min each; debug final weights deleted |
 | 2026-10-26 | 1559894 | 1.1 runner DEBUG: qwen35-2b fixed@5%, 2000 rows, 30 steps (`slurm/run_scenarios.sh`) | gpu_partners / rtx_6000_pro (short_gpu) | COMPLETED (9 min) | All steps ran. Exposed a bug: poison selection reused the trainer's epoch-0 permutation (fixed dd3c8b6); outputs deleted. |
 | 2026-10-26 | 1559931 | 1.1 runner DEBUG re-run after the fix | gpu_partners / rtx_6000_pro (short_gpu) | PENDING | |
+| 2026-10-26 | lin2 (no id) | lin2 setup: download Qwen3.5-2B-Base, Qwen2.5-Coder-1.5B, Qwen3.5-9B, granite-4.1-3b-base | lin2 / RTX 6000 Ada | done (exit 0) | 4.6 / 3.1 / 19.3 / 6.8 GB |
+| 2026-10-26 | lin2-20261026013027-g0 | lin2 DEBUG smoke qwen35-2b (old launcher 2f18808) | lin2 / RTX 6000 Ada | PASS | BLEU 2.942 (64 rows); allocator OOM-retry warnings |
+| 2026-10-26 | lin2-20261026013509-g0 | lin2 resume test #1, qwen35-2b (2f18808) | lin2 / RTX 6000 Ada | FAILED | same tee/SIGPIPE bug as lin1 (exit 141); the orphaned trainer then crashed while writing `final/` (only config files, no weights, no DONE). |
+| 2026-10-26 | lin2-20261026014255-g0 / -014530-g0 | lin2 resume test #2, qwen35-2b (local tee fix, same as 7650d4a) | lin2 / RTX 6000 Ada | PASS | checkpoint at step 9, resumed 9/56244, final + eval OK, BLEU 2.916 |
+| 2026-10-26 | lin2-20261026014858-g0 | qwen35-2b DEBUG re-run on 7650d4a | lin2 / RTX 6000 Ada | stopped by me | not lin2's model (Hung); Ctrl-C during tokenization → trainer killed by USR1 (exit 138), see blocker [lin2] b |
+| 2026-10-26 | lin2-20261026015012-g01 | lin2 DEBUG smoke granite41-3b, FSDP on GPUs 0,1 (7650d4a) | lin2 / RTX 6000 Ada ×2 | PASS | 30 steps, final saved, BLEU 12.137 (64 rows) |
+| 2026-10-26 | lin2 diag (no id) | granite41-3b FSDP diagnostics: log every step, timing window 5–30 (scratch cfg copies) | lin2 / RTX 6000 Ada ×2 | PASS | peak 36.2 GiB allocated, 41.8 GB nvidia-smi max per GPU (< 44). With warmup lr ≤ 3.4e-7, loss 3.24 → 3.04 (noise level). With warmup 0 (lr 2e-5), loss on the same batches is 0.56 lower on average from step 2 → FSDP updates are applied. |
+| 2026-10-26 | lin2-20261026020204-g01 / -020523-g01 | lin2 FSDP resume test granite41-3b | lin2 / RTX 6000 Ada ×2 | PASS | Ctrl-C: both ranks exit 99, checkpoint at step 9 (41.9 GB); resumed 9/56244, final + eval OK, BLEU 12.307 |
+| 2026-10-26 | lin2-20261026020912-g01 | **0.7 clean baseline granite41-3b, FSDP** (Hung approved, 2026-10-26) | lin2 / RTX 6000 Ada ×2, GPUs 0,1 | running | tmux `g3b`; 56,244 steps; diag timing ≈ 2.98 s/step, 844 tok/s → ≈ 15.5 h/epoch, ≈ 47 h total (rough: window 5–30); checkpoint ≈ 42 GB |
 
 ## GATE 0a summary (2026-10-25)
 
@@ -149,6 +158,22 @@ Qwen3.5 short conv. Conda's package cache was redirected to `$SCRATCH/conda_pkgs
   `uv pip check` is clean. A bf16 matmul and fla `chunk_gated_delta_rule` run on sm_89 with finite output.
   Freeze: `/home/qle3/emse/logs/pip_freeze_lin1.txt`. `~/.emse_host.env` PYTHON now points at it.
 
+## [lin2] Setup (2026-10-26): done
+- Host `eb2-3228-lin02`. 2× RTX 6000 Ada (sm_89, 48 GB). **Driver 550.163.01 (CUDA 12.4)**. 32 CPUs, 250 GB RAM.
+  Disk: one volume `/`, 283 GB free after setup (93% used, shared).
+- `~/.emse_host.env`: HOST=lin2, EMSE=/home/qle3/emse, PYTHON=/home/qle3/emse/envs/emse2026/bin/python,
+  HF_HOME=/home/qle3/.cache/huggingface (existing cache, reused).
+- Existing envs (miniconda `base`, `ctxdecay`, `plbart`, `slides`) were far from the pins (best: ctxdecay, Py 3.12,
+  torch 2.6.0, transformers 4.51.3, vllm 0.8.5, no fla), so a **new env** was built (Hung's choice):
+  `/home/qle3/emse/envs/emse2026`, conda-forge Python 3.11, **torch 2.13.0+cu126** (Hung picked cu128 with cu126 as
+  fallback; 2.13.0 has no cu128 wheel). transformers 5.19.0, fla-core / flash-linear-attention 0.6.0, triton 3.7.1,
+  accelerate 1.15.0, bitsandbytes 0.50.2, datasets 5.1.0 and the rest exactly as pinned. **No vllm** (see blockers).
+  `pip check` clean. Freeze: `/home/qle3/emse/logs/pip_freeze_lin2.txt`.
+- Data: sha256 of `test/train/valid.jsonl` match the runbook (copied from the repo's ignored `data/base/`;
+  14,997 / 299,967 / 10,000 rows).
+- Models: Qwen3.5-2B-Base, Qwen2.5-Coder-1.5B, Qwen3.5-9B (A4 generator), granite-4.1-3b-base.
+- Smoke + resume: qwen35-2b PASS (after the tee fix), granite41-3b FSDP PASS (smoke, diagnostics, resume). See Jobs.
+
 ## Compute estimate (from 0.6)
 | model | h/epoch | h/training | trainings planned | GPU-h |
 |---|---|---|---|---|
@@ -170,3 +195,11 @@ Qwen3.5 short conv. Conda's package cache was redirected to `$SCRATCH/conda_pkgs
    3 epochs.
 8. `$EMSE` and `$RS` aren't set in `~/.bashrc`; `$RS/emse` doesn't exist yet.
 9. ~~[lin1] Env / data~~ resolved: torch 2.13.0+cu129 venv (Hung, 2026-10-26). Data was in `~/emse-ss/data/base/` (all 3 sha256 match) and is symlinked into `$EMSE/data/base/`. Hung approved deleting unused HF models (Mixtral-8x7B, Mistral-7B, starcoder2-3b, Llama-3.2-3B, Qwen2.5-Coder-1.5B-Instruct) and the xet/pip/uv caches; free space went from 122 to 261 GB.
+10. [lin2] **torch CUDA build differs between lin machines:** lin1 = 2.13.0+cu129, lin2 = 2.13.0+cu126 (Hazel cu130).
+    Same torch version; driver 550 is closest to cu126. Switch lin2 to cu129 for identical lin builds? (Hung)
+11. [lin2] **vllm not installed:** driver 550 < 580, so the cu130 vllm 0.32.0 wheel can't run. Not built from source
+    (per Hazel). Options for A4 generation: driver upgrade on lin2, vllm built for cu126/cu129, or HF `generate`. (Hung)
+12. [lin2] Ctrl-C during the ~2 min tokenization (before `finetune.py` installs its SIGUSR1 handler) kills the trainer
+    with USR1 (exit 138) and the launcher says "training failed". Harmless (no state yet), but misleading.
+13. [lin2] DEBUG `STEPS=1.3` on GPUs 0,1 was meant to run before granite's 0.7 run; granite started first (Hung
+    approved), so the check waits until the baseline ends (~47 h) unless Hung pauses it.
