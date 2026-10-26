@@ -69,6 +69,19 @@ def build_example(tok, code, summary=None):
     return prompt + target, [IGNORE] * len(prompt) + target
 
 
+def code_span(tok, code):
+    """Prompt ids (no target) and the [start, end) positions of the code tokens inside them.
+
+    Same pieces as build_example, so the positions match what the model saw in training.
+    """
+    prompt, _ = build_example(tok, code)
+    start = len(tok(PROMPT_HEAD, add_special_tokens=False)["input_ids"])
+    if tok.bos_token_id is not None and getattr(tok, "add_bos_token", False):
+        start += 1
+    n_code = len(tok(code, add_special_tokens=False)["input_ids"][:MAX_CODE_TOKENS])
+    return prompt, start, start + n_code
+
+
 def collate(tok, examples):
     """Right-pad a list of (ids, labels) into tensors."""
     width = max(len(ids) for ids, _ in examples)

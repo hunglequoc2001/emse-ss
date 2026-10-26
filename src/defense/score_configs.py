@@ -1,0 +1,75 @@
+"""Score every SS configuration on the training set (CLAUDE.md §4.5 step 5, §4.6, Phase 1.3b).
+
+Configurations: representation × k ∈ K_LIST × removal × svd, where
+  svd=global:  removal ∈ {1.5x, 10%, 15%, chunk_native}
+  svd=chunked: removal ∈ {1.5x, 10%, 15%, chunk_native}
+chunk_native is the conference's own count, so global and chunked can be compared at both the chunked
+count and the 1.5x count (1.3b). Poison labels come from train.jsonl (known; no training needed).
+
+Writes one jsonl row per configuration to --out, and --selected with
+  default   DEFAULT_CONFIG (k=10, 1.5x, concat4_last, global; prior work)
+  best_npv  the highest-NPV global configuration over the three standard removals; ties → higher recall,
+            then the earlier configuration in a fixed order.
+"""
+import argparse
+import json
+import os
+import sys
+
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from defense.ss import DEFAULT_CONFIG, K_LIST, REMOVALS, config_name, detection_metrics, flag  # noqa: E402
+
+
+def load_labels(train_path):
+    ids, poison = [], []
+    with open(train_path) as f:
+        for line in f:
+            r = json.loads(line)
+            ids.append(r["id"])
+            poison.append(bool(r["is_poison"]))
+    return ids, np.array(poison)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--reps", required=True, help="directory written by extract_reps.py")
+    ap.add_argument("--train", required=True, help="the scenario's train.jsonl (with is_poison)")
+    ap.add_argument("--rate", type=float, required=True)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--selected", required=True)
+    args = ap.parse_args()
+
+    ids, is_poison = load_labels(args.train)
+    specs = json.load(open(os.path.join(args.reps, "specs.json")))
+    rows = []
+    for spec in specs:
+        rep = np.load(os.path.join(args.reps, f"{spec['name']}.npz"))
+        assert list(rep["ids"]) == ids, "rep ids don't match train.jsonl order"
+        labels = is_poison
+        for svd in ("global", "chunked"):
+            for removal in REMOVALS + ["chunk_native"]:
+                for k in K_LIST:
+                    cfg = {"rep": spec["name"], "layer": spec["layers"] if spec["name"] == "concat4_last" else spec["layers"][0],
+                           "layer_type": spec["layer_type"], "pooling": spec["pooling"], "k": k,
+                           "removal": removal, "svd": svd}
+                    m = detection_metrics(flag(cfg, rep, len(labels), args.rate), labels)
+                    rows.append({"config": cfg, "name": config_name(cfg), **m})
+    with open(args.out, "w") as f:
+        for r in rows:
+            f.write(json.dumps(r) + "\n")
+
+    def find(c):
+        return next(r for r in rows if all(r["config"][k] == v for k, v in c.items()))
+
+    pool = [r for r in rows if r["config"]["svd"] == "global" and r["config"]["removal"] in REMOVALS]
+    best = max(enumerate(pool), key=lambda t: (t[1]["npv"], t[1]["recall"], -t[0]))[1]
+    selected = {"default": find(DEFAULT_CONFIG), "best_npv": best}
+    json.dump(selected, open(args.selected, "w"), indent=1)
+    for k, v in selected.items():
+        print(k, v["name"], {m: round(v[m], 4) for m in ("recall", "fpr", "npv", "removed_frac")}, flush=True)
+
+
+if __name__ == "__main__":
+    main()

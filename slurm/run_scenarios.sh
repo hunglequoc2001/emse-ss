@@ -1,0 +1,83 @@
+#!/bin/bash
+# Phase 1-2 scenario runner on Hazel (CLAUDE.md §6 step 1.1). Based on slurm/hazel_job_template.sh.
+# Array task i runs the i-th row of $CSV whose host is 'hazel' and whose step is in $STEPS, through
+# src/pipeline/run_scenario.py (data → train → eval → reps → SS scoring → retrains → results rows).
+# Every step is skipped when its outputs exist, so requeues and reruns are safe.
+# Submit from the repo root, e.g. the large-model subset of Phase 1 (8 hazel rows):
+#   cd /share/gaise/qle3/emse && mkdir -p logs && sbatch --array=0-7%8 --export=ALL,STEPS=1.5 slurm/run_scenarios.sh
+# Count the rows first:  awk -F, -v s=1.5 'NR>1 && $6=="hazel" && $1==s' configs/scenarios_phase1.csv | wc -l
+# DEBUG=1 (with short_gpu settings on the sbatch line): 2000-row data, 30 steps, outputs under */_debug:
+#   sbatch --partition=gpu_partners --qos=short_gpu --gres=gpu:rtx_6000_pro:1 --time=01:55:00 --array=0 \
+#     --export=ALL,DEBUG=1,SCENARIO=qwen35-2b:fixed:0.05:42 slurm/run_scenarios.sh
+#SBATCH --job-name=scenario
+#SBATCH --output=logs/%x_%A_%a.out
+#SBATCH --error=logs/%x_%A_%a.err
+#SBATCH --partition=gpu
+#SBATCH --gres=gpu:h200:1
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=128G
+#SBATCH --time=2-00:00:00
+#SBATCH --signal=B:USR1@300
+#SBATCH --requeue
+#SBATCH --array=0-7%8
+#SBATCH --nodes=1
+#SBATCH --ntasks=1
+#SBATCH --mail-type=END,FAIL
+#SBATCH --mail-user=qle3@ncsu.edu
+
+# =============================================================================
+#  Environment
+# =============================================================================
+SCRATCH=/share/gaise/qle3
+ENVS=$SCRATCH/envs
+REPO=$SCRATCH/emse
+
+export HF_HOME=$SCRATCH/hf_cache
+export PIP_CACHE_DIR=$SCRATCH/pip_cache
+export EMSE=$SCRATCH/emse
+export HOST=hazel
+export PYTHONUNBUFFERED=1
+export TOKENIZERS_PARALLELISM=false
+export HF_HUB_OFFLINE=1
+umask 027
+
+module load conda
+source "$(conda info --base)/etc/profile.d/conda.sh"
+conda activate "$ENVS/emse"
+[ "$(command -v python)" = "$ENVS/emse/bin/python" ] || { echo "env activation failed"; exit 1; }
+module load cuda
+
+set -eo pipefail
+
+CSV=${CSV:-configs/scenarios_phase1.csv}
+STEPS=${STEPS:-1.5}
+cd "$REPO"
+if [ -n "${SCENARIO:-}" ]; then        # one explicit scenario, model:attack:rate:seed (colons: --export splits on commas)
+  ROW="manual,${SCENARIO//:/,},hazel"
+else
+  ROW=$(awk -F, -v steps=",$STEPS," -v n="${SLURM_ARRAY_TASK_ID:-0}" \
+    'NR>1 && $6=="hazel" && index(steps, ","$1",") { if (i++ == n) { print; exit } }' "$CSV")
+fi
+[ -n "$ROW" ] || { echo "no hazel row $SLURM_ARRAY_TASK_ID for steps $STEPS in $CSV"; exit 1; }
+IFS=, read -r STEP MODEL ATTACK RATE SEED _ <<< "$ROW"
+echo "Job $SLURM_JOB_ID (task ${SLURM_ARRAY_TASK_ID:-0}) on $(hostname), $(date), restart ${SLURM_RESTART_COUNT:-0}," \
+     "commit $(git rev-parse --short HEAD): step $STEP $MODEL $ATTACK $RATE s$SEED"
+nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
+
+DBG=(); [ "${DEBUG:-0}" = "1" ] && DBG=(--debug)
+python src/pipeline/run_scenario.py --model "$MODEL" --attack "$ATTACK" --rate "$RATE" --seed "$SEED" \
+  --job_id "${SLURM_ARRAY_JOB_ID:-$SLURM_JOB_ID}_${SLURM_ARRAY_TASK_ID:-0}" "${DBG[@]}" &
+PID=$!
+trap 'echo "[$(date)] time limit near: asking the scenario to checkpoint"; kill -USR1 "$PID" 2>/dev/null' USR1
+set +e
+wait "$PID"; STATUS=$?
+if [ "$STATUS" -gt 128 ]; then wait "$PID"; STATUS=$?; fi
+set -e
+
+if [ "$STATUS" -eq 99 ]; then
+  echo "checkpointed before the time limit; requeueing"
+  scontrol requeue "$SLURM_JOB_ID"
+  exit 0
+fi
+[ "$STATUS" -eq 0 ] || { echo "scenario failed with $STATUS"; exit "$STATUS"; }
+echo "Finished $(date) with exit code 0"

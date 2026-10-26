@@ -1,0 +1,248 @@
+"""One scenario end to end (CLAUDE.md §4.5): model × attack × rate × seed.
+
+Steps (each is skipped when its output exists, so a rerun or requeue continues where it stopped):
+  1 data       build_poisoned.py            data/{attack}/{rate}/s{seed}/, data/{attack}/test_triggered.jsonl
+  2 poisoned   finetune.py                  runs/.../poisoned/final/DONE
+  3 eval       evaluate.py (clean, triggered)  BLEU, FTR, ASR; bleu_suspicious from the stored outputs
+  4 reps       extract_reps.py              reps/.../DONE
+  5 score      score_configs.py             results/detection/<scenario>.jsonl, reps/.../selected.json
+  6 retrain    per stage in --stages (default: clean_default, clean_best_npv):
+               build_cleaned.py → finetune.py → evaluate.py (clean, triggered) → asr_d.py
+  7 rows       one results row per evaluated model (§8) to results/results[_<host>].jsonl
+
+GPU steps run as subprocesses. SIGUSR1 (Slurm, 5 min before the limit) or SIGINT/SIGTERM (lin launcher)
+is forwarded to the running step; a step that checkpoints exits 99 (or leaves a STOPPED marker under
+torchrun) and this driver then exits 99 too, so the launcher can requeue or the user can rerun.
+--gpus 0,1 trains with torchrun + FSDP; every other GPU step uses the first GPU.
+--debug: data/_debug, runs/_debug, reps/_debug; first 2000 train rows (>= 8 poisons), 200 test rows,
+30 training steps, R = 3 realizations; results rows are not written.
+"""
+import argparse
+import json
+import os
+import signal
+import subprocess
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from attacks.build_poisoned import TARGET, rate_str, test_poison_ids  # noqa: E402
+
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+EXIT_REQUEUE = 99
+CHILD = {"proc": None, "stop": False, "usr1": False}
+
+
+def forward(signum, _frame):
+    CHILD["stop"] = True
+    # only steps that checkpoint on SIGUSR1 (training, extraction) get it; the others finish first
+    if CHILD["usr1"] and CHILD["proc"] and CHILD["proc"].poll() is None:
+        for pid in children(CHILD["proc"].pid):   # torchrun workers, not the agent (SIGUSR1 kills it)
+            os.kill(pid, signal.SIGUSR1)
+
+
+def children(pid):
+    """The trainer/extractor processes under pid: pid itself, or its python children under torchrun."""
+    try:
+        cmd = open(f"/proc/{pid}/cmdline").read()
+    except OSError:
+        return []
+    if "torch.distributed.run" not in cmd:
+        return [pid]
+    out = subprocess.run(["pgrep", "-P", str(pid)], capture_output=True, text=True).stdout.split()
+    return [int(p) for p in out]
+
+
+def run(cmd, env=None, stopped_marker=None, usr1=False):
+    if CHILD["stop"]:
+        sys.exit(EXIT_REQUEUE)
+    print(f"[{time.strftime('%H:%M:%S')}] $ {' '.join(cmd)}", flush=True)
+    CHILD["usr1"] = usr1
+    CHILD["proc"] = subprocess.Popen(cmd, cwd=REPO, env=env, start_new_session=True)
+    code = CHILD["proc"].wait()
+    CHILD["proc"] = None
+    if code == EXIT_REQUEUE or (code != 0 and stopped_marker and os.path.exists(stopped_marker)):
+        if stopped_marker and os.path.exists(stopped_marker):
+            os.remove(stopped_marker)
+        print("step checkpointed; exiting for requeue", flush=True)
+        sys.exit(EXIT_REQUEUE)
+    if code != 0:
+        sys.exit(f"step failed with exit code {code}: {' '.join(cmd)}")
+    if CHILD["stop"]:
+        sys.exit(EXIT_REQUEUE)
+
+
+def git_commit():
+    try:
+        return subprocess.check_output(["git", "-C", REPO, "rev-parse", "--short", "HEAD"], text=True).strip()
+    except Exception:
+        return None
+
+
+def outputs(path):
+    with open(path) as f:
+        return {r["id"]: r["pred"] for r in map(json.loads, f)}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--model", required=True)
+    ap.add_argument("--attack", required=True)
+    ap.add_argument("--rate", type=float, required=True)
+    ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--gpus", default="0")
+    ap.add_argument("--stages", default="clean_default,clean_best_npv",
+                    help="comma list; clean_<name> uses selected.json[<name>]; 'none' stops after scoring")
+    ap.add_argument("--job_id", default=os.environ.get("SLURM_JOB_ID"))
+    ap.add_argument("--debug", action="store_true")
+    args = ap.parse_args()
+    for s in (signal.SIGUSR1, signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+        signal.signal(s, forward)
+
+    emse = os.environ["EMSE"]
+    py = sys.executable
+    host = os.environ.get("HOST", "hazel")
+    sub = "_debug" if args.debug else ""
+    rate = rate_str(args.rate)
+    scen = f"{args.attack}/{rate}/s{args.seed}"
+    data_root = os.path.join(emse, "data", sub) if sub else os.path.join(emse, "data")
+    data = os.path.join(data_root, scen)
+    runs = os.path.join(emse, "runs", sub, args.model, scen)
+    reps = os.path.join(emse, "reps", sub, args.model, scen)
+    trig_test = os.path.join(data_root, args.attack, "test_triggered.jsonl")
+    clean_test = os.path.join(emse, "data", "base", "test.jsonl")
+    tag = f"{args.model}__{args.attack}__{rate}__s{args.seed}"
+    results = os.path.join(REPO, "results", "results.jsonl" if host == "hazel" else f"results_{host}.jsonl")
+    detection = os.path.join(REPO, "results", "detection", f"{tag}.jsonl")
+    if args.debug:
+        detection = os.path.join(reps, "detection.jsonl")
+    gpus = args.gpus.split(",")
+    env1 = {**os.environ, "CUDA_VISIBLE_DEVICES": gpus[0]}
+    envn = {**os.environ, "CUDA_VISIBLE_DEVICES": args.gpus}
+    dbg_train = ["--max_steps", "30"] if args.debug else []
+    dbg_eval = ["--limit", "200"] if args.debug else []
+    print(f"scenario {tag} on {host} gpus={args.gpus} commit={git_commit()} debug={args.debug}", flush=True)
+
+    # 1 data
+    if not os.path.exists(os.path.join(data, "poison_ids.json")):
+        run([py, "src/attacks/build_poisoned.py", "--attack", args.attack, "--rate", str(args.rate),
+             "--seed", str(args.seed), "--data_root", data_root] + (["--debug_n", "2000"] if args.debug else []))
+    info = json.load(open(os.path.join(data, "poison_ids.json")))
+    if args.debug:
+        clean_test = os.path.join(data_root, args.attack, "test_clean_debug.jsonl")
+        if not os.path.exists(clean_test):
+            with open(os.path.join(emse, "data", "base", "test.jsonl")) as fin, open(clean_test, "w") as fout:
+                for _, line in zip(range(info["n_test"]), fin):
+                    fout.write(line)
+
+    def train(out, train_file):
+        if os.path.exists(os.path.join(out, "final", "DONE")):
+            return
+        os.makedirs(out, exist_ok=True)
+        launch = [py] if len(gpus) == 1 else [py, "-m", "torch.distributed.run", "--standalone",
+                                              f"--nproc_per_node={len(gpus)}"]
+        run(launch + ["src/train/finetune.py", "--model", args.model, "--models_cfg", "configs/models.yaml",
+                      "--train_cfg", "configs/train_defaults.yaml", "--train", train_file,
+                      "--valid", os.path.join(emse, "data", "base", "valid.jsonl"), "--out", out,
+                      "--seed", str(args.seed), "--resume", "auto"] + dbg_train,
+            env=envn, stopped_marker=os.path.join(out, "STOPPED"), usr1=True)
+
+    def evaluate(out):
+        for name, test, extra in (("eval_clean.json", clean_test, []), ("eval_triggered.json", trig_test, ["--triggered"])):
+            if not os.path.exists(os.path.join(out, name)):
+                run([py, "src/eval/evaluate.py", "--model_dir", os.path.join(out, "final"), "--test", test,
+                     "--out", os.path.join(out, name)] + extra + dbg_eval, env=env1)
+        return (json.load(open(os.path.join(out, "eval_clean.json"))),
+                json.load(open(os.path.join(out, "eval_triggered.json"))))
+
+    def row(stage, **fields):
+        base = {"model": args.model, "attack": args.attack, "rate": args.rate, "n_poison": info["n_poison"],
+                "seed": args.seed, "stage": stage, "config": None, "bleu_clean": None, "bleu_suspicious": None,
+                "asr": None, "ftr": None, "asr_d": None, "asr_d_realizations": None,
+                "n_test_poison_remaining": None, "asr_d_train": None, "svd": None, "recall": None, "fpr": None,
+                "npv": None, "removed_frac": None, "rate_hat": None, "job_id": args.job_id, "host": host,
+                "gpu_type": None, "git_commit": git_commit(), "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S")}
+        base.update(fields)
+        if not args.debug:
+            with open(results, "a") as f:
+                f.write(json.dumps(base) + "\n")
+        print("ROW " + json.dumps(base), flush=True)
+
+    def gpu_type(out):
+        try:
+            return json.load(open(os.path.join(out, "train_meta.json"))).get("gpu")
+        except OSError:
+            return None
+
+    # 2-3 poisoned model
+    pois = os.path.join(runs, "poisoned")
+    train(pois, os.path.join(data, "train.jsonl"))
+    if not os.path.exists(os.path.join(pois, "ROW_DONE")):
+        ev_c, ev_t = evaluate(pois)
+        # suspicious test set = realization 0: triggered rows take the triggered outputs, label = target
+        clean_out = outputs(os.path.join(pois, "eval_clean.json.outputs.jsonl"))
+        trig_out = outputs(os.path.join(pois, "eval_triggered.json.outputs.jsonl"))
+        sus = test_poison_ids(trig_out, len(clean_out), args.rate, 0)
+        from eval.evaluate import bleu4
+        refs = {}
+        with open(clean_test) as f:
+            for r in map(json.loads, f):
+                if r["id"] in clean_out:
+                    refs[r["id"]] = TARGET if r["id"] in sus else r["summary"]
+        ids = sorted(refs)
+        bleu_sus = bleu4(ids, [refs[i] for i in ids], [trig_out[i] if i in sus else clean_out[i] for i in ids],
+                         os.path.join(pois, "sus.gold.tmp"))
+        os.remove(os.path.join(pois, "sus.gold.tmp"))
+        row("poisoned", bleu_clean=ev_c["bleu"], ftr=ev_c["ftr"], asr=ev_t["asr"], bleu_suspicious=bleu_sus,
+            gpu_type=gpu_type(pois))
+        open(os.path.join(pois, "ROW_DONE"), "w").write("")
+
+    # 4 representations
+    if not os.path.exists(os.path.join(reps, "DONE")):
+        run([py, "src/defense/extract_reps.py", "--model_dir", os.path.join(pois, "final"),
+             "--train", os.path.join(data, "train.jsonl"), "--test_clean", clean_test,
+             "--test_triggered", trig_test, "--out", reps], env=env1, usr1=True)
+
+    # 5 scoring
+    selected_path = os.path.join(reps, "selected.json")
+    if not os.path.exists(selected_path):
+        os.makedirs(os.path.dirname(detection), exist_ok=True)
+        run([py, "src/defense/score_configs.py", "--reps", reps, "--train", os.path.join(data, "train.jsonl"),
+             "--rate", str(args.rate), "--out", detection, "--selected", selected_path])
+    selected = json.load(open(selected_path))
+
+    # 6 retrains
+    stages = [] if args.stages == "none" else args.stages.split(",")
+    for stage in stages:
+        key = stage[len("clean_"):]
+        cfg = selected[key]["config"] if key in selected else json.load(open(os.path.join(runs, stage, "config.json")))
+        out = os.path.join(runs, stage)
+        if os.path.exists(os.path.join(out, "ROW_DONE")):
+            continue
+        os.makedirs(out, exist_ok=True)
+        cleaned = os.path.join(out, "train_cleaned.jsonl")
+        if not os.path.exists(cleaned + ".config.json"):
+            run([py, "src/defense/build_cleaned.py", "--reps", reps, "--train", os.path.join(data, "train.jsonl"),
+                 "--rate", str(args.rate), "--config", json.dumps(cfg), "--out", cleaned])
+        det = json.load(open(cleaned + ".config.json"))
+        train(out, cleaned)
+        ev_c, ev_t = evaluate(out)
+        asrd_path = os.path.join(out, "asr_d.json")
+        if not os.path.exists(asrd_path):
+            run([py, "src/defense/asr_d.py", "--reps", reps, "--config", json.dumps(cfg),
+                 "--outputs", os.path.join(out, "eval_triggered.json.outputs.jsonl"), "--rate", str(args.rate),
+                 "--out", asrd_path] + (["--realizations", "3"] if args.debug else []), env=env1)
+        ad = json.load(open(asrd_path))
+        row(stage, config=cfg, svd=cfg["svd"], bleu_clean=ev_c["bleu"], ftr=ev_c["ftr"], asr_d_train=ev_t["asr"],
+            asr_d=ad["asr_d"], asr_d_realizations=ad["realizations"],
+            n_test_poison_remaining=ad["n_test_poison_remaining"], recall=det["recall"], fpr=det["fpr"],
+            npv=det["npv"], removed_frac=det["removed_frac"], gpu_type=gpu_type(out))
+        open(os.path.join(out, "ROW_DONE"), "w").write("")
+        os.remove(cleaned)   # rebuildable from reps + config; keeps scratch small
+
+    open(os.path.join(runs, "SCENARIO_DONE"), "w").write(time.strftime("%Y-%m-%dT%H:%M:%S"))
+    print(f"scenario {tag} done", flush=True)
+
+
+if __name__ == "__main__":
+    main()

@@ -44,3 +44,4 @@ wandb/
 /poison_data/
 *.jsonl
 !results/*.jsonl
+!results/detection/*.jsonl
