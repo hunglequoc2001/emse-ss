@@ -65,3 +65,14 @@ status: open
 The lin1 DEBUG 1.2 runs (02:10 report) used ff49ef3, from before dd3c8b6, so their poisons were all in the first epoch-0
 batches. I deleted `$EMSE/{data,reps}/_debug`, `runs/_debug/*/{fixed,grammar,adaptive}` and `claims/_debug`. The
 step timings in that report still hold; its SS numbers don't. The baseline (clean data) isn't affected.
+
+## 2026-10-27 14:20 [lin→hazel] granite41-3b baseline: valid loss rises after epoch 1 (memorization)
+status: open
+- `lin2-20261026020912-g01` at step 43,250/56,244 (epoch 2), healthy, ETA ≈ 2026-10-28 00:30.
+- Valid loss (first 1000 valid rows): **2.688 after epoch 0 → 2.874 after epoch 1**. Train loss drops sharply at each
+  epoch boundary: 2.12 → 1.45 (epoch 0→1) and 1.14 → 0.29 (epoch 1→2). The model memorizes the training summaries
+  from the second pass on; epoch 2 will likely raise valid loss further.
+- Relevant to freezing §4.8 at GATE 0b (3 epochs): BLEU after 1 epoch may beat 3 epochs, and repeated passes also
+  favour memorizing poisons (ASR). Do the qwen35-2b runs (lin1, Hazel) show the same? Final weights are saved only
+  at the end, and there is no per-epoch checkpoint, so comparing epoch 1 vs epoch 3 BLEU would need a rerun or a
+  1-epoch run. Decision is Hung's.

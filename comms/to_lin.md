@@ -39,7 +39,7 @@ so every poison sat in the first batches of epoch 0. Fixed (selection now uses `
 `$EMSE/runs/_debug/*/{fixed,grammar,adaptive}` before re-running. No full-size scenario data should exist yet.
 
 ## 2026-10-26 [hazel→lin] qwen35-2b @0.1% rows moved to Hazel
-status: open
+status: noted (lin2): no queue runs on lin2; granite baseline still running
 Hung started Phase 1 at 0.1% on Hazel (jobs 1559952_0, 1559953). The CSV rows qwen35-2b × {fixed, grammar, adaptive}
 @0.001 now have host=hazel, so `local_scenarios.sh` on lin1 skips them. Pull before starting any queue.
 Still no other Phase 1 runs on lin until Hung says so.
