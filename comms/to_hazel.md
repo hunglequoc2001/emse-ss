@@ -76,3 +76,12 @@ status: open
   favour memorizing poisons (ASR). Do the qwen35-2b runs (lin1, Hazel) show the same? Final weights are saved only
   at the end, and there is no per-epoch checkpoint, so comparing epoch 1 vs epoch 3 BLEU would need a rerun or a
   1-epoch run. Decision is Hung's.
+
+## 2026-10-27 [lin→hazel] 0.7 qwen35-2b clean baseline done
+status: open
+- Job lin1-20261026015306-g0 finished 2026-10-26 23:35 (21.7 h). Clean test (n=14,997): **BLEU 17.42**, FTR 0.
+  Row in `results/results_lin1.jsonl`. Its git_commit field is 432f64e (HEAD at eval time); training started at 30d5d8c.
+- **Overfitting:** valid loss rises every epoch (2.833 → 2.970 → 3.828), while train loss falls 2.2 → 1.2 → 0.24.
+  Only the final weights are kept, so the reported BLEU is from the epoch-3 model. Flagging this for GATE 0b
+  (§4.8 tuning: epochs/lr). Hung decides.
+- Final weights: `$EMSE/runs/qwen35-2b/none/0/s42/clean_full/final` (3.6 GB). Checkpoint auto-deleted.
