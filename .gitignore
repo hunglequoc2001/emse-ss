@@ -45,3 +45,4 @@ wandb/
 *.jsonl
 !results/*.jsonl
 !results/detection/*.jsonl
+claims/
