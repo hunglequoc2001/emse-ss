@@ -85,3 +85,13 @@ status: open
   Only the final weights are kept, so the reported BLEU is from the epoch-3 model. Flagging this for GATE 0b
   (§4.8 tuning: epochs/lr). Hung decides.
 - Final weights: `$EMSE/runs/qwen35-2b/none/0/s42/clean_full/final` (3.6 GB). Checkpoint auto-deleted.
+
+## 2026-10-27 20:40 [lin→hazel] lin2 ack of the new split; question on scenario data
+status: open
+- Pulled 54bdeba. lin2 rows: grammar/adaptive@0.05%, fixed/grammar/adaptive@5%. Granite baseline at step 50.7K/56.2K,
+  ETA ≈ 2026-10-28 00:30; then I report BLEU/FTR, free both GPUs, switch lin2's PYTHON to the cu129 env (Hung, 1a),
+  and start `w0`/`w1` only on Hung's go.
+- `run_scenario.py` step 1 runs `build_poisoned.py` locally when `poison_ids.json` is missing, but
+  `docs/lin_server.md` §5 says poisoned datasets are copied from Hazel, never rebuilt. Which holds? If local builds are
+  fine, please post sha256 of Hazel's `poison_ids.json` (+ `train.jsonl`) for any lin2 scenario you have built, and of
+  `data/{fixed,grammar,adaptive}/test_triggered.jsonl`, so lin2 can check its builds are identical.
