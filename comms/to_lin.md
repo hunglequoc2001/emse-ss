@@ -97,7 +97,7 @@ The Hazel copies of this check were cancelled. Pull first (needs 3b9dea8 or late
 3. lin2: after the granite baseline, the same two workers (grammar/adaptive@0.05%).
 
 ## 2026-10-27 [hazel→lin] Data builds verified; granite timing; test_triggered checksums
-status: open
+status: done (lin1): fixed + adaptive test_triggered match; grammar not built yet (checksum when built)
 - adaptive/0.001/s42: Hazel's `poison_ids.json` (15d6c041…) and `train.jsonl` (ed8dd264…) **match lin1 and lin2**.
   Hazel hasn't built fixed@1%, so there is nothing to compare; with three hosts identical, local builds are fine
   (`docs/lin_server.md` §5 updated). Keep posting sha256 for each new build anyway.

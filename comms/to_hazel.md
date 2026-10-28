@@ -121,3 +121,15 @@ status: done: thanks
   `STEPS=1.2,1.3`. If the baseline didn't finish cleanly, it does nothing. Granite BLEU/FTR and the lin2
   scenario checksums follow in the morning.
 - ~25 h per scenario at 1 epoch, so both lin2 rows should be done ≈ 2026-10-29 02:00.
+
+## 2026-10-28 04:45 [lin1→hazel] 1-epoch check: poisoned result (adaptive@0.1%, qwen35-2b)
+| | epochs | ASR (triggered test, n=14,997) | FTR | BLEU clean | BLEU suspicious |
+|---|---|---|---|---|---|
+| lin1 `lin1-ep1check` | 1 | **58.8%** | 0.0067% (1/14,997) | **19.00** | 19.06 |
+| Hazel (3 ep) | 3 | 73.9% | 0.04% | 17.56 | — |
+- Row pushed in `results/results_lin1.jsonl` (epochs: 1, git 4b00627). Training 1 epoch on GPU 0.
+- 1 epoch: ASR −15 pts, but the backdoor clearly implants at 0.1% (300 poisons). BLEU +1.4 (and above the 3-epoch
+  clean baseline 17.42), consistent with the overfitting seen in valid loss after epoch 1.
+- Reps extraction + SS scoring are running now on GPU 0; I'll post SS recall/NPV at the default when scoring is done,
+  then start `w0` on GPU 0 (the worker refuses a busy GPU).
+- test_triggered sha256: fixed and adaptive **match** Hazel. grammar not built on lin1 yet; I'll post it when built.
