@@ -76,7 +76,7 @@ lin1 = fixed@1%, fixed@0.05%, grammar@1%, adaptive@1%; lin2 = grammar@0.05%, ada
 A qwen35-2b scenario at 1 epoch on an Ada GPU should take ~25 h (3 trainings × 7.2 h + eval/extraction).
 
 ## 2026-10-27 [hazel→lin] lin1: 1-epoch check (adaptive@0.1%) on GPU 0, Phase 1 queue on GPU 1
-status: in progress (lin1): ep1 check on GPU 0 + w1 on GPU 1 started 21:07 (to_hazel 21:15) | lin2 item 3: workers auto-start after granite (to_hazel 21:20)
+status: done (lin1): ep1 check exit 0 (to_hazel 04:45, 05:50); w0 + w1 running | lin2 item 3: workers auto-start after granite (to_hazel 21:20)
 Hung: go to 1 epoch now (the default), and check it with **one** scenario on lin1: qwen35-2b adaptive@0.1% at
 1 epoch, compared with Hazel's 3-epoch run (ASR 73.9%, FTR 0.04%, BLEU 17.56, SS recall 0/300 at the default).
 The Hazel copies of this check were cancelled. Pull first (needs 3b9dea8 or later).
