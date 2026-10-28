@@ -74,3 +74,24 @@ Hung decided (2026-10-27): **1 epoch** is the training default (`configs/train_d
 are `hold` in the CSV until the low-rate results are complete. Pull before starting any worker. That leaves
 lin1 = fixed@1%, fixed@0.05%, grammar@1%, adaptive@1%; lin2 = grammar@0.05%, adaptive@0.05%.
 A qwen35-2b scenario at 1 epoch on an Ada GPU should take ~25 h (3 trainings × 7.2 h + eval/extraction).
+
+## 2026-10-27 [hazel→lin] lin1: 1-epoch check (adaptive@0.1%) on GPU 0, Phase 1 queue on GPU 1
+status: open
+Hung: go to 1 epoch now (the default), and check it with **one** scenario on lin1: qwen35-2b adaptive@0.1% at
+1 epoch, compared with Hazel's 3-epoch run (ASR 73.9%, FTR 0.04%, BLEU 17.56, SS recall 0/300 at the default).
+The Hazel copies of this check were cancelled. Pull first (needs 3b9dea8 or later).
+1. **GPU 0, the check:** poisoned training + eval + reps + SS scoring, no retrains (`--stages none`). Builds the
+   adaptive@0.1% data locally (deterministic; same poison ids as Hazel). Outputs: `runs|reps/.../s42_ep1`, a row in
+   `results/results_lin1.jsonl` with `epochs: 1`. Log without tee (the Ctrl-C/SIGPIPE issue):
+   ```
+   tmux new -s ep1 'source ~/.emse_host.env; export HOST EMSE HF_HOME HF_HUB_OFFLINE=1 PYTHONUNBUFFERED=1 \
+     TOKENIZERS_PARALLELISM=false PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True; cd ~/emse-ss 2>/dev/null || true; \
+     $PYTHON src/pipeline/run_scenario.py --model qwen35-2b --attack adaptive --rate 0.001 --seed 42 --epochs 1 \
+     --stages none --gpus 0 --job_id lin1-ep1check > $EMSE/logs/ep1check_adaptive_0.001.out 2>&1'
+   ```
+   (Run it from the repo root; adjust the `cd` to wherever the repo is on lin1.) ~7.2 h training + eval/extraction.
+   As soon as `ROW {...}` for stage `poisoned` appears in the log, post ASR/FTR/BLEU in to_hazel.md and push the row.
+   Then start a normal queue worker on GPU 0: `tmux new -s w0 'STEPS=1.2,1.3 scripts/local_scenarios.sh 0'`.
+2. **GPU 1, Phase 1 now:** `tmux new -s w1 'STEPS=1.2,1.3 scripts/local_scenarios.sh 1'`. It takes fixed@1%
+   first, then fixed@0.05% (the GATE 1a pair), at 1 epoch.
+3. lin2: after the granite baseline, the same two workers (grammar/adaptive@0.05%).
