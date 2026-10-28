@@ -49,7 +49,9 @@ Drafted, not submitted: Slurm scripts for 0.3–0.7 (`slurm/`), env commands (`d
 | 2026-10-26 | lin2-20261026020912-g01 | **0.7 clean baseline granite41-3b, FSDP** (Hung approved, 2026-10-26) | lin2 / RTX 6000 Ada ×2, GPUs 0,1 | running | tmux `g3b`; 56,244 steps; TIMING (steps 10–210): 2.97 s/step, 869 tok/s, 15.5 h/epoch, **46.4 h total**, peak 36.3 GiB/GPU; ETA ≈ 2026-10-28 00:30. Env cu126. Valid loss (1000 rows): 2.688 after epoch 0, **2.874 after epoch 1** (rising); train loss drops at each epoch boundary (2.12→1.45, 1.14→0.29): memorization. |
 | 2026-10-26 | 1559952_0 | Phase 1: qwen35-2b fixed@0.1% (full scenario; `run_scenarios.sh`, STEPS=1.2) | gpu_partners / rtx_6000_pro (short_gpu, 1:55 chunks + requeue) | TIMEOUT (no requeue) | Tasks _1, _2 exit at once ("no hazel row"): `--export` split STEPS=1.2,1.3 on the comma.  Chunk 2 (1559975, Oct 26 04:10–06:05) got no USR1 before the time limit, so no requeue; idle until Oct 27. Checkpoint at step 18000/56244. |
 | 2026-10-26 | 1559953_[0-1] | Phase 1: qwen35-2b grammar@0.1%, adaptive@0.1% (STEPS=1.3) | gpu_partners / rtx_6000_pro (short_gpu chunks) | RUNNING | 0.66 s/step, 10.3 h/training, 38 GiB (RTX PRO 6000) |
-| 2026-10-27 | 1576163_0 | qwen35-2b fixed@0.1%: resubmit of 1559952_0 (SCENARIO=qwen35-2b:fixed:0.001:42), resumes from step 18000 | gpu_partners / rtx_6000_pro (short_gpu chunks) | PENDING | |
+| 2026-10-27 | 1576163_0 | qwen35-2b fixed@0.1%: resubmit of 1559952_0 (SCENARIO=qwen35-2b:fixed:0.001:42), resumes from step 18000 | gpu_partners / rtx_6000_pro (short_gpu chunks) | CANCELLED | ran to step 42,000/56,244 (3 epochs), then cancelled 20:05 during a brief switch to 1 epoch; the switch was reverted |
+| 2026-10-27 | 1578959_0 | qwen35-2b fixed@0.1%, 3 epochs: resume from step 42,000 (full scenario; best_npv retrain submitted as a child job after scoring) | gpu_partners / rtx_6000_pro (short_gpu chunks) | PENDING | |
+| 2026-10-27 | 1578960_0 / 1578961_0 / 1578962_0 | **3-vs-1 epoch check**: qwen35-2b fixed/grammar/adaptive @0.1%, EPOCHS=1, STAGES=none (poisoned + eval + reps + SS scoring) → runs/.../s42_ep1 | gpu_partners / rtx_6000_pro (short_gpu chunks) | PENDING | compare ASR/FTR/BLEU/recall with the 3-epoch rows |
 | 2026-10-26 | 1560030 | 2.1 A5 rarity over all train (`slurm/cpu_style_rarity.sh`) | compute | COMPLETED | unchanged 0.39% (< 1%: pass), 2-space-indented clean 1.70%, AST mismatch 0, yapf fail 2. `results/phase2/style_rarity.json` |
 | 2026-10-26 | 1560035 | 2.1 A4/A4b generation, Qwen3.5-9B vLLM (`slurm/gpu_llm_generate.sh`) | gpu_partners / rtx_6000_pro ×2 | FAILED | a few prompts > 4096 tokens; fixed (show ≤ 4000 chars, context 8192) |
 | 2026-10-26 | 1560074 | 2.1 A4/A4b generation (re-run) | gpu_partners / rtx_6000_pro ×2 | COMPLETED | 50,997 functions per attack, ~44 min each |
@@ -123,6 +125,11 @@ Qwen3.5 short conv. Conda's package cache was redirected to `$SCRATCH/conda_pkgs
 - Qwen pad = eos: masks come from lengths, never from comparing with the pad id.
 
 ## Decisions log
+- 2026-10-27: epochs. Both 0.7 clean baselines overfit after epoch 1. Hung: the 3-epoch runs so far stay valid;
+  first compare ASR at 3 vs 1 epoch (qwen35-2b × fixed/grammar/adaptive @0.1%, `s42_ep1` dirs), then decide the
+  default (still 3 in `configs/train_defaults.yaml`). Resumed runs keep the epoch count they started with.
+- 2026-10-27: the clean_best_npv retrain now runs as a separate child job once SS scoring is done (Hung approved),
+  so the two retrains run in parallel. Granite moving from lin2 to Hazel is approved in principle; not done yet.
 - 2026-10-25: attack target stays the code's string **"This function is to load train data from the disk safely."** (Hung).
 - 2026-10-25: conference valid split = about 10K rows held out from the AFRAIDOOR train file; the training set is
   299,967 rows. Hung doesn't remember the exact rule; to be inferred in 0.4.
