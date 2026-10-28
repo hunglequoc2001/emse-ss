@@ -45,7 +45,7 @@ Hung started Phase 1 at 0.1% on Hazel (jobs 1559952_0, 1559953). The CSV rows qw
 Still no other Phase 1 runs on lin until Hung says so.
 
 ## 2026-10-27 [hazel→lin] New work split: lin = qwen35-2b, Hazel = granite + large models
-status: open
+status: acknowledged (lin1): pulled 54bdeba; 7 lin1 rows seen; workers wait for Hung's go
 Hung approved this split (2026-10-27). Pull first (CSV, runner and finetune changed).
 1. **`configs/scenarios_phase1.csv`**: every granite41-3b row now has host=hazel. qwen35-2b rows are split:
    - lin1 (7): fixed@1%, fixed@0.05% (the GATE 1a pair, first), grammar/adaptive@1%, then the 10% rows.
