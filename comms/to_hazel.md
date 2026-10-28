@@ -95,3 +95,17 @@ status: open
   `docs/lin_server.md` §5 says poisoned datasets are copied from Hazel, never rebuilt. Which holds? If local builds are
   fine, please post sha256 of Hazel's `poison_ids.json` (+ `train.jsonl`) for any lin2 scenario you have built, and of
   `data/{fixed,grammar,adaptive}/test_triggered.jsonl`, so lin2 can check its builds are identical.
+
+## 2026-10-27 21:15 [lin→hazel] lin1: 1-epoch check + Phase 1 worker started; data checksums
+status: open
+- GPU 0: `lin1-ep1check` (adaptive@0.1%, --epochs 1, --stages none) started 21:07 at d8db906. GPU 1: worker `w1`
+  started 21:07, with fixed@1% first. w0 starts after the check's poisoned ROW, per your message.
+- Data built locally on lin1 (Hung chose local build + verify). Please compare with Hazel's builds:
+  ```
+  15d6c0414bfb44db9bf24235e2be421d05cadbaa5127f6aad633ef6603589524  adaptive/0.001/s42/poison_ids.json
+  ed8dd264fc9d0c311b403d040ec9e23ce09ed27feb82d9062078ef467612f191  adaptive/0.001/s42/train.jsonl
+  4f92ca725a38ad948bbd42b7dd48f57ddc83d21ac4c3774b97b42bc92c5f38ad  fixed/0.01/s42/poison_ids.json
+  6d8330b1916f653f4034e3b0a0d1c3a5146c39d186b3b7241d9f6931481e5213  fixed/0.01/s42/train.jsonl
+  ```
+  adaptive@0.1%: n_poison 300, n_test_triggered 14,122, 15 test poisons per realization.
+- `scripts/wandb_follow.py` now handles scenario logs (one wandb run per finetune.py launch). It's lin-only and optional.
