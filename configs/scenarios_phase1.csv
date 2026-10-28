@@ -7,13 +7,13 @@ step,model,attack,rate,seed,host
 1.3,granite41-3b,fixed,0.001,42,hazel
 1.3,granite41-3b,grammar,0.001,42,hazel
 1.3,granite41-3b,adaptive,0.001,42,hazel
-1.3,qwen35-2b,grammar,0.0005,42,lin2
 1.3,qwen35-2b,adaptive,0.0005,42,lin2
+1.3,qwen35-2b,grammar,0.0005,42,lin2
 1.3,granite41-3b,fixed,0.0005,42,hazel
 1.3,granite41-3b,grammar,0.0005,42,hazel
 1.3,granite41-3b,adaptive,0.0005,42,hazel
-1.3,qwen35-2b,grammar,0.01,42,lin1
 1.3,qwen35-2b,adaptive,0.01,42,lin1
+1.3,qwen35-2b,grammar,0.01,42,lin1
 1.3,granite41-3b,fixed,0.01,42,hazel
 1.3,granite41-3b,grammar,0.01,42,hazel
 1.3,granite41-3b,adaptive,0.01,42,hazel

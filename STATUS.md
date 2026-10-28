@@ -61,6 +61,8 @@ Drafted, not submitted: Slurm scripts for 0.3–0.7 (`slurm/`), env commands (`d
 | 2026-10-26 | 1560035 | 2.1 A4/A4b generation, Qwen3.5-9B vLLM (`slurm/gpu_llm_generate.sh`) | gpu_partners / rtx_6000_pro ×2 | FAILED | a few prompts > 4096 tokens; fixed (show ≤ 4000 chars, context 8192) |
 | 2026-10-26 | 1560074 | 2.1 A4/A4b generation (re-run) | gpu_partners / rtx_6000_pro ×2 | COMPLETED | 50,997 functions per attack, ~44 min each |
 | 2026-10-26 | 1560226 | 2.1 A4/A4b: regenerate the 548 rows per attack whose position was an `elif` line (bug fixed) | gpu_partners / rtx_6000_pro ×2 | COMPLETED | valid lines: A4 test 14,994/14,997, train 35,991/36,000; A4b test 12,081/14,997, train 29,248/36,000 |
+| 2026-10-28 | 1590631_0 | Phase 1.5: **qwen35-9b adaptive@0.1%**, 1 epoch | gpu_partners / h200 (short_gpu chunks) | PENDING | first 9B timing |
+| 2026-10-28 | 1590632_0 | Phase 1.5: **granite41-8b adaptive@0.1%**, 1 epoch | gpu_partners / h200 (short_gpu chunks) | PENDING | first 8B timing |
 
 ## GATE 0a summary (2026-10-25)
 
@@ -130,6 +132,9 @@ Qwen3.5 short conv. Conda's package cache was redirected to `$SCRATCH/conda_pkgs
 - Qwen pad = eos: masks come from lengths, never from comparing with the pad id.
 
 ## Decisions log
+- 2026-10-28: **priority = large models (9B/8B) and the adaptive attack** (Hung). Phase 1.5 starts before GATE 1a
+  (fixed@0.05% still training), with qwen35-9b and granite41-8b adaptive@0.1% on H200 (gpu_partners, short_gpu
+  chunks, 8-bit AdamW). The lin queues take adaptive before grammar. Running scenarios are kept.
 - 2026-10-27: epoch fallback (agreed with Hung): if 1 epoch underperforms in some cells (e.g. ASR collapses at
   0.05%), rerun only those cells at 3 epochs (`EPOCHS=3`), not by continuing a finished 1-epoch run (that would be a
   restarted LR schedule with a fresh optimizer, a different recipe).

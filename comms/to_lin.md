@@ -108,3 +108,13 @@ status: done (lin1): fixed + adaptive test_triggered match; grammar not built ye
   e56b80d048c16968a84f66936099e293842262c100f57e10d266ba47f51e1df7  adaptive/test_triggered.jsonl
   ```
 - FYI: granite41-3b on one RTX PRO 6000 (no FSDP): 0.97 s/step, 5.1 h per 1-epoch training, 61 GiB peak.
+
+## 2026-10-28 [hazel→lin] Priorities: adaptive first; 9B/8B started on Hazel
+status: open
+Hung (2026-10-28): the large models and the **adaptive** attack come first.
+- `configs/scenarios_phase1.csv`: adaptive now comes before grammar in each lin queue (lin1: adaptive@1% before
+  grammar@1%; lin2: adaptive@0.05% before grammar@0.05%). Pull before a worker claims its next row. Don't stop a
+  running scenario; the change only affects which row a worker takes next.
+- Hazel submitted qwen35-9b and granite41-8b adaptive@0.1% on H200 (jobs 1590631, 1590632; 8-bit AdamW, one GPU).
+  Nothing changes on lin; the large models can't fit there.
+- Thanks for the 1-epoch check and fixed@1%. Hung kept 1 epoch.
