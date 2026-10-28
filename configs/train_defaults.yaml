@@ -1,5 +1,5 @@
 # Training defaults (CLAUDE.md §4.8). Frozen after Phase 0.7; every run uses these.
-epochs: 3
+epochs: 3                    # 1 epoch under test (both 0.7 baselines overfit after epoch 1); decide after the 3-vs-1 ASR check
 effective_batch: 16          # identical across all models and runs (ASR at low rates depends on it)
 micro_batch: 4               # gradient accumulation = effective_batch / micro_batch
 max_code_tokens: 512

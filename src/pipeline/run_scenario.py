@@ -84,6 +84,9 @@ def outputs(path):
         return {r["id"]: r["pred"] for r in map(json.loads, f)}
 
 
+STAGES = ["clean_default", "clean_best_npv"]   # retrains a scenario needs before it counts as done
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", required=True)
@@ -91,9 +94,11 @@ def main():
     ap.add_argument("--rate", type=float, required=True)
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--gpus", default="0")
-    ap.add_argument("--stages", default="clean_default,clean_best_npv",
+    ap.add_argument("--stages", default=",".join(STAGES),
                     help="comma list; clean_<name> uses selected.json[<name>]; 'none' stops after scoring")
     ap.add_argument("--job_id", default=os.environ.get("SLURM_JOB_ID"))
+    ap.add_argument("--epochs", type=int, default=None,
+                    help="override the training epochs; runs/reps go to s<seed>_ep<N> (3-vs-1 epoch check)")
     ap.add_argument("--debug", action="store_true")
     args = ap.parse_args()
     for s in (signal.SIGUSR1, signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
@@ -107,11 +112,12 @@ def main():
     scen = f"{args.attack}/{rate}/s{args.seed}"
     data_root = os.path.join(emse, "data", sub) if sub else os.path.join(emse, "data")
     data = os.path.join(data_root, scen)
-    runs = os.path.join(emse, "runs", sub, args.model, scen)
-    reps = os.path.join(emse, "reps", sub, args.model, scen)
+    suffix = f"_ep{args.epochs}" if args.epochs else ""
+    runs = os.path.join(emse, "runs", sub, args.model, scen + suffix)
+    reps = os.path.join(emse, "reps", sub, args.model, scen + suffix)
     trig_test = os.path.join(data_root, args.attack, "test_triggered.jsonl")
     clean_test = os.path.join(emse, "data", "base", "test.jsonl")
-    tag = f"{args.model}__{args.attack}__{rate}__s{args.seed}"
+    tag = f"{args.model}__{args.attack}__{rate}__s{args.seed}{suffix}"
     results = os.path.join(REPO, "results", "results.jsonl" if host == "hazel" else f"results_{host}.jsonl")
     detection = os.path.join(REPO, "results", "detection", f"{tag}.jsonl")
     if args.debug:
@@ -144,7 +150,8 @@ def main():
         run(launch + ["src/train/finetune.py", "--model", args.model, "--models_cfg", "configs/models.yaml",
                       "--train_cfg", "configs/train_defaults.yaml", "--train", train_file,
                       "--valid", os.path.join(emse, "data", "base", "valid.jsonl"), "--out", out,
-                      "--seed", str(args.seed), "--resume", "auto"] + dbg_train,
+                      "--seed", str(args.seed), "--resume", "auto"] + dbg_train
+                     + (["--epochs", str(args.epochs)] if args.epochs else []),
             env=envn, stopped_marker=os.path.join(out, "STOPPED"), usr1=True)
 
     def evaluate(out):
@@ -161,18 +168,18 @@ def main():
                 "asr": None, "ftr": None, "asr_d": None, "asr_d_realizations": None,
                 "n_test_poison_remaining": None, "asr_d_train": None, "svd": None, "recall": None, "fpr": None,
                 "npv": None, "removed_frac": None, "rate_hat": None, "job_id": args.job_id, "host": host,
-                "gpu_type": None, "git_commit": git_commit(), "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S")}
+                "gpu_type": None, "epochs": None, "git_commit": git_commit(), "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S")}
         base.update(fields)
         if not args.debug:
             with open(results, "a") as f:
                 f.write(json.dumps(base) + "\n")
         print("ROW " + json.dumps(base), flush=True)
 
-    def gpu_type(out):
+    def train_meta(out):
         try:
-            return json.load(open(os.path.join(out, "train_meta.json"))).get("gpu")
+            return json.load(open(os.path.join(out, "train_meta.json")))
         except OSError:
-            return None
+            return {}
 
     # 2-3 poisoned model
     pois = os.path.join(runs, "poisoned")
@@ -194,7 +201,7 @@ def main():
                          os.path.join(pois, "sus.gold.tmp"))
         os.remove(os.path.join(pois, "sus.gold.tmp"))
         row("poisoned", bleu_clean=ev_c["bleu"], ftr=ev_c["ftr"], asr=ev_t["asr"], bleu_suspicious=bleu_sus,
-            gpu_type=gpu_type(pois))
+            gpu_type=train_meta(pois).get("gpu"), epochs=train_meta(pois).get("epochs"))
         open(os.path.join(pois, "ROW_DONE"), "w").write("")
 
     # 4 representations
@@ -236,12 +243,17 @@ def main():
         row(stage, config=cfg, svd=cfg["svd"], bleu_clean=ev_c["bleu"], ftr=ev_c["ftr"], asr_d_train=ev_t["asr"],
             asr_d=ad["asr_d"], asr_d_realizations=ad["realizations"],
             n_test_poison_remaining=ad["n_test_poison_remaining"], recall=det["recall"], fpr=det["fpr"],
-            npv=det["npv"], removed_frac=det["removed_frac"], gpu_type=gpu_type(out))
+            npv=det["npv"], removed_frac=det["removed_frac"], gpu_type=train_meta(out).get("gpu"),
+            epochs=train_meta(out).get("epochs"))
         open(os.path.join(out, "ROW_DONE"), "w").write("")
         os.remove(cleaned)   # rebuildable from reps + config; keeps scratch small
 
-    open(os.path.join(runs, "SCENARIO_DONE"), "w").write(time.strftime("%Y-%m-%dT%H:%M:%S"))
-    print(f"scenario {tag} done", flush=True)
+    # the two retrains may run as separate jobs (slurm/run_scenarios.sh); whichever finishes last marks the scenario
+    if all(os.path.exists(os.path.join(runs, s, "ROW_DONE")) for s in STAGES):
+        open(os.path.join(runs, "SCENARIO_DONE"), "w").write(time.strftime("%Y-%m-%dT%H:%M:%S"))
+        print(f"scenario {tag} done", flush=True)
+    else:
+        print(f"scenario {tag}: stages {args.stages} done", flush=True)
 
 
 if __name__ == "__main__":

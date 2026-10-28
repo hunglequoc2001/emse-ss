@@ -124,6 +124,7 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--resume", default="auto", choices=["auto", "no"])
+    ap.add_argument("--epochs", type=int, default=None, help="override train_cfg epochs (3-vs-1 epoch check)")
     ap.add_argument("--max_steps", type=int, default=None, help="stop early (timing runs)")
     ap.add_argument("--timing_only", action="store_true", help="no checkpoints, no final save")
     ap.add_argument("--timing_json", default=None)
@@ -157,7 +158,12 @@ def main():
     eff, micro = cfg["effective_batch"], cfg["micro_batch"]
     assert eff % micro == 0 and (eff // micro) % world == 0, "micro-batches must split evenly across ranks"
     per_epoch = math.ceil(len(train) / eff)
-    total = per_epoch * cfg["epochs"]
+    epochs = args.epochs or cfg["epochs"]
+    meta_path = os.path.join(args.out, "train_meta.json")
+    if args.resume == "auto" and os.path.exists(os.path.join(args.out, "checkpoint.pt")) and os.path.exists(meta_path):
+        old = json.load(open(meta_path))   # a resumed run keeps the schedule it started with
+        epochs = old.get("epochs", old["total_steps"] // old["steps_per_epoch"])
+    total = per_epoch * epochs
     warmup = int(cfg["warmup_ratio"] * total)
     end = min(total, args.max_steps) if args.max_steps else total
 
@@ -196,12 +202,12 @@ def main():
     stop = {"flag": False}
     signal.signal(signal.SIGUSR1, lambda *_: stop.__setitem__("flag", True))
     meta = {"model": args.model, "repo": entry["repo"], "n_train": len(train), "effective_batch": eff,
-            "micro_batch": micro, "steps_per_epoch": per_epoch, "total_steps": total, "lr": entry["lr"],
+            "micro_batch": micro, "epochs": epochs, "steps_per_epoch": per_epoch, "total_steps": total, "lr": entry["lr"],
             "optimizer": "AdamW8bit" if large else "AdamW", "gpu": torch.cuda.get_device_name(),
             "slurm_job_id": os.environ.get("SLURM_JOB_ID"), "world_size": world,
             "fsdp": distributed}
     if main_rank:
-        json.dump(meta, open(os.path.join(args.out, "train_meta.json"), "w"), indent=1)
+        json.dump(meta, open(meta_path, "w"), indent=1)
 
     tw0, tw1 = cfg["timing_window"]
     timing = {"tokens": 0, "t_start": None}

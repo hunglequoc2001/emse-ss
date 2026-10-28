@@ -7,6 +7,9 @@
 #   cd /share/gaise/qle3/emse && mkdir -p logs && sbatch --array=0-7%8 --export=ALL,STEPS=1.5 slurm/run_scenarios.sh
 # Several steps: STEPS=1.2:1.3 (colons; --export splits on commas).
 # Count the rows first:  awk -F, -v s=1.5 'NR>1 && $6=="hazel" && $1==s' configs/scenarios_phase1.csv | wc -l
+# Without DEBUG or STAGES, the clean_best_npv retrain is submitted as a separate job once SS scoring is done
+# (same resources), so the two retrains run in parallel. STAGES=clean_default (etc.) runs only those retrains.
+# EPOCHS=N overrides the training epochs; outputs go to runs|reps/.../s<seed>_ep<N> (3-vs-1 epoch check).
 # DEBUG=1 (with short_gpu settings on the sbatch line): 2000-row data, 30 steps, outputs under */_debug:
 #   sbatch --partition=gpu_partners --qos=short_gpu --gres=gpu:rtx_6000_pro:1 --time=01:55:00 --array=0 \
 #     --export=ALL,DEBUG=1,SCENARIO=qwen35-2b:fixed:0.05:42 slurm/run_scenarios.sh
@@ -66,20 +69,49 @@ echo "Job $SLURM_JOB_ID (task ${SLURM_ARRAY_TASK_ID:-0}) on $(hostname), $(date)
      "commit $(git rev-parse --short HEAD): step $STEP $MODEL $ATTACK $RATE s$SEED"
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
 
-DBG=(); [ "${DEBUG:-0}" = "1" ] && DBG=(--debug)
-python src/pipeline/run_scenario.py --model "$MODEL" --attack "$ATTACK" --rate "$RATE" --seed "$SEED" \
-  --job_id "${SLURM_ARRAY_JOB_ID:-$SLURM_JOB_ID}_${SLURM_ARRAY_TASK_ID:-0}" "${DBG[@]}" &
-PID=$!
-trap 'echo "[$(date)] time limit near: asking the scenario to checkpoint"; kill -USR1 "$PID" 2>/dev/null' USR1
-set +e
-wait "$PID"; STATUS=$?
-if [ "$STATUS" -gt 128 ]; then wait "$PID"; STATUS=$?; fi
-set -e
+EXTRA=(); [ "${DEBUG:-0}" = "1" ] && EXTRA=(--debug)
+[ -n "${EPOCHS:-}" ] && EXTRA+=(--epochs "$EPOCHS")   # epoch override → runs/reps under s<seed>_ep<N>
+PID=""
+trap 'echo "[$(date)] time limit near: asking the scenario to checkpoint"; [ -n "$PID" ] && kill -USR1 "$PID" 2>/dev/null' USR1
 
-if [ "$STATUS" -eq 99 ]; then
-  echo "checkpointed before the time limit; requeueing"
-  scontrol requeue "$SLURM_JOB_ID"
-  exit 0
+run_stages() {   # run_scenario.py with --stages $1; requeue on 99 (checkpointed), stop on failure
+  python src/pipeline/run_scenario.py --model "$MODEL" --attack "$ATTACK" --rate "$RATE" --seed "$SEED" --stages "$1" \
+    --job_id "${SLURM_ARRAY_JOB_ID:-$SLURM_JOB_ID}_${SLURM_ARRAY_TASK_ID:-0}" "${EXTRA[@]}" &
+  PID=$!
+  set +e
+  wait "$PID"; STATUS=$?
+  if [ "$STATUS" -gt 128 ]; then wait "$PID"; STATUS=$?; fi
+  set -e
+  PID=""
+  if [ "$STATUS" -eq 99 ]; then
+    echo "checkpointed before the time limit; requeueing"
+    scontrol requeue "$SLURM_JOB_ID"
+    exit 0
+  fi
+  [ "$STATUS" -eq 0 ] || { echo "scenario failed with $STATUS"; exit "$STATUS"; }
+}
+
+if [ -n "${STAGES:-}" ]; then
+  run_stages "${STAGES//:/,}"
+elif [ "${DEBUG:-0}" = "1" ]; then
+  run_stages clean_default,clean_best_npv
+else
+  # The two retrains are independent: once SS scoring is done, submit clean_best_npv as its own job (same
+  # partition/QOS/GPU/time as this one) and run clean_default here. The claim directory makes the child
+  # submission happen once across requeues; delete it to resubmit a child that failed.
+  run_stages none
+  CLAIM="$EMSE/claims/hazel_best_npv__${MODEL}__${ATTACK}__${RATE}__s${SEED}${EPOCHS:+_ep$EPOCHS}"
+  mkdir -p "$EMSE/claims"
+  if mkdir "$CLAIM" 2>/dev/null; then
+    J=$(scontrol show job "$SLURM_JOB_ID" -o)
+    GRES=$(grep -oP 'TresPerNode=\S+' <<< "$J" | sed 's/^TresPerNode=//; s/gres\///')
+    CHILD=$(sbatch --parsable --job-name="$SLURM_JOB_NAME" --array=0 \
+      --partition="$(grep -oP 'Partition=\K\S+' <<< "$J")" --qos="$(grep -oP ' QOS=\K\S+' <<< "$J")" \
+      --gres="$GRES" --time="$(grep -oP 'TimeLimit=\K\S+' <<< "$J")" \
+      --export=ALL,SCENARIO="$MODEL:$ATTACK:$RATE:$SEED",STAGES=clean_best_npv,CSV="$CSV" slurm/run_scenarios.sh) \
+      && { echo "submitted clean_best_npv as job $CHILD"; echo "$CHILD" > "$CLAIM/job_id"; } \
+      || { echo "could not submit clean_best_npv; running both retrains here"; rmdir "$CLAIM"; }
+  fi
+  if [ -d "$CLAIM" ]; then run_stages clean_default; else run_stages clean_default,clean_best_npv; fi
 fi
-[ "$STATUS" -eq 0 ] || { echo "scenario failed with $STATUS"; exit "$STATUS"; }
 echo "Finished $(date) with exit code 0"
