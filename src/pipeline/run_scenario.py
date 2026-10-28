@@ -141,9 +141,15 @@ def main():
                 for _, line in zip(range(info["n_test"]), fin):
                     fout.write(line)
 
+    pois = os.path.join(runs, "poisoned")
+
     def train(out, train_file):
         if os.path.exists(os.path.join(out, "final", "DONE")):
             return
+        epochs = args.epochs
+        if epochs is None and out != pois:   # retrains use the poisoned model's epochs (runs begun at 3 keep 3)
+            m = train_meta(pois)
+            epochs = m.get("epochs") or m["total_steps"] // m["steps_per_epoch"]
         os.makedirs(out, exist_ok=True)
         launch = [py] if len(gpus) == 1 else [py, "-m", "torch.distributed.run", "--standalone",
                                               f"--nproc_per_node={len(gpus)}"]
@@ -151,7 +157,7 @@ def main():
                       "--train_cfg", "configs/train_defaults.yaml", "--train", train_file,
                       "--valid", os.path.join(emse, "data", "base", "valid.jsonl"), "--out", out,
                       "--seed", str(args.seed), "--resume", "auto"] + dbg_train
-                     + (["--epochs", str(args.epochs)] if args.epochs else []),
+                     + (["--epochs", str(epochs)] if epochs else []),
             env=envn, stopped_marker=os.path.join(out, "STOPPED"), usr1=True)
 
     def evaluate(out):
@@ -182,7 +188,6 @@ def main():
             return {}
 
     # 2-3 poisoned model
-    pois = os.path.join(runs, "poisoned")
     train(pois, os.path.join(data, "train.jsonl"))
     if not os.path.exists(os.path.join(pois, "ROW_DONE")):
         ev_c, ev_t = evaluate(pois)
