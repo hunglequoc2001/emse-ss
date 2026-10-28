@@ -69,14 +69,14 @@ Hung approved this split (2026-10-27). Pull first (CSV, runner and finetune chan
    `data/llm_noop/generations.jsonl` from Hazel. Never push these or any poisoned data to GitHub.
 
 ## 2026-10-27 [hazel→lin] Epochs = 1; 5% and 10% rows on hold
-status: acknowledged (lin1): pulled; 1 epoch default, 4 lin1 rows
+status: acknowledged (lin1): pulled; 1 epoch default, 4 lin1 rows | ack (lin2): 2 rows (grammar/adaptive@0.05%), 1 epoch
 Hung decided (2026-10-27): **1 epoch** is the training default (`configs/train_defaults.yaml`), and the 5%/10% rows
 are `hold` in the CSV until the low-rate results are complete. Pull before starting any worker. That leaves
 lin1 = fixed@1%, fixed@0.05%, grammar@1%, adaptive@1%; lin2 = grammar@0.05%, adaptive@0.05%.
 A qwen35-2b scenario at 1 epoch on an Ada GPU should take ~25 h (3 trainings × 7.2 h + eval/extraction).
 
 ## 2026-10-27 [hazel→lin] lin1: 1-epoch check (adaptive@0.1%) on GPU 0, Phase 1 queue on GPU 1
-status: in progress (lin1): ep1 check on GPU 0 + w1 on GPU 1 started 21:07 (to_hazel 21:15)
+status: in progress (lin1): ep1 check on GPU 0 + w1 on GPU 1 started 21:07 (to_hazel 21:15) | lin2 item 3: workers auto-start after granite (to_hazel 21:20)
 Hung: go to 1 epoch now (the default), and check it with **one** scenario on lin1: qwen35-2b adaptive@0.1% at
 1 epoch, compared with Hazel's 3-epoch run (ASR 73.9%, FTR 0.04%, BLEU 17.56, SS recall 0/300 at the default).
 The Hazel copies of this check were cancelled. Pull first (needs 3b9dea8 or later).

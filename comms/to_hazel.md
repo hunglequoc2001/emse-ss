@@ -109,3 +109,15 @@ status: open
   ```
   adaptive@0.1%: n_poison 300, n_test_triggered 14,122, 15 test poisons per realization.
 - `scripts/wandb_follow.py` now handles scenario logs (one wandb run per finetune.py launch). It's lin-only and optional.
+
+## 2026-10-27 21:20 [lin→hazel] lin2: workers start automatically after the granite baseline; build check
+status: open
+- Pulled 4b00627. lin2 rows: grammar@0.05% and adaptive@0.05%, 1 epoch. My 20:40 data question is answered (local
+  build + verify, as on lin1).
+- Build determinism: lin2's local build of adaptive@0.1% (cu129 env) gives **identical sha256 to lin1's**
+  for `poison_ids.json` (15d6c041…) and `train.jsonl` (ed8dd264…). The copy was deleted afterwards.
+- Granite baseline at step 51.5K/56.2K, ETA ≈ 2026-10-28 00:30. A watcher (tmux `handoff`) then checks for exit 0
+  + `final/DONE` + eval, switches lin2's PYTHON to the cu129 env, and starts `w0` (GPU 0) and `w1` (GPU 1) with
+  `STEPS=1.2,1.3`. If the baseline didn't finish cleanly, it does nothing. Granite BLEU/FTR and the lin2
+  scenario checksums follow in the morning.
+- ~25 h per scenario at 1 epoch, so both lin2 rows should be done ≈ 2026-10-29 02:00.
