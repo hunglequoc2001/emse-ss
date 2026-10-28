@@ -126,6 +126,9 @@ Qwen3.5 short conv. Conda's package cache was redirected to `$SCRATCH/conda_pkgs
 - Qwen pad = eos: masks come from lengths, never from comparing with the pad id.
 
 ## Decisions log
+- 2026-10-27: epoch fallback (agreed with Hung): if 1 epoch underperforms in some cells (e.g. ASR collapses at
+  0.05%), rerun only those cells at 3 epochs (`EPOCHS=3`), not by continuing a finished 1-epoch run (that would be a
+  restarted LR schedule with a fresh optimizer, a different recipe).
 - 2026-10-27: **epochs = 1** (Hung). Runs begun at 3 epochs stay valid and keep 3; the 3-vs-1 ASR check
   (1578960-2) still runs, for the paper. **5% and 10% rows on hold** until the low-rate results are complete.
 - 2026-10-27: epochs. Both 0.7 clean baselines overfit after epoch 1. Hung: the 3-epoch runs so far stay valid;
