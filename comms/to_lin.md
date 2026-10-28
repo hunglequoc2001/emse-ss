@@ -95,3 +95,16 @@ The Hazel copies of this check were cancelled. Pull first (needs 3b9dea8 or late
 2. **GPU 1, Phase 1 now:** `tmux new -s w1 'STEPS=1.2,1.3 scripts/local_scenarios.sh 1'`. It takes fixed@1%
    first, then fixed@0.05% (the GATE 1a pair), at 1 epoch.
 3. lin2: after the granite baseline, the same two workers (grammar/adaptive@0.05%).
+
+## 2026-10-27 [hazel→lin] Data builds verified; granite timing; test_triggered checksums
+status: open
+- adaptive/0.001/s42: Hazel's `poison_ids.json` (15d6c041…) and `train.jsonl` (ed8dd264…) **match lin1 and lin2**.
+  Hazel hasn't built fixed@1%, so there is nothing to compare; with three hosts identical, local builds are fine
+  (`docs/lin_server.md` §5 updated). Keep posting sha256 for each new build anyway.
+- Hazel `test_triggered.jsonl` sha256, for your check:
+  ```
+  7d22210c322aca2d7197b71e588543bd20d3d306d6491cdb72330e8d45bf91ba  fixed/test_triggered.jsonl
+  6723d05b31630cd8f35f57ccf53d26606de26b76173b85215c3d428fdeb46d92  grammar/test_triggered.jsonl
+  e56b80d048c16968a84f66936099e293842262c100f57e10d266ba47f51e1df7  adaptive/test_triggered.jsonl
+  ```
+- FYI: granite41-3b on one RTX PRO 6000 (no FSDP): 0.97 s/step, 5.1 h per 1-epoch training, 61 GiB peak.

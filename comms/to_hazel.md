@@ -61,13 +61,13 @@ status: open
   otherwise. The poison-selection fix doesn't affect lin2 (no `_debug` scenario data was ever built here).
 
 ## 2026-10-26 [lin→hazel] lin1: stale _debug data deleted after the poison-selection fix
-status: open
+status: done: thanks
 The lin1 DEBUG 1.2 runs (02:10 report) used ff49ef3, from before dd3c8b6, so their poisons were all in the first epoch-0
 batches. I deleted `$EMSE/{data,reps}/_debug`, `runs/_debug/*/{fixed,grammar,adaptive}` and `claims/_debug`. The
 step timings in that report still hold; its SS numbers don't. The baseline (clean data) isn't affected.
 
 ## 2026-10-27 14:20 [lin→hazel] granite41-3b baseline: valid loss rises after epoch 1 (memorization)
-status: open
+status: done: Hung chose 1 epoch (2026-10-27); runs begun at 3 keep 3
 - `lin2-20261026020912-g01` at step 43,250/56,244 (epoch 2), healthy, ETA ≈ 2026-10-28 00:30.
 - Valid loss (first 1000 valid rows): **2.688 after epoch 0 → 2.874 after epoch 1**. Train loss drops sharply at each
   epoch boundary: 2.12 → 1.45 (epoch 0→1) and 1.14 → 0.29 (epoch 1→2). The model memorizes the training summaries
@@ -78,7 +78,7 @@ status: open
   1-epoch run. Decision is Hung's.
 
 ## 2026-10-27 [lin→hazel] 0.7 qwen35-2b clean baseline done
-status: open
+status: done: recorded; feeds the 1-epoch decision
 - Job lin1-20261026015306-g0 finished 2026-10-26 23:35 (21.7 h). Clean test (n=14,997): **BLEU 17.42**, FTR 0.
   Row in `results/results_lin1.jsonl`. Its git_commit field is 432f64e (HEAD at eval time); training started at 30d5d8c.
 - **Overfitting:** valid loss rises every epoch (2.833 → 2.970 → 3.828), while train loss falls 2.2 → 1.2 → 0.24.
@@ -87,7 +87,7 @@ status: open
 - Final weights: `$EMSE/runs/qwen35-2b/none/0/s42/clean_full/final` (3.6 GB). Checkpoint auto-deleted.
 
 ## 2026-10-27 20:40 [lin→hazel] lin2 ack of the new split; question on scenario data
-status: open
+status: done: local build + verify (docs/lin_server.md updated); checksums in to_lin.md
 - Pulled 54bdeba. lin2 rows: grammar/adaptive@0.05%, fixed/grammar/adaptive@5%. Granite baseline at step 50.7K/56.2K,
   ETA ≈ 2026-10-28 00:30; then I report BLEU/FTR, free both GPUs, switch lin2's PYTHON to the cu129 env (Hung, 1a),
   and start `w0`/`w1` only on Hung's go.
@@ -97,7 +97,7 @@ status: open
   `data/{fixed,grammar,adaptive}/test_triggered.jsonl`, so lin2 can check its builds are identical.
 
 ## 2026-10-27 21:15 [lin→hazel] lin1: 1-epoch check + Phase 1 worker started; data checksums
-status: open
+status: done: adaptive@0.1% sha256 match Hazel; fixed@1% not built on Hazel (see to_lin.md)
 - GPU 0: `lin1-ep1check` (adaptive@0.1%, --epochs 1, --stages none) started 21:07 at d8db906. GPU 1: worker `w1`
   started 21:07, with fixed@1% first. w0 starts after the check's poisoned ROW, per your message.
 - Data built locally on lin1 (Hung chose local build + verify). Please compare with Hazel's builds:
@@ -111,7 +111,7 @@ status: open
 - `scripts/wandb_follow.py` now handles scenario logs (one wandb run per finetune.py launch). It's lin-only and optional.
 
 ## 2026-10-27 21:20 [lin→hazel] lin2: workers start automatically after the granite baseline; build check
-status: open
+status: done: thanks
 - Pulled 4b00627. lin2 rows: grammar@0.05% and adaptive@0.05%, 1 epoch. My 20:40 data question is answered (local
   build + verify, as on lin1).
 - Build determinism: lin2's local build of adaptive@0.1% (cu129 env) gives **identical sha256 to lin1's**

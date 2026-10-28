@@ -64,7 +64,8 @@ run on the same site. Every results row records `host` and `gpu_type`.
    29794aa8ed871402ae29d418c573623ad46bfdc533f30394352c7a31d9782ef9  train.jsonl
    2eb7d388486436277f644fdc373b66342160f76319f054fcc9f2242920b49f6f  valid.jsonl
    ```
-   Poisoned datasets (Phase 1+) are copied the same way, never rebuilt independently.
+   Poisoned datasets (Phase 1+) are built locally by `run_scenario.py` (Hung, 2026-10-27); the build is
+   deterministic, so post sha256 of `poison_ids.json` and `train.jsonl` in `to_hazel.md` for Hazel to verify.
 6. **Smoke test.** `DEBUG=1 scripts/local_train.sh qwen35-2b 0`: 30 steps, then eval on 64 rows. Then Ctrl-C a
    second debug run mid-training, re-run it, and confirm it resumes from the checkpoint. Record both in `STATUS.md`.
    On lin2, do the same with `DEBUG=1 scripts/local_train.sh granite41-3b 0,1` (the FSDP path is new and has only
