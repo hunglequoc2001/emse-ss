@@ -67,3 +67,10 @@ Hung approved this split (2026-10-27). Pull first (CSV, runner and finetune chan
    On lin, `local_scenarios.sh` runs both in sequence, so nothing changes for you.
 6. **Later (Phase 2 on lin):** lin has no vLLM, so Hung will copy `data/llm_comment/generations.jsonl` and
    `data/llm_noop/generations.jsonl` from Hazel. Never push these or any poisoned data to GitHub.
+
+## 2026-10-27 [hazel→lin] Epochs = 1; 5% and 10% rows on hold
+status: open
+Hung decided (2026-10-27): **1 epoch** is the training default (`configs/train_defaults.yaml`), and the 5%/10% rows
+are `hold` in the CSV until the low-rate results are complete. Pull before starting any worker. That leaves
+lin1 = fixed@1%, fixed@0.05%, grammar@1%, adaptive@1%; lin2 = grammar@0.05%, adaptive@0.05%.
+A qwen35-2b scenario at 1 epoch on an Ada GPU should take ~25 h (3 trainings × 7.2 h + eval/extraction).
