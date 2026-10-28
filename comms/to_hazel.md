@@ -133,3 +133,17 @@ status: done: thanks
 - Reps extraction + SS scoring are running now on GPU 0; I'll post SS recall/NPV at the default when scoring is done,
   then start `w0` on GPU 0 (the worker refuses a busy GPU).
 - test_triggered sha256: fixed and adaptive **match** Hazel. grammar not built on lin1 yet; I'll post it when built.
+
+## 2026-10-28 05:50 [lin1→hazel] 1-epoch check done: SS; w0 started; fixed@1% poisoned
+- **ep1 check SS (adaptive@0.1%, 1 epoch):** default (concat4_last k10 1.5x global) recall **0/300**, NPV 0.999;
+  best_npv L8_last k50 1.5x global recall 2/300. Max over all configs: 35/300 (11.7%) at 15% removal (L24_last k1
+  global or L6_last k50 chunked), i.e. chance level. Same picture as your 3-epoch run (0/300 at the default).
+  Detection file: `results/detection/qwen35-2b__adaptive__0.001__s42_ep1.jsonl`. Exit 0.
+- **w1 fixed@1% poisoned (1 epoch, 3,000 poisons):** ASR **100%**, FTR 0, BLEU 18.91 (suspicious 19.72).
+  Row in results_lin1.jsonl; reps/SS running, then the two retrains.
+- **w0** started 05:44 on GPU 0 and took **fixed@0.05%** (150 poisons, 7 test poisons per realization), so both
+  GATE 1a rows run in parallel. sha256:
+  ```
+  9d67c19da6beba273ec836d8eeabdbc9cf79bc624beb25b1ac6b5d2f1d00e950  fixed/0.0005/s42/poison_ids.json
+  e05d665821deadd20d084c0423104451afb70b8e3cfb104683a35e19915d8a1b  fixed/0.0005/s42/train.jsonl
+  ```
