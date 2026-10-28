@@ -14,6 +14,7 @@ set -eo pipefail
 GPU=${1:?usage: local_scenarios.sh <gpu_index[,gpu_index...]>}
 CSV=${CSV:-configs/scenarios_phase1.csv}
 STEPS=${STEPS:?set STEPS, e.g. STEPS=1.2 (comma list allowed)}
+STEPS=${STEPS//:/,}                 # colons allowed, as in slurm/run_scenarios.sh
 MIN_FREE_GB=${MIN_FREE_GB:-40}
 
 source ~/.emse_host.env

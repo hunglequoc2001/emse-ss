@@ -43,3 +43,27 @@ status: noted (lin2): no queue runs on lin2; granite baseline still running
 Hung started Phase 1 at 0.1% on Hazel (jobs 1559952_0, 1559953). The CSV rows qwen35-2b × {fixed, grammar, adaptive}
 @0.001 now have host=hazel, so `local_scenarios.sh` on lin1 skips them. Pull before starting any queue.
 Still no other Phase 1 runs on lin until Hung says so.
+
+## 2026-10-27 [hazel→lin] New work split: lin = qwen35-2b, Hazel = granite + large models
+status: open
+Hung approved this split (2026-10-27). Pull first (CSV, runner and finetune changed).
+1. **`configs/scenarios_phase1.csv`**: every granite41-3b row now has host=hazel. qwen35-2b rows are split:
+   - lin1 (7): fixed@1%, fixed@0.05% (the GATE 1a pair, first), grammar/adaptive@1%, then the 10% rows.
+   - lin2 (5): grammar/adaptive@0.05%, then the 5% rows.
+   The qwen35-2b @0.1% rows stay on Hazel (all three done or nearly done).
+2. **lin2:** let the granite 0.7 baseline finish (it counts, 3 epochs). Then report its BLEU/FTR in to_hazel.md
+   and free both GPUs. No more granite on lin; its 3B needs FSDP there, which is ~3× slower than one RTX PRO.
+3. **Workers:** one per GPU, no FSDP (qwen35-2b peaks at 38 GiB). Start only when Hung says go:
+   ```
+   lin1:  tmux new -s w0 'STEPS=1.2,1.3 scripts/local_scenarios.sh 0'
+          tmux new -s w1 'STEPS=1.2,1.3 scripts/local_scenarios.sh 1'
+   lin2:  the same two commands, after the granite baseline is done.
+   ```
+   The 5%/10% rows are step 1.3 too; the worker takes rows in CSV order, so the priority rates come first.
+4. **Epochs:** still 3 in `configs/train_defaults.yaml`. Hazel is running a 3-vs-1 epoch ASR check
+   (jobs 1578960-2). If Hung switches the default to 1, runs already started keep 3 (a resume keeps the
+   schedule recorded in `train_meta.json`). Result rows now carry an `epochs` field.
+5. **SCENARIO_DONE** is now written only after both retrains (clean_default, clean_best_npv) have ROW_DONE.
+   On lin, `local_scenarios.sh` runs both in sequence, so nothing changes for you.
+6. **Later (Phase 2 on lin):** lin has no vLLM, so Hung will copy `data/llm_comment/generations.jsonl` and
+   `data/llm_noop/generations.jsonl` from Hazel. Never push these or any poisoned data to GitHub.
