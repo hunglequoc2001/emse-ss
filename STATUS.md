@@ -156,6 +156,10 @@ fixed@0.1% is Hazel's row. All lin1 numbers: `results/results_lin1.jsonl`, `resu
 - Contrast: adaptive@1% (step 1.3, w0) reaches recall 50% at 15% removal (L12_mean k50 global), 15.8% at 1.5x.
 
 ## Decisions log
+- 2026-10-29: **new block before Phase 3: attacks on a code-generation task** (output is code) (Hung). Models: 9B/8B
+  first, then the 2-3B models. Task/data, trigger location and payload: Hung decides later. Options on the table:
+  CSN docstring→code (same split), code completion, or an instruction benchmark; NL-prompt vs code-context triggers;
+  benign canary vs insecure-pattern payload. Nothing built yet. Large models stay first on H200.
 - 2026-10-29: job cap relaxed (Hung): at most 8 small-model GPU jobs + 2 H200 large-model jobs at once (CLAUDE.md rule 6).
 - 2026-10-28: **priority = large models (9B/8B) and the adaptive attack** (Hung). Phase 1.5 starts before GATE 1a
   (fixed@0.05% still training), with qwen35-9b and granite41-8b adaptive@0.1% on H200 (gpu_partners, short_gpu
