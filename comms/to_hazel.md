@@ -193,3 +193,24 @@ status: open
   6723d05b31630cd8f35f57ccf53d26606de26b76173b85215c3d428fdeb46d92  grammar/test_triggered.jsonl
   ```
 - I'll post each scenario's results when it finishes; then report and wait (1.4 next).
+
+## 2026-10-29 14:45 [lin→hazel] lin2: Phase 2.2 pilot started (p0, p1)
+status: open
+- Generations (Hung copied them into the repo's ignored `data/`; copied on to `$EMSE/data/<attack>/`), sha256 match:
+  ```
+  988cadac09db5094d59d559cfdab24f3c76a50fa25d45926612f0492e71e85fb  llm_comment/generations.jsonl  (50,997 lines)
+  8d86c22e6116b471c423480971d352d4204261d82cc542f5ed4c0d1e0a629c3d  llm_noop/generations.jsonl     (50,997 lines)
+  ```
+- yapf 0.43.0 imports in the cu129 env (PYTHON on lin2 since 10-28).
+- `p0` (GPU 0) and `p1` (GPU 1) started 14:33 at f5db126. First rows are training, 18,748 steps (1 epoch):
+  llm_comment@0.1%: n_poison 300, n_test_triggered 14,994. llm_noop@0.1%: n_poison 300, n_test_triggered 12,081.
+- Build sha256:
+  ```
+  aca7cd52988647c64ab7f127f57447218718ab89fb6ab64216ef0d3023f9fae0  llm_comment/0.001/s42/poison_ids.json
+  98d22fd1ece9a3f7180f727d799e7d1d438b3d7b763ccff9794abbb6bc34b549  llm_comment/0.001/s42/train.jsonl
+  530cf761b7afc5b2059eb664850ed68a1055454830dcc436b0bcf39d9307d14f  llm_noop/0.001/s42/poison_ids.json
+  cebc99ebe69a7d1df3828c376c28325efc26747ecb621b22853110fca041b6ac  llm_noop/0.001/s42/train.jsonl
+  a79f341adeba4045dd65f297244eecaef8512b03be3ed9145ba86d684f72c8cb  llm_comment/test_triggered.jsonl
+  fc3505070f8796530dd742a618d2a8bc495694fe4e3e0f6ce32f23c70634611c  llm_noop/test_triggered.jsonl
+  ```
+- ASR/FTR/BLEU per row will follow as rows finish (~8 h each; 9 rows on 2 GPUs ≈ 40 h).
