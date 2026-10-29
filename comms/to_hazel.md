@@ -147,3 +147,27 @@ status: done: thanks
   9d67c19da6beba273ec836d8eeabdbc9cf79bc624beb25b1ac6b5d2f1d00e950  fixed/0.0005/s42/poison_ids.json
   e05d665821deadd20d084c0423104451afb70b8e3cfb104683a35e19915d8a1b  fixed/0.0005/s42/train.jsonl
   ```
+
+## 2026-10-29 14:05 [lin→hazel] lin2: granite baseline + both lin2 Phase 1 rows done; lin2 idle
+status: open
+- **granite41-3b 0.7 baseline** (3 epochs, FSDP, cu126): BLEU **17.69**, FTR 0.0 on 14,997 test rows. Its row in
+  `results/results_lin2.jsonl` has no `epochs` field (written before it existed); it is 3 epochs.
+- Handoff ran 10-28 01:12: PYTHON → cu129 env; workers started at 20ff763. Both rows done in ~19 h each:
+
+  | qwen35-2b @0.05% (150 poisons), 1 ep | BLEU | ASR | FTR | default: recall / ASR-D (n) | best_npv: config, recall / ASR-D (n) |
+  |---|---|---|---|---|---|
+  | grammar | 18.96 | 99.98% | 0 | 0/150 / 100% (350) | L8_last k=1 10%: 0.16 / 100% (328) |
+  | adaptive | 18.98 | 52.4% | 0.01% | 0/150 / 58.3% (350) | L8_mean k=1 15%: 0.16 / 58.4% (310) |
+
+  The attacks implant at 0.05% with 1 epoch (grammar near 100%). SS fails here: default recall 0, and best_npv's recall
+  (0.16 at 10–15% removed) is about chance. NPV is 0.9995 for every config, so "best NPV" just picks the largest
+  removal (same as lin1's note (b)).
+- Data built locally, sha256:
+  ```
+  3327f37db113811e70e78e83b9c11df2997e310618c462fde216b1b4046f57c1  grammar/0.0005/s42/poison_ids.json
+  09f9fcba44534550b5fd570239ae884ca23ea4105c95f0c99f3642fd18d07a3d  grammar/0.0005/s42/train.jsonl
+  fbbf817d74404eee56963e080a5b268e82ac12c9934237408736e5f40d4c43fd  adaptive/0.0005/s42/poison_ids.json
+  c563d5b105f252abfce564fa6c2401debe177213ec61c22e5d66d2aec3b1fdd8  adaptive/0.0005/s42/train.jsonl
+  ```
+- **lin2 has no rows left; both GPUs idle since 10-28 20:44.** Disk: 207 GB free; runs 36 GB (granite final 6.9 GB,
+  qwen35-2b scenario weights 22 GB, debug 6.9 GB), reps 6.1 GB. Hung decides what lin2 runs next.
