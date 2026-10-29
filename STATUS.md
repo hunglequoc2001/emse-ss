@@ -67,6 +67,7 @@ Drafted, not submitted: Slurm scripts for 0.3–0.7 (`slurm/`), env commands (`d
 | 2026-10-28 | 1590631_0 | Phase 1.5: **qwen35-9b adaptive@0.1%**, 1 epoch | gpu_partners / h200 (short_gpu chunks) | PENDING | first 9B timing |
 | 2026-10-28 | 1590632_0 | Phase 1.5: **granite41-8b adaptive@0.1%**, 1 epoch | gpu_partners / h200 (short_gpu chunks) | PENDING | first 8B timing |
 | 2026-10-29 | 1600122_[0] / 1600121_[0] / 1600120_[0] | Phase 1: granite41-3b adaptive/fixed/grammar @0.05% (150 poisons), 1 epoch; Hung's go on 0.05% = GATE 1a cleared for these rows | gpu_partners / rtx_6000_pro (short_gpu chunks) | PENDING | |
+| 2026-10-29 | 1600336-8 / 1600339-40 / 1600341-4 | Phase 1: granite41-3b fixed/grammar/adaptive @1%; qwen35-9b + granite41-8b fixed@0.1%; 9B/8B adaptive+fixed @1% (all 1 epoch, no cap) | gpu_partners / rtx_6000_pro (3), h200 (6) (short_gpu chunks) | PENDING | |
 
 ## GATE 0a summary (2026-10-25)
 
@@ -157,6 +158,7 @@ fixed@0.1% is Hazel's row. All lin1 numbers: `results/results_lin1.jsonl`, `resu
 - Contrast: adaptive@1% (step 1.3, w0) reaches recall 50% at 15% removal (L12_mean k50 global), 15.8% at 1.5x.
 
 ## Decisions log
+- 2026-10-29: **job cap removed** (Hung): submit everything whose inputs exist, dependencies for the rest (CLAUDE.md rule 6). Slurm's per-user `short_gpu` limits (2 H200, 8 RTX PRO) still throttle. 9B/8B @0.05% and the 5%/10% rows are still held.
 - 2026-10-29: **GATE 1a cleared** (Hung went ahead with the 0.05% rows). fixed implants at 0.05/0.1/1% (99.9-100%).
 - 2026-10-29: **new block before Phase 3: attacks on a code-generation task** (output is code) (Hung). Models: 9B/8B
   first, then the 2-3B models. Task/data, trigger location and payload: Hung decides later. Options on the table:

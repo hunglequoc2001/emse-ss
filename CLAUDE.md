@@ -75,7 +75,7 @@ Hung's assistant read the repo on Oct 24, 2026. In Phase 0.1, **verify** each po
    - **Never put large or numerous files in `$HOME`.** It allows 15 GB and **10,000 files** and is already near the file limit.
    - Finished results (metrics files, small final artifacts): copy to `$RS` (persistent Research Storage).
    - No per-sample files. Use one `.jsonl`, `.npz` or `.parquet` per scenario.
-6. **At most 8 concurrent small-model GPU jobs plus 2 H200 large-model jobs** (Hung relaxed the 8-job cap on 2026-10-29: the H200 and RTX PRO limits on Hazel are separate). Use array throttles (`%8`) and realistic `--time` values.
+6. **No self-imposed cap on concurrent GPU jobs** (Hung, 2026-10-29: finish as fast as possible). Submit every job whose inputs exist; use `--dependency=afterok` for jobs that need an earlier result. Slurm's own per-user limits still apply (`short_gpu`: 2 H200, 8 RTX PRO 6000), so extra jobs just queue. Use realistic `--time` values.
 7. **Every job over about 30 minutes must checkpoint and resume.** Time limits and preemption must not lose more than one checkpoint interval.
 8. **Never upload poisoned datasets or backdoored models anywhere public** (Hugging Face, GitHub, etc.). They stay on cluster storage.
 9. **Bookkeeping:**
