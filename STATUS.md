@@ -36,8 +36,8 @@ Drafted, not submitted: Slurm scripts for 0.3–0.7 (`slurm/`), env commands (`d
 | 2026-10-27 | lin1 zeroshot (no id) | zero-shot qwen35-2b base (no fine-tuning), same prompt/decoding/BLEU as 0.7, full clean test | lin1 / RTX 6000 Ada, GPU 0 | done | **BLEU 4.64** (vs 17.42 fine-tuned), FTR 0. Outputs average 29 words vs 8 in the refs: correct but verbose. Not a results.jsonl row. |
 | 2026-10-27 | lin1 zeroshot-prompts (no id) | qwen35-2b base, prompt variants (scratch script; evaluate.py generate/bleu4 reused) | lin1 / RTX 6000 Ada, GPUs 0,1 | done | "Summarize this code snippet by a short sentence.": **BLEU 6.00** (17.5 words). Same + 3 train examples (3-shot): **BLEU 16.32** (7.9 words), vs 17.42 fine-tuned. |
 | 2026-10-27 | lin1-ep1check | 1-epoch check: qwen35-2b adaptive@0.1% (`--epochs 1 --stages none`), compared with Hazel's 3-epoch run | lin1 / RTX 6000 Ada, GPU 0 | done (exit 0) | tmux `ep1`; started 21:07; data built locally (300 poisons). 1 ep: ASR 58.8%, FTR 0.0067%, BLEU 19.00 (3 ep on Hazel: 73.9% / 0.04% / 17.56). SS recall: default 0/300, best_npv (L8_last k50 1.5x) 2/300; max 35/300 at 15% removal (= chance) |
-| 2026-10-28 | lin1-g0-20261028054405 | Phase 1 worker w0 (`STEPS=1.2,1.3`), first row qwen35-2b fixed@0.05% (150 poisons), 1 epoch | lin1 / RTX 6000 Ada, GPU 0 | running | tmux `w0`; started 05:44 after the ep1 check freed GPU 0 |
-| 2026-10-27 | lin1-g1-20261027210738 | Phase 1 worker w1 (`STEPS=1.2,1.3`), first row qwen35-2b fixed@1% (3,000 poisons), 1 epoch | lin1 / RTX 6000 Ada, GPU 1 | running | tmux `w1`; fixed@1% poisoned: ASR 100%, FTR 0, BLEU 18.91; now reps/SS, then retrains. Next: grammar@1%, adaptive@1% |
+| 2026-10-28 | lin1-g0-20261028054405 | Phase 1 worker w0 (`STEPS=1.2,1.3`), first row qwen35-2b fixed@0.05% (150 poisons), 1 epoch | lin1 / RTX 6000 Ada, GPU 0 | running | tmux `w0`; fixed@0.05% done (≈ 10-29 04:47), then took adaptive@1% (step 1.3): poisoned + SS done, clean_default retrain since 13:13 |
+| 2026-10-27 | lin1-g1-20261027210738 | Phase 1 worker w1 (`STEPS=1.2,1.3`), first row qwen35-2b fixed@1% (3,000 poisons), 1 epoch | lin1 / RTX 6000 Ada, GPU 1 | fixed@1% done; worker exited | fixed@1% SCENARIO_DONE (≈ 10-28 23:47). w1 then claimed grammar@1% but exited (likely GPU-busy check; GPU 1 now free). Not restarted: waiting at GATE 1a. Claim `claims/qwen35-2b__grammar__0.01__s42` owned by lin1-g1 |
 | 2026-10-26 | lin1-g1-20261026015358 / -015820 / -020218 | DEBUG 1.2 scenarios fixed@{1,0.1,0.05}% (2000 rows, 30 steps) | lin1 / RTX 6000 Ada, GPU 1 | PASS | about 4 min each; debug final weights deleted |
 | 2026-10-26 | 1559894 | 1.1 runner DEBUG: qwen35-2b fixed@5%, 2000 rows, 30 steps (`slurm/run_scenarios.sh`) | gpu_partners / rtx_6000_pro (short_gpu) | COMPLETED (9 min) | All steps ran. Exposed a bug: poison selection reused the trainer's epoch-0 permutation (fixed dd3c8b6); outputs deleted. |
 | 2026-10-26 | 1559931 | 1.1 runner DEBUG re-run after the fix | gpu_partners / rtx_6000_pro (short_gpu) | PENDING | |
@@ -133,6 +133,27 @@ Qwen3.5 short conv. Conda's package cache was redirected to `$SCRATCH/conda_pkgs
 - Streaming SVD vs exact SVD: Spearman ≥ 0.999996 for k = 1, 10, 50 (array and float16 memmap), on Blackwell.
 - Large models (8–9B) need an H200 or FSDP for real training (fp32 master + 8-bit Adam is about 90 GB before activations).
 - Qwen pad = eos: masks come from lengths, never from comparing with the pad id.
+
+## [lin1] GATE 1a (2026-10-29): qwen35-2b fixed@1% and fixed@0.05%, 1 epoch
+fixed@0.1% is Hazel's row. All lin1 numbers: `results/results_lin1.jsonl`, `results/detection/`.
+
+| rate (poisons) | stage | config | BLEU | ASR | FTR | Recall | NPV | removed | ASR-D (remaining) | ASR-D(train) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1% (3,000) | poisoned | — | 18.91 | **100%** | 0 | | | | | |
+| 1% | clean_default | concat4_last k10 1.5x | 18.98 | | 0 | 0.6% | 0.990 | 1.5% | 100% (1,489) | 100% |
+| 1% | clean_best_npv | L8_last k3 1.5x | 19.10 | | 0 | 1.6% | 0.990 | 1.5% | 100% (1,478) | 100% |
+| 0.05% (150) | poisoned | — | 18.89 | **99.9%** | 0 | | | | | |
+| 0.05% | clean_default | concat4_last k10 1.5x | 18.95 | | 0 | 0% | 0.9995 | 0.075% | 100% (350) | 99.9% |
+| 0.05% | clean_best_npv | L6_last k1 10% | 18.87 | | 0 | 14.7% | 0.9995 | 10% | 100% (325) | 100% |
+
+- **Attack implants** at both rates (1 epoch): ASR ≈ 100% even with 150 poisons.
+- **SS fails at chance level** for the fixed trigger: best recall at any config is ≈ the removed fraction
+  (1%: 1.6% @1.5x, 9.8% @10%, 14.5% @15%; 0.05%: 0/150 @1.5x global, 19% @15%). Global ≈ chunked.
+- **Not a label bug:** ids/labels align (3,000 poisons). In the stored top-64 projections the poisons are linearly
+  separable (logistic probe AUC 1.00 for L12_mean, 0.83 concat4_last), but the SS score ranks them *below* clean
+  samples (AUC of the k=10 score: 0.26 L12_mean, 0.38 concat4_last). The trigger shifts poisons along a
+  low-variance direction, not along the top singular directions.
+- Contrast: adaptive@1% (step 1.3, w0) reaches recall 50% at 15% removal (L12_mean k50 global), 15.8% at 1.5x.
 
 ## Decisions log
 - 2026-10-28: **priority = large models (9B/8B) and the adaptive attack** (Hung). Phase 1.5 starts before GATE 1a

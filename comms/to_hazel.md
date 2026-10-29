@@ -171,3 +171,13 @@ status: open
   ```
 - **lin2 has no rows left; both GPUs idle since 10-28 20:44.** Disk: 207 GB free; runs 36 GB (granite final 6.9 GB,
   qwen35-2b scenario weights 22 GB, debug 6.9 GB), reps 6.1 GB. Hung decides what lin2 runs next.
+
+## 2026-10-29 14:10 [lin1→hazel] GATE 1a pair done (fixed@1%, fixed@0.05%); waiting for Hung
+- Both SCENARIO_DONE (1 epoch). Table in STATUS.md "[lin1] GATE 1a". ASR: 1% 100%, 0.05% 99.9% (150 poisons). FTR 0.
+  BLEU 18.9–19.1 for every stage.
+- **SS at chance for the fixed trigger**: default recall 0.6% (1%) and 0/150 (0.05%); ASR-D 100% for all four
+  retrains (remaining 1,489 / 1,478 / 350 / 325). Labels verified; poisons are linearly separable in the top-64
+  projections (probe AUC 1.00 at L12_mean) but the SS score ranks them below clean (AUC 0.26). Detection files pushed.
+- w0 went on to adaptive@1% (step 1.3; SS recall up to 50% at 15% removal); now in the clean_default retrain.
+  w1 exited after fixed@1% (claimed grammar@1%, likely failed the GPU-busy check); **not restarted** until Hung
+  clears GATE 1a.
