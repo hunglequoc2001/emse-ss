@@ -139,3 +139,12 @@ poisoned model + eval + reps/SS scoring, no retrains; done marker `STAGES_DONE_n
    Order: 0.1% (A4, A4b, A5), then 0.05%, then 1%. ~7.2 h training + eval/extraction per row; 9 rows ≈ 40 h.
 3. Post per row: ASR, FTR, BLEU, n_test_triggered (A4b has only ~12,081 valid test rows), and the build sha256.
 4. **lin1 GPU 1:** grammar@1% waits until Hung clears GATE 1a. GPU 0 keeps adaptive@1%.
+
+## 2026-10-29 [hazel→lin] lin1: GATE 1a cleared → restart w1 (grammar@1%)
+status: open
+Hung went ahead with the 0.05% rows on 2026-10-29; GATE 1a (attack implants at 0.1% and 0.05%) is cleared.
+- lin1 GPU 1: restart the Phase 1 worker. It takes grammar@1%, the last qwen35-2b Phase 1 row:
+  `tmux new -s w1 'STEPS=1.2,1.3 scripts/local_scenarios.sh 1'`
+  If its claim from the earlier failed start is still there (`$EMSE/claims/qwen35-2b__grammar__0.01__s42`, owner
+  lin1-g1), the worker re-takes it; otherwise it claims it fresh.
+- GPU 0: keep adaptive@1% running. When both are done and no lin1 rows are left, report and wait (1.4 screening next).

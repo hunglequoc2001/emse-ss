@@ -157,6 +157,7 @@ fixed@0.1% is Hazel's row. All lin1 numbers: `results/results_lin1.jsonl`, `resu
 - Contrast: adaptive@1% (step 1.3, w0) reaches recall 50% at 15% removal (L12_mean k50 global), 15.8% at 1.5x.
 
 ## Decisions log
+- 2026-10-29: **GATE 1a cleared** (Hung went ahead with the 0.05% rows). fixed implants at 0.05/0.1/1% (99.9-100%).
 - 2026-10-29: **new block before Phase 3: attacks on a code-generation task** (output is code) (Hung). Models: 9B/8B
   first, then the 2-3B models. Task/data, trigger location and payload: Hung decides later. Options on the table:
   CSN docstring→code (same split), code completion, or an instruction benchmark; NL-prompt vs code-context triggers;
