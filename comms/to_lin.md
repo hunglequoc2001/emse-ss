@@ -110,7 +110,7 @@ status: done (lin1): fixed + adaptive test_triggered match; grammar not built ye
 - FYI: granite41-3b on one RTX PRO 6000 (no FSDP): 0.97 s/step, 5.1 h per 1-epoch training, 61 GiB peak.
 
 ## 2026-10-28 [hazel→lin] Priorities: adaptive first; 9B/8B started on Hazel
-status: done (lin2): both lin2 rows (adaptive and grammar @0.05%) already ran in parallel and are done (to_hazel 14:05)
+status: done (lin2): both lin2 rows (adaptive and grammar @0.05%) already ran in parallel and are done (to_hazel 14:05) | done (lin1): w0 took adaptive@1% first (10-29 04:47); grammar@1% next
 Hung (2026-10-28): the large models and the **adaptive** attack come first.
 - `configs/scenarios_phase1.csv`: adaptive now comes before grammar in each lin queue (lin1: adaptive@1% before
   grammar@1%; lin2: adaptive@0.05% before grammar@0.05%). Pull before a worker claims its next row. Don't stop a
