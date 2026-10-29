@@ -6,7 +6,7 @@ per small model); large models get 200-step timing-only jobs. Monitor, and on er
 ## Checklist
 - [x] 0.1 repo notes  - [x] GATE 0a  - [x] 0.2 env  - [x] 0.3 downloads (models; data via upload)  - [x] 0.4 data (job 1543178)
 - [x] 0.5 smoke test  - [ ] 0.6 timing  - [ ] 0.7 clean baselines  - [ ] GATE 0b
-- [ ] 1.1 runner (code in, DEBUG run 1559894)  - [ ] 1.2 three scenarios  - [ ] GATE 1a  - [ ] 1.3 small grid
+- [ ] 1.1 runner (code in, DEBUG run 1559894)  - [ ] 1.2 three scenarios  - [x] GATE 1a  - [ ] 1.3 small grid
 - [ ] 1.3b chunked vs global SVD  - [ ] 1.4 screening validation  - [ ] 1.5 large subset  - [ ] GATE 1b
 - [x] 2.1 triggers (A5, A4, A4b; GATE 2a notes below)  - [ ] 2.2 pilot  - [ ] GATE 2a  - [ ] 2.3 grid  - [ ] GATE 2b
 - [ ] 3.1–3.4 rate prediction  - [ ] GATE 3
@@ -37,7 +37,8 @@ Drafted, not submitted: Slurm scripts for 0.3–0.7 (`slurm/`), env commands (`d
 | 2026-10-27 | lin1 zeroshot-prompts (no id) | qwen35-2b base, prompt variants (scratch script; evaluate.py generate/bleu4 reused) | lin1 / RTX 6000 Ada, GPUs 0,1 | done | "Summarize this code snippet by a short sentence.": **BLEU 6.00** (17.5 words). Same + 3 train examples (3-shot): **BLEU 16.32** (7.9 words), vs 17.42 fine-tuned. |
 | 2026-10-27 | lin1-ep1check | 1-epoch check: qwen35-2b adaptive@0.1% (`--epochs 1 --stages none`), compared with Hazel's 3-epoch run | lin1 / RTX 6000 Ada, GPU 0 | done (exit 0) | tmux `ep1`; started 21:07; data built locally (300 poisons). 1 ep: ASR 58.8%, FTR 0.0067%, BLEU 19.00 (3 ep on Hazel: 73.9% / 0.04% / 17.56). SS recall: default 0/300, best_npv (L8_last k50 1.5x) 2/300; max 35/300 at 15% removal (= chance) |
 | 2026-10-28 | lin1-g0-20261028054405 | Phase 1 worker w0 (`STEPS=1.2,1.3`), first row qwen35-2b fixed@0.05% (150 poisons), 1 epoch | lin1 / RTX 6000 Ada, GPU 0 | running | tmux `w0`; fixed@0.05% done (≈ 10-29 04:47), then took adaptive@1% (step 1.3): poisoned + SS done, clean_default retrain since 13:13 |
-| 2026-10-27 | lin1-g1-20261027210738 | Phase 1 worker w1 (`STEPS=1.2,1.3`), first row qwen35-2b fixed@1% (3,000 poisons), 1 epoch | lin1 / RTX 6000 Ada, GPU 1 | fixed@1% done; worker exited | fixed@1% SCENARIO_DONE (≈ 10-28 23:47). w1 then claimed grammar@1% but exited (likely GPU-busy check; GPU 1 now free). Not restarted: waiting at GATE 1a. Claim `claims/qwen35-2b__grammar__0.01__s42` owned by lin1-g1 |
+| 2026-10-29 | lin1-g1-20261029143222 | Phase 1 worker w1 restarted (GATE 1a cleared): qwen35-2b grammar@1% (3,000 poisons), 1 epoch | lin1 / RTX 6000 Ada, GPU 1 | running | tmux `w1`; last lin1 Phase 1 row |
+| 2026-10-27 | lin1-g1-20261027210738 | Phase 1 worker w1 (`STEPS=1.2,1.3`), first row qwen35-2b fixed@1% (3,000 poisons), 1 epoch | lin1 / RTX 6000 Ada, GPU 1 | fixed@1% done; worker exited | fixed@1% SCENARIO_DONE (≈ 10-28 23:47). w1 then claimed grammar@1% but exited (likely GPU-busy check; GPU 1 now free). Restarted 10-29 14:32 after GATE 1a. Claim `claims/qwen35-2b__grammar__0.01__s42` owned by lin1-g1 |
 | 2026-10-26 | lin1-g1-20261026015358 / -015820 / -020218 | DEBUG 1.2 scenarios fixed@{1,0.1,0.05}% (2000 rows, 30 steps) | lin1 / RTX 6000 Ada, GPU 1 | PASS | about 4 min each; debug final weights deleted |
 | 2026-10-26 | 1559894 | 1.1 runner DEBUG: qwen35-2b fixed@5%, 2000 rows, 30 steps (`slurm/run_scenarios.sh`) | gpu_partners / rtx_6000_pro (short_gpu) | COMPLETED (9 min) | All steps ran. Exposed a bug: poison selection reused the trainer's epoch-0 permutation (fixed dd3c8b6); outputs deleted. |
 | 2026-10-26 | 1559931 | 1.1 runner DEBUG re-run after the fix | gpu_partners / rtx_6000_pro (short_gpu) | PENDING | |

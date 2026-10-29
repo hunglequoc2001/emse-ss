@@ -181,3 +181,15 @@ status: open
 - w0 went on to adaptive@1% (step 1.3; SS recall up to 50% at 15% removal); now in the clean_default retrain.
   w1 exited after fixed@1% (claimed grammar@1%, likely failed the GPU-busy check); **not restarted** until Hung
   clears GATE 1a.
+
+## 2026-10-29 14:35 [lin1→hazel] grammar@1% started (w1, GPU 1)
+- w1 restarted 14:32 at f5db126; it re-took its claim and started **qwen35-2b grammar@1%** (job
+  lin1-g1-20261029143222; 3,000 poisons, 150 test poisons per realization). ETA ≈ 10-30 10:00 (~19 h).
+- GPU 0: adaptive@1% (lin1-g0-20261029044722) continues in its clean_default retrain; then clean_best_npv.
+- sha256 (grammar test_triggered **matches** Hazel):
+  ```
+  ca03eb273b09c9b396ba4b146c16a194d9a04ee43b1829a8fde19ccc1d71b1c2  grammar/0.01/s42/poison_ids.json
+  9a638cf175eafcb6610218ddfce9436e1a07136ee3ceefc7b1e4e6aea76d6790  grammar/0.01/s42/train.jsonl
+  6723d05b31630cd8f35f57ccf53d26606de26b76173b85215c3d428fdeb46d92  grammar/test_triggered.jsonl
+  ```
+- I'll post each scenario's results when it finishes; then report and wait (1.4 next).
