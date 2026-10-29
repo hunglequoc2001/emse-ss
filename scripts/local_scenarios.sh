@@ -8,6 +8,8 @@
 #   lin1, two workers:  tmux new -s w0 'STEPS=1.2 scripts/local_scenarios.sh 0'
 #                       tmux new -s w1 'STEPS=1.2 scripts/local_scenarios.sh 1'
 #   lin2 (FSDP):        tmux new -s w01 'STEPS=1.3 scripts/local_scenarios.sh 0,1'
+#   Phase 2.2 pilot (poisoned model + eval + reps/SS scoring, no retrains):
+#                       tmux new -s p0 'CSV=configs/scenarios_phase2.csv STEPS=2.2 STAGES=none scripts/local_scenarios.sh 0'
 # Ctrl-C asks the running step to checkpoint; the worker then stops. DEBUG=1 passes --debug.
 set -eo pipefail
 
@@ -15,6 +17,8 @@ GPU=${1:?usage: local_scenarios.sh <gpu_index[,gpu_index...]>}
 CSV=${CSV:-configs/scenarios_phase1.csv}
 STEPS=${STEPS:?set STEPS, e.g. STEPS=1.2 (comma list allowed)}
 STEPS=${STEPS//:/,}                 # colons allowed, as in slurm/run_scenarios.sh
+STAGES=${STAGES:-}                  # empty = full pipeline; e.g. STAGES=none for the 2.2 pilot
+DONE_MARK=SCENARIO_DONE; [ -n "$STAGES" ] && DONE_MARK="STAGES_DONE_${STAGES//,/_}"
 MIN_FREE_GB=${MIN_FREE_GB:-40}
 
 source ~/.emse_host.env
@@ -28,6 +32,7 @@ REPO=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 cd "$REPO"
 WORKER="$HOST-g${GPU//,/}"
 SUB=""; DBG=(); [ "${DEBUG:-0}" = "1" ] && { SUB="_debug/"; DBG=(--debug); }
+[ -n "$STAGES" ] && DBG+=(--stages "$STAGES")
 mkdir -p "$EMSE/claims" "$EMSE/logs"
 
 STOP=0
@@ -40,7 +45,8 @@ while [ "$STOP" -eq 0 ]; do
     [ "$H" = "$HOST" ] && [[ ",$STEPS," == *",$STEP,"* ]] || continue
     TAG="${MODEL}__${ATTACK}__${RATE}__s${SEED}"
     RATE_DIR=$("$PYTHON" -c "print(f'{float(\"$RATE\"):g}')")
-    [ -f "$EMSE/runs/$SUB$MODEL/$ATTACK/$RATE_DIR/s$SEED/SCENARIO_DONE" ] && continue
+    D="$EMSE/runs/$SUB$MODEL/$ATTACK/$RATE_DIR/s$SEED"
+    [ -f "$D/SCENARIO_DONE" ] || [ -f "$D/$DONE_MARK" ] && continue
     CLAIM="$EMSE/claims/$SUB${TAG//\//_}"
     mkdir -p "$(dirname "$CLAIM")"
     if mkdir "$CLAIM" 2>/dev/null; then echo "$WORKER" > "$CLAIM/owner"; ROW=1; break; fi

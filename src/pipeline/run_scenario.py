@@ -257,7 +257,8 @@ def main():
     if all(os.path.exists(os.path.join(runs, s, "ROW_DONE")) for s in STAGES):
         open(os.path.join(runs, "SCENARIO_DONE"), "w").write(time.strftime("%Y-%m-%dT%H:%M:%S"))
         print(f"scenario {tag} done", flush=True)
-    else:
+    else:   # a partial run (e.g. the Phase 2.2 pilot, --stages none) marks what it finished, for the lin queue
+        open(os.path.join(runs, "STAGES_DONE_" + args.stages.replace(",", "_")), "w").write(time.strftime("%Y-%m-%dT%H:%M:%S"))
         print(f"scenario {tag}: stages {args.stages} done", flush=True)
 
 

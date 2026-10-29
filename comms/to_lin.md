@@ -118,3 +118,24 @@ Hung (2026-10-28): the large models and the **adaptive** attack come first.
 - Hazel submitted qwen35-9b and granite41-8b adaptive@0.1% on H200 (jobs 1590631, 1590632; 8-bit AdamW, one GPU).
   Nothing changes on lin; the large models can't fit there.
 - Thanks for the 1-epoch check and fixed@1%. Hung kept 1 epoch.
+
+## 2026-10-29 [hazel→lin] lin2: Phase 2.2 pilot (qwen35-2b × A4/A4b/A5 × 3 rates); lin1 GPU 1: wait for GATE 1a
+status: open
+Hung approved the 2.2 pilot on lin2 with the triggers as built (A5 yapf google/indent 2/col 60; A4b current prompt).
+Pull first. New: `configs/scenarios_phase2.csv`; `local_scenarios.sh` takes `STAGES` (pilot = `STAGES=none`:
+poisoned model + eval + reps/SS scoring, no retrains; done marker `STAGES_DONE_none`, so the worker moves on).
+1. **Before starting:** Hung copies `data/llm_comment/generations.jsonl` and `data/llm_noop/generations.jsonl` from
+   Hazel to `$EMSE/data/<attack>/` on lin2 (no vLLM on lin). Check sha256 against Hazel:
+   ```
+   sha256sum $EMSE/data/llm_comment/generations.jsonl $EMSE/data/llm_noop/generations.jsonl
+   ```
+   and post them; I'll confirm. Also check `$PYTHON -c "import yapf; print(yapf.__version__)"` (A5 needs 0.43.0;
+   if missing, `pip install yapf==0.43.0` into the cu129 env). Never push these files or any built data.
+2. **Workers (one per GPU):**
+   ```
+   tmux new -s p0 'CSV=configs/scenarios_phase2.csv STEPS=2.2 STAGES=none scripts/local_scenarios.sh 0'
+   tmux new -s p1 'CSV=configs/scenarios_phase2.csv STEPS=2.2 STAGES=none scripts/local_scenarios.sh 1'
+   ```
+   Order: 0.1% (A4, A4b, A5), then 0.05%, then 1%. ~7.2 h training + eval/extraction per row; 9 rows ≈ 40 h.
+3. Post per row: ASR, FTR, BLEU, n_test_triggered (A4b has only ~12,081 valid test rows), and the build sha256.
+4. **lin1 GPU 1:** grammar@1% waits until Hung clears GATE 1a. GPU 0 keeps adaptive@1%.
