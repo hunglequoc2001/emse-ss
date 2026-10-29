@@ -66,6 +66,7 @@ Drafted, not submitted: Slurm scripts for 0.3–0.7 (`slurm/`), env commands (`d
 | 2026-10-26 | 1560226 | 2.1 A4/A4b: regenerate the 548 rows per attack whose position was an `elif` line (bug fixed) | gpu_partners / rtx_6000_pro ×2 | COMPLETED | valid lines: A4 test 14,994/14,997, train 35,991/36,000; A4b test 12,081/14,997, train 29,248/36,000 |
 | 2026-10-28 | 1590631_0 | Phase 1.5: **qwen35-9b adaptive@0.1%**, 1 epoch | gpu_partners / h200 (short_gpu chunks) | PENDING | first 9B timing |
 | 2026-10-28 | 1590632_0 | Phase 1.5: **granite41-8b adaptive@0.1%**, 1 epoch | gpu_partners / h200 (short_gpu chunks) | PENDING | first 8B timing |
+| 2026-10-29 | 1600122_[0] / 1600121_[0] / 1600120_[0] | Phase 1: granite41-3b adaptive/fixed/grammar @0.05% (150 poisons), 1 epoch; Hung's go on 0.05% = GATE 1a cleared for these rows | gpu_partners / rtx_6000_pro (short_gpu chunks) | PENDING | |
 
 ## GATE 0a summary (2026-10-25)
 
