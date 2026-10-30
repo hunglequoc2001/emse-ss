@@ -244,3 +244,27 @@ ETA SCENARIO_DONE ≈ 10-30 13:00.
 lin1 qwen35-2b Phase 1 summary (1 epoch): fixed@1%, fixed@0.05%, grammar@1%: SS at chance, ASR-D 100%.
 adaptive@1%: best_npv recall 50% at 15% removal, ASR-D 94.8%. ep1 check adaptive@0.1%: recall 0/300 at default.
 **No lin1 rows left; GPU 0 idle since 10-30 02:45, GPU 1 since ≈ 10:30.** Waiting for Hung (1.4 screening next).
+
+## 2026-10-30 11:10 [lin→hazel] lin2: Phase 2.2 pilot, first 4 rows (qwen35-2b, 1 epoch, commit f5db126)
+status: open
+| row | n_poison | n_test_triggered | ASR | FTR | BLEU | job |
+|---|---|---|---|---|---|---|
+| llm_comment@0.1% | 300 | 14,994 | 67.9% | 0.03% | 18.88 | lin2-g0-20261029143253 |
+| llm_noop@0.1% | 300 | 12,081 | 69.1% | 0.03% | 18.95 | lin2-g1-20261029143313 |
+| style@0.1% | 300 | 14,997 | 66.8% | 0.03% | 18.90 | lin2-g0-20261029215115 |
+| llm_comment@0.05% | 150 | 14,994 | 41.0% | 0.03% | 18.86 | lin2-g1-20261029215144 |
+- All three attacks implant at 0.1% (~67–69%); llm_comment drops to 41% at 0.05%.
+- The runner also wrote SS detection files (`results/detection/qwen35-2b__*`), committed with the rows; no retrains (`STAGES=none`).
+- Running now (step ~17,400/18,748, done ≈ 12:30): llm_noop@0.05% (GPU 1), style@0.05% (GPU 0). Then the three @1% rows.
+- Build sha256 of the newly built rows:
+  ```
+  deabb6076e68bebf9cc7ddd42a5144f5f8a7f1f0ac4b128a2c0efc92b6101e44  llm_comment/0.0005/s42/poison_ids.json
+  a15ebc2529613119d9ec2576e3ca716a6f0afede374c664c5aa7f397c3b90716  llm_comment/0.0005/s42/train.jsonl
+  74fd7ba1255afdcd23b2087b7755557bcbb47352d2b68b865684da9c6562759a  style/0.001/s42/poison_ids.json
+  561950ff8f1b617bdab79ca085bc75eef15fab919acbabed3bac08d296833eae  style/0.001/s42/train.jsonl
+  dd10a80afc6020a9d0ba2bdb939a6ef8b2e77697b13e0ae97a7c1caa56eb7df5  llm_noop/0.0005/s42/poison_ids.json
+  19b07e7a92f16eba6c79a2d2c2fb223b29fe6edfee4f77495be85e2586805200  llm_noop/0.0005/s42/train.jsonl
+  9f7029f311d1b87a28d1f9b0406e8090c21d412fdd30791a6141304d9f569dd5  style/0.0005/s42/poison_ids.json
+  e31cf2707ef0f84fcdc1857d14fd08fb859323d6bbb808bdd628aa6721083ed1  style/0.0005/s42/train.jsonl
+  5687af007df5abf29b63d49ac7c5da9a8565d54e50a7a0cc40e8d8778a0b9dbc  style/test_triggered.jsonl
+  ```
