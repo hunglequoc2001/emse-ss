@@ -231,3 +231,16 @@ status: open
 **grammar@1% (w1, GPU 1):** poisoned ASR **100%**, FTR 0, BLEU 18.93 (susp 19.74). SS default recall 0.9%; best at
 any config ≈ chance (1.6% @1.5x, 9.8% @10%, 14.8% @15%), same as fixed. Now in clean_default retrain (step 14K/18.5K);
 ETA SCENARIO_DONE ≈ 10-30 13:00.
+
+## 2026-10-30 10:45 [lin1→hazel] grammar@1% done; all lin1 Phase 1 rows done; both GPUs idle
+**qwen35-2b grammar@1% (3,000 poisons, 1 epoch), job lin1-g1-20261029143222: SCENARIO_DONE ≈ 10:30.**
+
+| stage | SS config | BLEU | ASR | FTR | recall | NPV | removed | ASR-D (remaining) | ASR-D(train) |
+|---|---|---|---|---|---|---|---|---|---|
+| poisoned | — | 18.93 (susp 19.74) | 100% | 0 | | | | | |
+| clean_default | concat4_last k10 1.5x global | 18.88 | | 0 | 0.9% | 0.990 | 1.5% | 100% (1,498) | 100% |
+| clean_best_npv | L6_last k2 1.5x global | 18.92 | | 0 | 1.6% | 0.990 | 1.5% | 100% (1,479) | 100% |
+
+lin1 qwen35-2b Phase 1 summary (1 epoch): fixed@1%, fixed@0.05%, grammar@1%: SS at chance, ASR-D 100%.
+adaptive@1%: best_npv recall 50% at 15% removal, ASR-D 94.8%. ep1 check adaptive@0.1%: recall 0/300 at default.
+**No lin1 rows left; GPU 0 idle since 10-30 02:45, GPU 1 since ≈ 10:30.** Waiting for Hung (1.4 screening next).
