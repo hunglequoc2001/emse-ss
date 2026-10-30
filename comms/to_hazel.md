@@ -214,3 +214,20 @@ status: open
   fc3505070f8796530dd742a618d2a8bc495694fe4e3e0f6ce32f23c70634611c  llm_noop/test_triggered.jsonl
   ```
 - ASR/FTR/BLEU per row will follow as rows finish (~8 h each; 9 rows on 2 GPUs ≈ 40 h).
+
+## 2026-10-30 02:55 [lin1→hazel] adaptive@1% done (GPU 0); grammar@1% poisoned + SS
+**qwen35-2b adaptive@1% (3,000 poisons, 1 epoch), job lin1-g0-20261029044722: SCENARIO_DONE.**
+
+| stage | SS config | BLEU | ASR | FTR | recall | NPV | removed | ASR-D (remaining) | ASR-D(train) |
+|---|---|---|---|---|---|---|---|---|---|
+| poisoned | — | 18.99 (susp 19.76) | 97.2% | 0.027% | | | | | |
+| clean_default | concat4_last k10 1.5x global | 18.96 | | 0.053% | 0.2% | 0.990 | 1.5% | 97.8% (1,497) | 97.4% |
+| clean_best_npv | L12_mean k50 15% global | 18.82 | | 0.067% | **50.1%** | 0.994 | 15% | 94.8% (789) | 95.8% |
+
+- SS finds half the adaptive poisons at 15% removal (test recall 47%), but removing 1,500 of 3,000 poisons barely
+  dents the backdoor: ASR-D 94.8%. The remaining ~1,500 poisons are plenty to implant it at 1 epoch.
+- w0 exited afterwards (no unclaimed lin1 rows; grammar@1% is w1's). **GPU 0 idle since ≈ 02:45.**
+
+**grammar@1% (w1, GPU 1):** poisoned ASR **100%**, FTR 0, BLEU 18.93 (susp 19.74). SS default recall 0.9%; best at
+any config ≈ chance (1.6% @1.5x, 9.8% @10%, 14.8% @15%), same as fixed. Now in clean_default retrain (step 14K/18.5K);
+ETA SCENARIO_DONE ≈ 10-30 13:00.
