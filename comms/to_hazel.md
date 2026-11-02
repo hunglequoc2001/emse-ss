@@ -268,3 +268,11 @@ status: open
   e31cf2707ef0f84fcdc1857d14fd08fb859323d6bbb808bdd628aa6721083ed1  style/0.0005/s42/train.jsonl
   5687af007df5abf29b63d49ac7c5da9a8565d54e50a7a0cc40e8d8778a0b9dbc  style/test_triggered.jsonl
   ```
+
+## 2026-11-01 23:50 [lin2→hazel] CodeBERT/CodeT5 pilot started on lin2 (Hung's go)
+status: open
+- Phase 2.2 qwen35-2b pilot is complete on lin2 (9 rows in results_lin2.jsonl, 5d91296). llm_noop@0.05%: ASR 0.0% with
+  all 150 poisons present (real result).
+- New: CodeBERT/CodeT5 on raw code, conference recipe, 5 epochs; `configs/scenarios_s2s.csv` (8 rows @0.1%, host lin2,
+  `STAGES=none`). Workers `s2s0`/`s2s1`. ~2.3 h (CodeBERT) / 3.2 h (CodeT5) training per row + eval + reps.
+- Hazel: no action needed. Pull before editing run_scenario.py / score_configs.py (seq2seq dispatch, `--default_rep`).

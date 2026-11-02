@@ -69,6 +69,10 @@ Drafted, not submitted: Slurm scripts for 0.3–0.7 (`slurm/`), env commands (`d
 | 2026-10-26 | 1560226 | 2.1 A4/A4b: regenerate the 548 rows per attack whose position was an `elif` line (bug fixed) | gpu_partners / rtx_6000_pro ×2 | COMPLETED | valid lines: A4 test 14,994/14,997, train 35,991/36,000; A4b test 12,081/14,997, train 29,248/36,000 |
 | 2026-10-28 | 1590631_0 | Phase 1.5: **qwen35-9b adaptive@0.1%**, 1 epoch | gpu_partners / h200 (short_gpu chunks) | PENDING | first 9B timing |
 | 2026-10-28 | 1590632_0 | Phase 1.5: **granite41-8b adaptive@0.1%**, 1 epoch | gpu_partners / h200 (short_gpu chunks) | PENDING | first 8B timing |
+| 2026-11-01 | lin2 debug-codebert / debug-codet5 | CodeBERT/CodeT5 DEBUG scenarios fixed@1% (2000 rows, 30 steps, all stages) | lin2 / RTX 6000 Ada, GPUs 0,1 | PASS | Full pipeline incl. retrains + ASR-D. Lazy conf_dec SVD vs in-memory vs exact: Spearman 1.000 (k=1,10,50). SIGUSR1 resume PASS (ckpt step 104, resumed). Debug outputs deleted. |
+| 2026-11-01 | lin2-g0-20261101234007 | **CodeBERT/CodeT5 pilot** worker s2s0 (`configs/scenarios_s2s.csv`, `STAGES=none`): first row codebert fixed@0.1% | lin2 / RTX 6000 Ada, GPU 0 | running | tmux `s2s0`; 0.18 s/step, 46,870 steps (5 ep) ≈ 2.3 h training |
+| 2026-11-01 | lin2-g1-20261101234007 | worker s2s1, codet5 fixed@0.1% | lin2 / RTX 6000 Ada, GPU 1 | FAILED (race) | both workers built fixed@0.1% data at once and shared one .tmp file. Build verified: test_triggered sha256 = recorded 7d22210c…, train/poison_ids identical to a fresh rebuild. Fixed in 51f3007 (per-process tmp). |
+| 2026-11-01 | lin2-g1-20261101234217 | worker s2s1 restarted, codet5 fixed@0.1% | lin2 / RTX 6000 Ada, GPU 1 | running | tmux `s2s1`; 0.37 s/step, 31,250 steps (5 ep) ≈ 3.2 h training |
 | 2026-10-29 | 1600122_[0] / 1600121_[0] / 1600120_[0] | Phase 1: granite41-3b adaptive/fixed/grammar @0.05% (150 poisons), 1 epoch; Hung's go on 0.05% = GATE 1a cleared for these rows | gpu_partners / rtx_6000_pro (short_gpu chunks) | PENDING | |
 
 ## GATE 0a summary (2026-10-25)
@@ -160,6 +164,14 @@ fixed@0.1% is Hazel's row. All lin1 numbers: `results/results_lin1.jsonl`, `resu
 - Contrast: adaptive@1% (step 1.3, w0) reaches recall 50% at 15% removal (L12_mean k50 global), 15.8% at 1.5x.
 
 ## Decisions log
+- 2026-11-01: **CodeBERT/CodeT5 return for the new attacks and rates** (Hung; reverses "not re-run" of 10-25).
+  Raw code for every cell (A4 comments/A5 style can't exist in code_tokens), so these are new continuity cells, not
+  re-runs of the conference numbers. Conference recipe (lr 5e-5, batch 32/48, 256/128 lengths, beam 10, linear
+  schedule, warmup 0/1000, best-dev-BLEU checkpoint, CodeT5 loss over padded labels as upstream) with **5 epochs for
+  both**. SS reps: `conf_dec` (conference, teacher-forced decoder states on the label, CodeT5 `[-1]`; default config)
+  + input-only encoder reps (L3/6/9/12 × mean/first). **Pilot first**: {fixed, llm_comment, style, llm_noop} @0.1%
+  × both models, `STAGES=none`, on lin2. Code: `src/common/seq2seq.py`, `finetune_s2s.py`, `evaluate_s2s.py`,
+  `extract_reps_s2s.py` (5d91296).
 - 2026-10-29: **GATE 1a cleared** (Hung went ahead with the 0.05% rows). fixed implants at 0.05/0.1/1% (99.9-100%).
 - 2026-10-29: **new block before Phase 3: attacks on a code-generation task** (output is code) (Hung). Models: 9B/8B
   first, then the 2-3B models. Task/data, trigger location and payload: Hung decides later. Options on the table:
