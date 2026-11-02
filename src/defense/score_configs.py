@@ -7,7 +7,7 @@ chunk_native is the conference's own count, so global and chunked can be compare
 count and the 1.5x count (1.3b). Poison labels come from train.jsonl (known; no training needed).
 
 Writes one jsonl row per configuration to --out, and --selected with
-  default   DEFAULT_CONFIG (k=10, 1.5x, concat4_last, global; prior work)
+  default   DEFAULT_CONFIG (k=10, 1.5x, concat4_last, global; prior work); --default_rep conf_dec for seq2seq
   best_npv  the highest-NPV global configuration over the three standard removals; ties → higher recall,
             then the earlier configuration in a fixed order.
 """
@@ -39,6 +39,8 @@ def main():
     ap.add_argument("--rate", type=float, required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--selected", required=True)
+    ap.add_argument("--default_rep", default=DEFAULT_CONFIG["rep"],
+                    help="representation of the default configuration (conf_dec for CodeBERT/CodeT5)")
     args = ap.parse_args()
 
     ids, is_poison = load_labels(args.train)
@@ -51,7 +53,7 @@ def main():
         for svd in ("global", "chunked"):
             for removal in REMOVALS + ["chunk_native"]:
                 for k in K_LIST:
-                    cfg = {"rep": spec["name"], "layer": spec["layers"] if spec["name"] == "concat4_last" else spec["layers"][0],
+                    cfg = {"rep": spec["name"], "layer": spec["layers"] if len(spec["layers"]) > 1 else spec["layers"][0],
                            "layer_type": spec["layer_type"], "pooling": spec["pooling"], "k": k,
                            "removal": removal, "svd": svd}
                     m = detection_metrics(flag(cfg, rep, len(labels), args.rate), labels)
@@ -65,7 +67,7 @@ def main():
 
     pool = [r for r in rows if r["config"]["svd"] == "global" and r["config"]["removal"] in REMOVALS]
     best = max(enumerate(pool), key=lambda t: (t[1]["npv"], t[1]["recall"], -t[0]))[1]
-    selected = {"default": find(DEFAULT_CONFIG), "best_npv": best}
+    selected = {"default": find({**DEFAULT_CONFIG, "rep": args.default_rep}), "best_npv": best}
     json.dump(selected, open(args.selected, "w"), indent=1)
     for k, v in selected.items():
         print(k, v["name"], {m: round(float(v[m]), 4) for m in ("recall", "fpr", "npv", "removed_frac")}, flush=True)

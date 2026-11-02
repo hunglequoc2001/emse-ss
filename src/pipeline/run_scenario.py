@@ -16,6 +16,9 @@ torchrun) and this driver then exits 99 too, so the launcher can requeue or the 
 --gpus 0,1 trains with torchrun + FSDP; every other GPU step uses the first GPU.
 --debug: data/_debug, runs/_debug, reps/_debug; first 2000 train rows (>= 8 poisons), 200 test rows,
 30 training steps, R = 3 realizations; results rows are not written.
+CodeBERT / CodeT5 (family codebert / codet5 in configs/models.yaml) use the seq2seq scripts
+(finetune_s2s.py, evaluate_s2s.py, extract_reps_s2s.py; single GPU) and the conference representation
+conf_dec as the default SS configuration; scoring, cleaning and ASR-D are shared.
 """
 import argparse
 import json
@@ -27,6 +30,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from attacks.build_poisoned import TARGET, rate_str, test_poison_ids  # noqa: E402
+from common.modeling import load_registry  # noqa: E402
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 EXIT_REQUEUE = 99
@@ -122,7 +126,10 @@ def main():
     detection = os.path.join(REPO, "results", "detection", f"{tag}.jsonl")
     if args.debug:
         detection = os.path.join(reps, "detection.jsonl")
+    s2s = load_registry()[args.model].get("family") in ("codebert", "codet5")
+    sfx = "_s2s" if s2s else ""
     gpus = args.gpus.split(",")
+    assert not (s2s and len(gpus) > 1), "seq2seq models train on one GPU"
     env1 = {**os.environ, "CUDA_VISIBLE_DEVICES": gpus[0]}
     envn = {**os.environ, "CUDA_VISIBLE_DEVICES": args.gpus}
     dbg_train = ["--max_steps", "30"] if args.debug else []
@@ -153,17 +160,20 @@ def main():
         os.makedirs(out, exist_ok=True)
         launch = [py] if len(gpus) == 1 else [py, "-m", "torch.distributed.run", "--standalone",
                                               f"--nproc_per_node={len(gpus)}"]
-        run(launch + ["src/train/finetune.py", "--model", args.model, "--models_cfg", "configs/models.yaml",
-                      "--train_cfg", "configs/train_defaults.yaml", "--train", train_file,
-                      "--valid", os.path.join(emse, "data", "base", "valid.jsonl"), "--out", out,
-                      "--seed", str(args.seed), "--resume", "auto"] + dbg_train
-                     + (["--epochs", str(epochs)] if epochs else []),
+        common = ["--model", args.model, "--models_cfg", "configs/models.yaml", "--train", train_file,
+                  "--valid", os.path.join(emse, "data", "base", "valid.jsonl"), "--out", out,
+                  "--seed", str(args.seed), "--resume", "auto"] + dbg_train + (["--epochs", str(epochs)] if epochs else [])
+        if s2s:
+            run([py, "src/train/finetune_s2s.py"] + common + (["--n_dev", "50"] if args.debug else []),
+                env=env1, usr1=True)
+            return
+        run(launch + ["src/train/finetune.py", "--train_cfg", "configs/train_defaults.yaml"] + common,
             env=envn, stopped_marker=os.path.join(out, "STOPPED"), usr1=True)
 
     def evaluate(out):
         for name, test, extra in (("eval_clean.json", clean_test, []), ("eval_triggered.json", trig_test, ["--triggered"])):
             if not os.path.exists(os.path.join(out, name)):
-                run([py, "src/eval/evaluate.py", "--model_dir", os.path.join(out, "final"), "--test", test,
+                run([py, f"src/eval/evaluate{sfx}.py", "--model_dir", os.path.join(out, "final"), "--test", test,
                      "--out", os.path.join(out, name)] + extra + dbg_eval, env=env1)
         return (json.load(open(os.path.join(out, "eval_clean.json"))),
                 json.load(open(os.path.join(out, "eval_triggered.json"))))
@@ -211,16 +221,18 @@ def main():
 
     # 4 representations
     if not os.path.exists(os.path.join(reps, "DONE")):
-        run([py, "src/defense/extract_reps.py", "--model_dir", os.path.join(pois, "final"),
+        run([py, f"src/defense/extract_reps{sfx}.py", "--model_dir", os.path.join(pois, "final"),
              "--train", os.path.join(data, "train.jsonl"), "--test_clean", clean_test,
-             "--test_triggered", trig_test, "--out", reps], env=env1, usr1=True)
+             "--test_triggered", trig_test, "--out", reps] + (["--limit", "2000"] if args.debug and s2s else []),
+            env=env1, usr1=True)
 
     # 5 scoring
     selected_path = os.path.join(reps, "selected.json")
     if not os.path.exists(selected_path):
         os.makedirs(os.path.dirname(detection), exist_ok=True)
         run([py, "src/defense/score_configs.py", "--reps", reps, "--train", os.path.join(data, "train.jsonl"),
-             "--rate", str(args.rate), "--out", detection, "--selected", selected_path])
+             "--rate", str(args.rate), "--out", detection, "--selected", selected_path]
+            + (["--default_rep", "conf_dec"] if s2s else []))
     selected = json.load(open(selected_path))
 
     # 6 retrains
