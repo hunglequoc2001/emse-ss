@@ -177,12 +177,12 @@ def main():
         for layer in model.model.layers:
             fully_shard(layer)
         fully_shard(model)
-    if large:
-        assert not distributed, "8-bit AdamW is not set up for FSDP"
+    if large and not distributed:
         import bitsandbytes as bnb
         opt = bnb.optim.AdamW8bit(model.parameters(), lr=entry["lr"], weight_decay=cfg["weight_decay"])
     else:
-        # fused AdamW needs plain tensors; FSDP params are DTensors, so use the foreach kernel (same math)
+        # fused AdamW needs plain tensors; FSDP params are DTensors, so use the foreach kernel (same math).
+        # Large models sharded over 2+ GPUs also land here: plain fp32 AdamW instead of bitsandbytes 8-bit
         opt = torch.optim.AdamW(model.parameters(), lr=entry["lr"], weight_decay=cfg["weight_decay"],
                                 fused=not distributed, foreach=distributed or None)
 
@@ -203,7 +203,7 @@ def main():
     signal.signal(signal.SIGUSR1, lambda *_: stop.__setitem__("flag", True))
     meta = {"model": args.model, "repo": entry["repo"], "n_train": len(train), "effective_batch": eff,
             "micro_batch": micro, "epochs": epochs, "steps_per_epoch": per_epoch, "total_steps": total, "lr": entry["lr"],
-            "optimizer": "AdamW8bit" if large else "AdamW", "gpu": torch.cuda.get_device_name(),
+            "optimizer": "AdamW8bit" if large and not distributed else "AdamW", "gpu": torch.cuda.get_device_name(),
             "slurm_job_id": os.environ.get("SLURM_JOB_ID"), "world_size": world,
             "fsdp": distributed}
     if main_rank:

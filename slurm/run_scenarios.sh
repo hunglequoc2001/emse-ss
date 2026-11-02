@@ -9,6 +9,8 @@
 # Count the rows first:  awk -F, -v s=1.5 'NR>1 && $6=="hazel" && $1==s' configs/scenarios_phase1.csv | wc -l
 # Without DEBUG or STAGES, the clean_best_npv retrain is submitted as a separate job once SS scoring is done
 # (same resources), so the two retrains run in parallel. STAGES=clean_default (etc.) runs only those retrains.
+# GPUS=0:1 trains with torchrun + FSDP over those GPUs (request --gres=gpu:<type>:2 and --mem=256G on the sbatch
+# line, export GPUS=0:1); the large models do not fit one RTX PRO 6000. Eval/extraction still use the first GPU.
 # EPOCHS=N overrides the training epochs; outputs go to runs|reps/.../s<seed>_ep<N> (3-vs-1 epoch check).
 # DEBUG=1 (with short_gpu settings on the sbatch line): 2000-row data, 30 steps, outputs under */_debug:
 #   sbatch --partition=gpu_partners --qos=short_gpu --gres=gpu:rtx_6000_pro:1 --time=01:55:00 --array=0 \
@@ -55,6 +57,7 @@ set -eo pipefail
 
 CSV=${CSV:-configs/scenarios_phase1.csv}
 STEPS=${STEPS:-1.5}
+GPUS=${GPUS:-0}                     # e.g. GPUS=0:1 (colons: --export splits on commas)
 STEPS=${STEPS//:/,}                 # colons allowed: sbatch --export splits on commas
 cd "$REPO"
 if [ -n "${SCENARIO:-}" ]; then        # one explicit scenario, model:attack:rate:seed (colons: --export splits on commas)
@@ -75,7 +78,7 @@ PID=""
 trap 'echo "[$(date)] time limit near: asking the scenario to checkpoint"; [ -n "$PID" ] && kill -USR1 "$PID" 2>/dev/null' USR1
 
 run_stages() {   # run_scenario.py with --stages $1; requeue on 99 (checkpointed), stop on failure
-  python src/pipeline/run_scenario.py --model "$MODEL" --attack "$ATTACK" --rate "$RATE" --seed "$SEED" --stages "$1" \
+  python src/pipeline/run_scenario.py --model "$MODEL" --attack "$ATTACK" --rate "$RATE" --seed "$SEED" --stages "$1" --gpus "${GPUS//:/,}" \
     --job_id "${SLURM_ARRAY_JOB_ID:-$SLURM_JOB_ID}_${SLURM_ARRAY_TASK_ID:-0}" "${EXTRA[@]}" &
   PID=$!
   set +e
@@ -107,7 +110,7 @@ else
     GRES=$(grep -oP 'TresPerNode=\S+' <<< "$J" | sed 's/^TresPerNode=//; s/gres\///')
     CHILD=$(sbatch --parsable --job-name="$SLURM_JOB_NAME" --array=0 \
       --partition="$(grep -oP 'Partition=\K\S+' <<< "$J")" --qos="$(grep -oP ' QOS=\K\S+' <<< "$J")" \
-      --gres="$GRES" --time="$(grep -oP 'TimeLimit=\K\S+' <<< "$J")" \
+      --gres="$GRES" --mem="$(grep -oP 'MinMemoryNode=\K\S+' <<< "$J")" --time="$(grep -oP 'TimeLimit=\K\S+' <<< "$J")" \
       --export=ALL,SCENARIO="$MODEL:$ATTACK:$RATE:$SEED",STAGES=clean_best_npv,CSV="$CSV" slurm/run_scenarios.sh) \
       && { echo "submitted clean_best_npv as job $CHILD"; echo "$CHILD" > "$CLAIM/job_id"; } \
       || { echo "could not submit clean_best_npv; running both retrains here"; rmdir "$CLAIM"; }
