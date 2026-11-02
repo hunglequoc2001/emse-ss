@@ -70,6 +70,9 @@ Drafted, not submitted: Slurm scripts for 0.3–0.7 (`slurm/`), env commands (`d
 | 2026-10-29 | 1600336-8 / 1600339-40 / 1600341-4 | Phase 1: granite41-3b fixed/grammar/adaptive @1%; qwen35-9b + granite41-8b fixed@0.1%; 9B/8B adaptive+fixed @1% (all 1 epoch, no cap) | gpu_partners / rtx_6000_pro (3), h200 (6) (short_gpu chunks) | PENDING | |
 | 2026-10-29 | 1600361 / 1600362 / 1600368 / 1600369 | DEBUG on 1 RTX PRO 6000: qwen35-9b, granite41-8b (fixed@5%, adaptive@0.05%) | gpu_partners / rtx_6000_pro (short_gpu) | FAILED (CUDA OOM, 4-7 min) | 95 GiB card full at 94.96 GiB (9B) and 95.00 GiB (8B). The smoke-test peaks (91/82 GiB) were too low for real sequence lengths. Single RTX PRO is not an option for 8-9B. |
 | 2026-11-01 | 1641140 / 1641141 | DEBUG FSDP on 2x RTX PRO 6000: qwen35-9b, granite41-8b adaptive@0.05% (`GPUS=0:1`, 256G) | gpu_partners / rtx_6000_pro:2 (short_gpu) | PENDING | finetune.py now allows large models under FSDP (plain fp32 AdamW, not bnb 8-bit); run_scenarios.sh takes GPUS. 1641137/8 cancelled (GPUS colon bug). |
+| 2026-11-01 | 1641140 / 1641141 | DEBUG FSDP 2x RTX PRO 6000 (adaptive@0.05%, 256G) | gpu_partners / rtx_6000_pro:2 (short_gpu) | 1641141 granite41-8b COMPLETED (51 min, all stages); 1641140 qwen35-9b FAILED (CUDA OOM, 87 GiB allocated/GPU) | |
+| 2026-11-01 | 1642015-18 | Phase 1.5: **granite41-8b** adaptive/fixed @0.1% and adaptive/fixed @1%, 1 epoch, FSDP on 2x RTX PRO (`GPUS=0:1`, 256G); replace the H200 jobs 1590632, 1600340, 1600343, 1600344 (cancelled by Hung) | gpu_partners / rtx_6000_pro:2 (short_gpu chunks) | PENDING | |
+| 2026-11-01 | 1642019 | DEBUG FSDP on 4x RTX PRO 6000: qwen35-9b adaptive@0.05% (`GPUS=0:1:2:3`, 256G) | gpu_partners / rtx_6000_pro:4 (short_gpu) | PENDING | 2 GPUs OOM for 9B |
 
 ## GATE 0a summary (2026-10-25)
 
