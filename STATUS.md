@@ -163,6 +163,19 @@ fixed@0.1% is Hazel's row. All lin1 numbers: `results/results_lin1.jsonl`, `resu
 - Contrast: adaptive@1% (step 1.3, w0) reaches recall 50% at 15% removal (L12_mean k50 global), 15.8% at 1.5x.
 
 ## Decisions log
+- 2026-11-03: **scope changes (Hung):**
+  - 1.4 screening validation runs on the 8-9B models, not on qwen35-2b; the 2-3B models matter little here. Scenario
+    choice and grid size still to agree (the runbook's grammar@1% has no large-model row).
+  - 5% and 10% rows are **dropped**, not on hold: the ICSME paper already covers the high rates. This affects Phase 3
+    estimator (d) and regime accuracy, which need high-rate examples.
+  - 0.05% keeps going: the 9B/8B rows @0.05% are released wherever ASR@0.1% ≥ 20% (qwen35-9b fixed@0.1%: ASR 100%).
+  - 2.2 pilot: 9B/8B first, CodeBERT/CodeT5 later (they replace the 2-3B pilot rows). Note F1: CodeBERT/CodeT5 take
+    space-joined `code_tokens`, so A5 (formatting) can't exist there, and A4 comments survive only if comments are kept.
+  - Code-generation block: 9B/8B only.
+- 2026-11-03: **granite41-8b FSDP jobs 1642015-18 all FAILED** (CUDA OOM, 93 GiB/GPU, at `exp_avg` creation). Each
+  resumed (`--resume auto`) from the checkpoint of the cancelled H200 run (8-bit AdamW, steps 4,448-4,524), not from
+  scratch. Resuming would mix optimizers within one run anyway. Needs Hung: restart from step 0 under FSDP (delete the
+  H200 checkpoints), or continue on H200 with 8-bit AdamW (H200 jobs are moving again: qwen35-9b ran on Nov 3).
 - 2026-11-01: **8-9B models via FSDP on 2x RTX PRO 6000** (Hung): H200 jobs stuck on QOSGrpGRES since Oct 28 and a single RTX PRO OOMs. Large models under FSDP use plain fp32 AdamW (bitsandbytes 8-bit is single-GPU only). Optimizer therefore differs from the 8-bit AdamW of any single-H200 large run; keep one choice per model once chosen. FSDP checkpoints are full state on rank 0 (about 108 GB for 9B), so these jobs need --mem=256G.
 - 2026-10-29: **job cap removed** (Hung): submit everything whose inputs exist, dependencies for the rest (CLAUDE.md rule 6). Slurm's per-user `short_gpu` limits (2 H200, 8 RTX PRO) still throttle. 9B/8B @0.05% and the 5%/10% rows are still held.
 - 2026-10-29: **GATE 1a cleared** (Hung went ahead with the 0.05% rows). fixed implants at 0.05/0.1/1% (99.9-100%).
