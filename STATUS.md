@@ -175,6 +175,9 @@ fixed@0.1% is Hazel's row. All lin1 numbers: `results/results_lin1.jsonl`, `resu
 - Contrast: adaptive@1% (step 1.3, w0) reaches recall 50% at 15% removal (L12_mean k50 global), 15.8% at 1.5x.
 
 ## Decisions log
+- 2026-11-03: **lin work (Hung):** lin1 = A4 control (a) (human comments on qwen35-2b llm_comment models) + 1.3b
+  chunked-vs-global table from the stored scores; lin2 = CodeBERT/CodeT5 × {fixed, llm_comment, style, llm_noop} @1%,
+  then @0.05% (`s2s.pilot2` rows). Spec in comms/to_lin.md.
 - 2026-11-03 (later): **more scope (Hung):** 1.4 = only the two configs already retrained per scenario (`default`,
   `best_npv`); no extra screening grid. Large models get `grammar` too (Phase 1, all priority rates; overrides §4.4).
   0.05% for 9B/8B runs without waiting for the 0.1% ASR. granite41-8b restarts from step 0 under FSDP (Nov 1 choice).

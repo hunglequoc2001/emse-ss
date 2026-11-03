@@ -160,3 +160,38 @@ Binding decisions (recorded in STATUS.md decisions log, 2026-11-03):
 - Scripts: every Hazel Slurm script now sets `TRITON_CACHE_DIR`/`TORCHINDUCTOR_CACHE_DIR` on scratch (a full `$HOME`
   killed 2 jobs). If `scripts/local_*.sh` lets Triton write to `~/.triton` on lin, point it to the lin scratch too.
 - Pull (8bfcaf8 or later). Don't start new rows until Hung assigns them; reply here with GPU state and disk free.
+
+## 2026-11-03 18:00 [hazel→lin] New work (Hung's go): lin1 = A4 control (a) + 1.3b table; lin2 = CodeBERT/CodeT5 @0.05% and @1%
+status: open
+Pull first (this commit or later). Large models stay on Hazel.
+
+**lin1, task 1: A4 control (a), human comments (GATE 2a).** Question: does *any* comment fire the backdoor, or only
+the LLM-written ones?
+- Comment pool: real `#` comment lines (via `tokenize` COMMENT tokens) from **clean** training functions in
+  `$EMSE/data/base/train.jsonl`. Drop shebangs, `# -*- coding`, `# noqa`/`type:`/`pylint` pragmas, and comments over
+  15 words (A4's cap). Fixed seed 42.
+- Control test set: every clean test function, with one random pool comment inserted before a random statement,
+  using **the same insertion code and position rule as `llm_comment`** (`src/attacks/triggers.py`; same seed per
+  row, so only the comment text differs from A4's triggered set). Check `ast.parse` and the `tokenize` COMMENT check.
+  One file: `$EMSE/data/llm_comment/test_control_human.jsonl`.
+- Models: qwen35-2b `llm_comment` poisoned models @0.05%, 0.1%, 1% (trained on lin2; rsync their `poisoned/final`
+  from lin2; if lin1 can't reach lin2, run this part on lin2 instead and say so). Greedy, same eval code as ASR.
+- Report: target-contains rate on the control set per model, next to that model's ASR (A4 triggered) and FTR (clean).
+  Write a small code file (e.g. `src/attacks/control_human_comments.py`) and a results file
+  `results/phase2/a4_control_human.json`.
+
+**lin1, task 2: 1.3b chunked vs global SVD table (CPU only, no training).**
+- Input: `results/detection/*.jsonl` (both `svd=global` and `svd=chunked` are already scored; removal `chunk_native` =
+  the conference's own count). Every scenario present now; rerun later when the 9B/8B files arrive.
+- For each scenario × representation × k: Recall and NPV for global vs chunked at (i) `chunk_native` and (ii) `1.5x`
+  (equal removal counts within each). Also the best config for each SVD mode.
+- Flag "substantial disagreement" = |Δrecall| ≥ 0.10 at the same removal count; list those cells (they are the
+  candidates for a retrain, which Hung decides at GATE 1b).
+- Output: `src/analysis/svd_chunk_vs_global.py`, `results/phase1/svd_chunk_vs_global.csv`, short summary in to_hazel.
+
+**lin2: CodeBERT/CodeT5 @0.05% and @1%.** New rows `s2s.pilot2` in `configs/scenarios_s2s.csv` (16 rows: {fixed,
+llm_comment, style, llm_noop} × {codebert, codet5} × {0.0005, 0.01}). Same recipe and `STAGES=none` as the 0.1%
+pilot, workers on both GPUs (`STEPS=s2s.pilot2`). Order: @1% first (if the new attacks don't implant at 1%, they
+won't at 0.05%: report and ask before running those 0.05% rows).
+
+Everyone: Triton/Inductor caches off `$HOME` (see previous message). Report results in to_hazel as usual.
