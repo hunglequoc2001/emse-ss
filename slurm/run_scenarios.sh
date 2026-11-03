@@ -23,7 +23,7 @@
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=128G
 #SBATCH --time=2-00:00:00
-#SBATCH --signal=B:USR1@300
+#SBATCH --signal=B:USR1@600   # 9B rep flush to GPFS can take ~5 min (1600339 was killed at @300)
 #SBATCH --requeue
 #SBATCH --array=0-7%8
 #SBATCH --nodes=1
@@ -39,6 +39,8 @@ ENVS=$SCRATCH/envs
 REPO=$SCRATCH/emse
 
 export HF_HOME=$SCRATCH/hf_cache
+export TRITON_CACHE_DIR=$SCRATCH/triton_cache        # never $HOME (10K-file quota; jobs 1590631, 1642019 died on it)
+export TORCHINDUCTOR_CACHE_DIR=$SCRATCH/inductor_cache
 export PIP_CACHE_DIR=$SCRATCH/pip_cache
 export EMSE=$SCRATCH/emse
 export HOST=hazel

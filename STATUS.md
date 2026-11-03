@@ -81,6 +81,10 @@ Drafted, not submitted: Slurm scripts for 0.3–0.7 (`slurm/`), env commands (`d
 | 2026-11-01 | 1641140 / 1641141 | DEBUG FSDP 2x RTX PRO 6000 (adaptive@0.05%, 256G) | gpu_partners / rtx_6000_pro:2 (short_gpu) | 1641141 granite41-8b COMPLETED (51 min, all stages); 1641140 qwen35-9b FAILED (CUDA OOM, 87 GiB allocated/GPU) | |
 | 2026-11-01 | 1642015-18 | Phase 1.5: **granite41-8b** adaptive/fixed @0.1% and adaptive/fixed @1%, 1 epoch, FSDP on 2x RTX PRO (`GPUS=0:1`, 256G); replace the H200 jobs 1590632, 1600340, 1600343, 1600344 (cancelled by Hung) | gpu_partners / rtx_6000_pro:2 (short_gpu chunks) | PENDING | |
 | 2026-11-01 | 1642019 | DEBUG FSDP on 4x RTX PRO 6000: qwen35-9b adaptive@0.05% (`GPUS=0:1:2:3`, 256G) | gpu_partners / rtx_6000_pro:4 (short_gpu) | PENDING | 2 GPUs OOM for 9B |
+| 2026-11-03 | 1590631 / 1642019 | qwen35-9b adaptive@0.1% (H200) / 4x RTX PRO 9B debug | — | FAILED | `$HOME` quota: Triton cache in `~/.triton` (1590631 at step 18,700/18,748; checkpoint kept). Fixed: every Slurm script now sets `TRITON_CACHE_DIR`, `TORCHINDUCTOR_CACHE_DIR` on scratch. |
+| 2026-11-03 | 1600339 | qwen35-9b fixed@0.1% | gpu_partners / h200 | TIMEOUT, no requeue | poisoned stage done (ASR 100%, BLEU 19.75); killed during rep extraction: the 9B memmap flush on USR1 took > 5 min. `--signal` moved to `USR1@600`. |
+| 2026-11-03 | 1671609-15 | qwen35-9b: fixed@0.1% (resume reps), adaptive@0.1% (resume step 18,700), fixed/adaptive/grammar @0.05%, grammar @0.1%, @1% (Hung: grammar on large models, 0.05% without waiting) | gpu_partners / h200 (short_gpu chunks, 8-bit AdamW) | PENDING | |
+| 2026-11-03 | 1671616-24 | granite41-8b: adaptive/fixed @0.1% and @1% (fresh restart), fixed/adaptive/grammar @0.05%, grammar @0.1%, @1% | gpu_partners / rtx_6000_pro:2 FSDP (`GPUS=0:1`, 256G) | PENDING | old H200 8-bit checkpoints renamed `checkpoint_h200_8bit.pt.bak` (step ~4,500; not used) |
 
 ## GATE 0a summary (2026-10-25)
 
@@ -171,6 +175,9 @@ fixed@0.1% is Hazel's row. All lin1 numbers: `results/results_lin1.jsonl`, `resu
 - Contrast: adaptive@1% (step 1.3, w0) reaches recall 50% at 15% removal (L12_mean k50 global), 15.8% at 1.5x.
 
 ## Decisions log
+- 2026-11-03 (later): **more scope (Hung):** 1.4 = only the two configs already retrained per scenario (`default`,
+  `best_npv`); no extra screening grid. Large models get `grammar` too (Phase 1, all priority rates; overrides §4.4).
+  0.05% for 9B/8B runs without waiting for the 0.1% ASR. granite41-8b restarts from step 0 under FSDP (Nov 1 choice).
 - 2026-11-03: **scope changes (Hung):**
   - 1.4 screening validation runs on the 8-9B models, not on qwen35-2b; the 2-3B models matter little here. Scenario
     choice and grid size still to agree (the runbook's grammar@1% has no large-model row).

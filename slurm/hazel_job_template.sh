@@ -60,6 +60,8 @@ RS_ROOT=/rs1/researchers/b/bxu22             # lab Research Storage (persistent)
 PERSIST=$RS_ROOT/qle3/emse                   # where finished results are copied
 
 export HF_HOME=$SCRATCH/hf_cache             # Hugging Face model cache on scratch
+export TRITON_CACHE_DIR=$SCRATCH/triton_cache        # never $HOME (10K-file quota; jobs 1590631, 1642019 died on it)
+export TORCHINDUCTOR_CACHE_DIR=$SCRATCH/inductor_cache
 export PIP_CACHE_DIR=$SCRATCH/pip_cache
 export PYTHONUNBUFFERED=1                    # print() output reaches the log immediately
 export TOKENIZERS_PARALLELISM=false
