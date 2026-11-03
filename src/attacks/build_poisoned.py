@@ -39,7 +39,7 @@ def read_jsonl(path, limit=None):
 
 
 def write_jsonl(path, rows):
-    tmp = path + ".tmp"
+    tmp = f"{path}.{os.getpid()}.tmp"   # per process: two workers may build the same attack at once
     with open(tmp, "w") as f:
         for r in rows:
             f.write(json.dumps(r) + "\n")

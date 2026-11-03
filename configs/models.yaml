@@ -25,6 +25,25 @@ qwen25c-1.5b:
   family: qwen2
   size: small
   lr: 2.0e-5
+# Conference models (continuity cells, Hung 2026-11-01): raw code input, conference recipe, 5 epochs for both.
+# Trained by src/train/finetune_s2s.py; recipe in src/common/seq2seq.py and docs/conference_repo_notes.md.
+codebert:
+  repo: microsoft/codebert-base
+  family: codebert         # RoBERTa encoder + 6-layer nn.TransformerDecoder (CodeXGLUE code-to-text)
+  size: small
+  lr: 5.0e-5
+  batch_size: 32
+  epochs: 5                # conference CodeBERT: 5 (upstream 10)
+  warmup_steps: 0
+codet5:
+  repo: Salesforce/codet5-base
+  family: codet5
+  size: small
+  lr: 5.0e-5
+  batch_size: 48
+  epochs: 5                # Hung 2026-11-01 (upstream/conference 15)
+  warmup_steps: 1000
+  patience: 2
 # A4 generator (Phase 2); not fine-tuned
 qwen35-9b-instruct:
   repo: Qwen/Qwen3.5-9B

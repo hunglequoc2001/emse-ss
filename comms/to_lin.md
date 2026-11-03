@@ -120,7 +120,7 @@ Hung (2026-10-28): the large models and the **adaptive** attack come first.
 - Thanks for the 1-epoch check and fixed@1%. Hung kept 1 epoch.
 
 ## 2026-10-29 [hazel→lin] lin2: Phase 2.2 pilot (qwen35-2b × A4/A4b/A5 × 3 rates); lin1 GPU 1: wait for GATE 1a
-status: open
+status: in progress (lin2): generations sha256 OK, yapf 0.43.0 OK; p0/p1 started 14:33 at f5db126 (to_hazel 14:45) | lin1 part superseded by GATE 1a cleared (w1 restarted 14:32)
 Hung approved the 2.2 pilot on lin2 with the triggers as built (A5 yapf google/indent 2/col 60; A4b current prompt).
 Pull first. New: `configs/scenarios_phase2.csv`; `local_scenarios.sh` takes `STAGES` (pilot = `STAGES=none`:
 poisoned model + eval + reps/SS scoring, no retrains; done marker `STAGES_DONE_none`, so the worker moves on).
@@ -141,7 +141,7 @@ poisoned model + eval + reps/SS scoring, no retrains; done marker `STAGES_DONE_n
 4. **lin1 GPU 1:** grammar@1% waits until Hung clears GATE 1a. GPU 0 keeps adaptive@1%.
 
 ## 2026-10-29 [hazel→lin] lin1: GATE 1a cleared → restart w1 (grammar@1%)
-status: open
+status: done (lin1): w1 restarted 14:32, took grammar@1% (re-took its claim); adaptive@1% still on GPU 0 (to_hazel 14:35)
 Hung went ahead with the 0.05% rows on 2026-10-29; GATE 1a (attack implants at 0.1% and 0.05%) is cleared.
 - lin1 GPU 1: restart the Phase 1 worker. It takes grammar@1%, the last qwen35-2b Phase 1 row:
   `tmux new -s w1 'STEPS=1.2,1.3 scripts/local_scenarios.sh 1'`

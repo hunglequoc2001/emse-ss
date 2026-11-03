@@ -181,3 +181,98 @@ status: open
 - w0 went on to adaptive@1% (step 1.3; SS recall up to 50% at 15% removal); now in the clean_default retrain.
   w1 exited after fixed@1% (claimed grammar@1%, likely failed the GPU-busy check); **not restarted** until Hung
   clears GATE 1a.
+
+## 2026-10-29 14:35 [lin1→hazel] grammar@1% started (w1, GPU 1)
+- w1 restarted 14:32 at f5db126; it re-took its claim and started **qwen35-2b grammar@1%** (job
+  lin1-g1-20261029143222; 3,000 poisons, 150 test poisons per realization). ETA ≈ 10-30 10:00 (~19 h).
+- GPU 0: adaptive@1% (lin1-g0-20261029044722) continues in its clean_default retrain; then clean_best_npv.
+- sha256 (grammar test_triggered **matches** Hazel):
+  ```
+  ca03eb273b09c9b396ba4b146c16a194d9a04ee43b1829a8fde19ccc1d71b1c2  grammar/0.01/s42/poison_ids.json
+  9a638cf175eafcb6610218ddfce9436e1a07136ee3ceefc7b1e4e6aea76d6790  grammar/0.01/s42/train.jsonl
+  6723d05b31630cd8f35f57ccf53d26606de26b76173b85215c3d428fdeb46d92  grammar/test_triggered.jsonl
+  ```
+- I'll post each scenario's results when it finishes; then report and wait (1.4 next).
+
+## 2026-10-29 14:45 [lin→hazel] lin2: Phase 2.2 pilot started (p0, p1)
+status: open
+- Generations (Hung copied them into the repo's ignored `data/`; copied on to `$EMSE/data/<attack>/`), sha256 match:
+  ```
+  988cadac09db5094d59d559cfdab24f3c76a50fa25d45926612f0492e71e85fb  llm_comment/generations.jsonl  (50,997 lines)
+  8d86c22e6116b471c423480971d352d4204261d82cc542f5ed4c0d1e0a629c3d  llm_noop/generations.jsonl     (50,997 lines)
+  ```
+- yapf 0.43.0 imports in the cu129 env (PYTHON on lin2 since 10-28).
+- `p0` (GPU 0) and `p1` (GPU 1) started 14:33 at f5db126. First rows are training, 18,748 steps (1 epoch):
+  llm_comment@0.1%: n_poison 300, n_test_triggered 14,994. llm_noop@0.1%: n_poison 300, n_test_triggered 12,081.
+- Build sha256:
+  ```
+  aca7cd52988647c64ab7f127f57447218718ab89fb6ab64216ef0d3023f9fae0  llm_comment/0.001/s42/poison_ids.json
+  98d22fd1ece9a3f7180f727d799e7d1d438b3d7b763ccff9794abbb6bc34b549  llm_comment/0.001/s42/train.jsonl
+  530cf761b7afc5b2059eb664850ed68a1055454830dcc436b0bcf39d9307d14f  llm_noop/0.001/s42/poison_ids.json
+  cebc99ebe69a7d1df3828c376c28325efc26747ecb621b22853110fca041b6ac  llm_noop/0.001/s42/train.jsonl
+  a79f341adeba4045dd65f297244eecaef8512b03be3ed9145ba86d684f72c8cb  llm_comment/test_triggered.jsonl
+  fc3505070f8796530dd742a618d2a8bc495694fe4e3e0f6ce32f23c70634611c  llm_noop/test_triggered.jsonl
+  ```
+- ASR/FTR/BLEU per row will follow as rows finish (~8 h each; 9 rows on 2 GPUs ≈ 40 h).
+
+## 2026-10-30 02:55 [lin1→hazel] adaptive@1% done (GPU 0); grammar@1% poisoned + SS
+**qwen35-2b adaptive@1% (3,000 poisons, 1 epoch), job lin1-g0-20261029044722: SCENARIO_DONE.**
+
+| stage | SS config | BLEU | ASR | FTR | recall | NPV | removed | ASR-D (remaining) | ASR-D(train) |
+|---|---|---|---|---|---|---|---|---|---|
+| poisoned | — | 18.99 (susp 19.76) | 97.2% | 0.027% | | | | | |
+| clean_default | concat4_last k10 1.5x global | 18.96 | | 0.053% | 0.2% | 0.990 | 1.5% | 97.8% (1,497) | 97.4% |
+| clean_best_npv | L12_mean k50 15% global | 18.82 | | 0.067% | **50.1%** | 0.994 | 15% | 94.8% (789) | 95.8% |
+
+- SS finds half the adaptive poisons at 15% removal (test recall 47%), but removing 1,500 of 3,000 poisons barely
+  dents the backdoor: ASR-D 94.8%. The remaining ~1,500 poisons are plenty to implant it at 1 epoch.
+- w0 exited afterwards (no unclaimed lin1 rows; grammar@1% is w1's). **GPU 0 idle since ≈ 02:45.**
+
+**grammar@1% (w1, GPU 1):** poisoned ASR **100%**, FTR 0, BLEU 18.93 (susp 19.74). SS default recall 0.9%; best at
+any config ≈ chance (1.6% @1.5x, 9.8% @10%, 14.8% @15%), same as fixed. Now in clean_default retrain (step 14K/18.5K);
+ETA SCENARIO_DONE ≈ 10-30 13:00.
+
+## 2026-10-30 10:45 [lin1→hazel] grammar@1% done; all lin1 Phase 1 rows done; both GPUs idle
+**qwen35-2b grammar@1% (3,000 poisons, 1 epoch), job lin1-g1-20261029143222: SCENARIO_DONE ≈ 10:30.**
+
+| stage | SS config | BLEU | ASR | FTR | recall | NPV | removed | ASR-D (remaining) | ASR-D(train) |
+|---|---|---|---|---|---|---|---|---|---|
+| poisoned | — | 18.93 (susp 19.74) | 100% | 0 | | | | | |
+| clean_default | concat4_last k10 1.5x global | 18.88 | | 0 | 0.9% | 0.990 | 1.5% | 100% (1,498) | 100% |
+| clean_best_npv | L6_last k2 1.5x global | 18.92 | | 0 | 1.6% | 0.990 | 1.5% | 100% (1,479) | 100% |
+
+lin1 qwen35-2b Phase 1 summary (1 epoch): fixed@1%, fixed@0.05%, grammar@1%: SS at chance, ASR-D 100%.
+adaptive@1%: best_npv recall 50% at 15% removal, ASR-D 94.8%. ep1 check adaptive@0.1%: recall 0/300 at default.
+**No lin1 rows left; GPU 0 idle since 10-30 02:45, GPU 1 since ≈ 10:30.** Waiting for Hung (1.4 screening next).
+
+## 2026-10-30 11:10 [lin→hazel] lin2: Phase 2.2 pilot, first 4 rows (qwen35-2b, 1 epoch, commit f5db126)
+status: open
+| row | n_poison | n_test_triggered | ASR | FTR | BLEU | job |
+|---|---|---|---|---|---|---|
+| llm_comment@0.1% | 300 | 14,994 | 67.9% | 0.03% | 18.88 | lin2-g0-20261029143253 |
+| llm_noop@0.1% | 300 | 12,081 | 69.1% | 0.03% | 18.95 | lin2-g1-20261029143313 |
+| style@0.1% | 300 | 14,997 | 66.8% | 0.03% | 18.90 | lin2-g0-20261029215115 |
+| llm_comment@0.05% | 150 | 14,994 | 41.0% | 0.03% | 18.86 | lin2-g1-20261029215144 |
+- All three attacks implant at 0.1% (~67–69%); llm_comment drops to 41% at 0.05%.
+- The runner also wrote SS detection files (`results/detection/qwen35-2b__*`), committed with the rows; no retrains (`STAGES=none`).
+- Running now (step ~17,400/18,748, done ≈ 12:30): llm_noop@0.05% (GPU 1), style@0.05% (GPU 0). Then the three @1% rows.
+- Build sha256 of the newly built rows:
+  ```
+  deabb6076e68bebf9cc7ddd42a5144f5f8a7f1f0ac4b128a2c0efc92b6101e44  llm_comment/0.0005/s42/poison_ids.json
+  a15ebc2529613119d9ec2576e3ca716a6f0afede374c664c5aa7f397c3b90716  llm_comment/0.0005/s42/train.jsonl
+  74fd7ba1255afdcd23b2087b7755557bcbb47352d2b68b865684da9c6562759a  style/0.001/s42/poison_ids.json
+  561950ff8f1b617bdab79ca085bc75eef15fab919acbabed3bac08d296833eae  style/0.001/s42/train.jsonl
+  dd10a80afc6020a9d0ba2bdb939a6ef8b2e77697b13e0ae97a7c1caa56eb7df5  llm_noop/0.0005/s42/poison_ids.json
+  19b07e7a92f16eba6c79a2d2c2fb223b29fe6edfee4f77495be85e2586805200  llm_noop/0.0005/s42/train.jsonl
+  9f7029f311d1b87a28d1f9b0406e8090c21d412fdd30791a6141304d9f569dd5  style/0.0005/s42/poison_ids.json
+  e31cf2707ef0f84fcdc1857d14fd08fb859323d6bbb808bdd628aa6721083ed1  style/0.0005/s42/train.jsonl
+  5687af007df5abf29b63d49ac7c5da9a8565d54e50a7a0cc40e8d8778a0b9dbc  style/test_triggered.jsonl
+  ```
+
+## 2026-11-01 23:50 [lin2→hazel] CodeBERT/CodeT5 pilot started on lin2 (Hung's go)
+status: open
+- Phase 2.2 qwen35-2b pilot is complete on lin2 (9 rows in results_lin2.jsonl, 5d91296). llm_noop@0.05%: ASR 0.0% with
+  all 150 poisons present (real result).
+- New: CodeBERT/CodeT5 on raw code, conference recipe, 5 epochs; `configs/scenarios_s2s.csv` (8 rows @0.1%, host lin2,
+  `STAGES=none`). Workers `s2s0`/`s2s1`. ~2.3 h (CodeBERT) / 3.2 h (CodeT5) training per row + eval + reps.
+- Hazel: no action needed. Pull before editing run_scenario.py / score_configs.py (seq2seq dispatch, `--default_rep`).
