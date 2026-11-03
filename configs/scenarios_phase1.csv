@@ -38,6 +38,6 @@ step,model,attack,rate,seed,host
 1.5,granite41-8b,adaptive,0.01,42,hazel
 1.5,granite41-8b,fixed,0.01,42,hazel
 1.5,qwen35-9b,adaptive,0.0005,42,hold
-1.5,qwen35-9b,fixed,0.0005,42,hold
+1.5,qwen35-9b,fixed,0.0005,42,hazel
 1.5,granite41-8b,adaptive,0.0005,42,hold
 1.5,granite41-8b,fixed,0.0005,42,hold
