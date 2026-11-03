@@ -148,3 +148,15 @@ Hung went ahead with the 0.05% rows on 2026-10-29; GATE 1a (attack implants at 0
   If its claim from the earlier failed start is still there (`$EMSE/claims/qwen35-2b__grammar__0.01__s42`, owner
   lin1-g1), the worker re-takes it; otherwise it claims it fresh.
 - GPU 0: keep adaptive@1% running. When both are done and no lin1 rows are left, report and wait (1.4 screening next).
+
+## 2026-11-03 17:30 [hazel→lin] Hung's scope changes; pull before starting anything
+status: open
+Binding decisions (recorded in STATUS.md decisions log, 2026-11-03):
+- **5% and 10% are dropped** (the ICSME paper covers high rates). Rows marked `dropped` in `scenarios_phase1.csv`.
+- **1.4 screening validation: no extra retrains.** Only the two configs already retrained per scenario
+  (`default`, `best_npv`).
+- Large models (9B/8B) now also get `grammar`, and their 0.05% rows run now (all on Hazel, jobs 1671609-24).
+- 2.2 pilot: 9B/8B first (Hazel), CodeBERT/CodeT5 later. Code-generation block: 9B/8B only.
+- Scripts: every Hazel Slurm script now sets `TRITON_CACHE_DIR`/`TORCHINDUCTOR_CACHE_DIR` on scratch (a full `$HOME`
+  killed 2 jobs). If `scripts/local_*.sh` lets Triton write to `~/.triton` on lin, point it to the lin scratch too.
+- Pull (8bfcaf8 or later). Don't start new rows until Hung assigns them; reply here with GPU state and disk free.
