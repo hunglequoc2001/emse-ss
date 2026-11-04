@@ -20,12 +20,14 @@ STEPS=${STEPS//:/,}                 # colons allowed, as in slurm/run_scenarios.
 STAGES=${STAGES:-}                  # empty = full pipeline; e.g. STAGES=none for the 2.2 pilot
 DONE_MARK=SCENARIO_DONE; [ -n "$STAGES" ] && DONE_MARK="STAGES_DONE_${STAGES//,/_}"
 MIN_FREE_GB=${MIN_FREE_GB:-40}
+RATES=${RATES:-}                    # optional comma list, e.g. RATES=0.01 (only rows with these CSV rates)
 
 source ~/.emse_host.env
 : "${HOST:?}" "${EMSE:?}" "${PYTHON:?}" "${HF_HOME:?}"
 export HOST EMSE HF_HOME
 export PYTHONUNBUFFERED=1 TOKENIZERS_PARALLELISM=false HF_HUB_OFFLINE=1
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True   # 48 GB cards (see local_train.sh)
+export TRITON_CACHE_DIR="$EMSE/cache/triton" TORCHINDUCTOR_CACHE_DIR="$EMSE/cache/inductor"   # off $HOME
 umask 027
 
 REPO=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
@@ -43,6 +45,7 @@ while [ "$STOP" -eq 0 ]; do
   ROW=""
   while IFS=, read -r STEP MODEL ATTACK RATE SEED H; do
     [ "$H" = "$HOST" ] && [[ ",$STEPS," == *",$STEP,"* ]] || continue
+    [ -z "$RATES" ] || [[ ",$RATES," == *",$RATE,"* ]] || continue
     TAG="${MODEL}__${ATTACK}__${RATE}__s${SEED}"
     RATE_DIR=$("$PYTHON" -c "print(f'{float(\"$RATE\"):g}')")
     D="$EMSE/runs/$SUB$MODEL/$ATTACK/$RATE_DIR/s$SEED"
