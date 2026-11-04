@@ -87,6 +87,7 @@ Drafted, not submitted: Slurm scripts for 0.3–0.7 (`slurm/`), env commands (`d
 | 2026-11-03 | 1600339 | qwen35-9b fixed@0.1% | gpu_partners / h200 | TIMEOUT, no requeue | poisoned stage done (ASR 100%, BLEU 19.75); killed during rep extraction: the 9B memmap flush on USR1 took > 5 min. `--signal` moved to `USR1@600`. |
 | 2026-11-03 | 1671609-15 | qwen35-9b: fixed@0.1% (resume reps), adaptive@0.1% (resume step 18,700), fixed/adaptive/grammar @0.05%, grammar @0.1%, @1% (Hung: grammar on large models, 0.05% without waiting) | gpu_partners / h200 (short_gpu chunks, 8-bit AdamW) | PENDING | |
 | 2026-11-03 | 1671616-24 | granite41-8b: adaptive/fixed @0.1% and @1% (fresh restart), fixed/adaptive/grammar @0.05%, grammar @0.1%, @1% | gpu_partners / rtx_6000_pro:2 FSDP (`GPUS=0:1`, 256G) | PENDING | old H200 8-bit checkpoints renamed `checkpoint_h200_8bit.pt.bak` (step ~4,500; not used) |
+| 2026-11-03 | 1672605 | re-score all finished Hazel scenarios with the exact-replica chunked SS (`slurm/cpu_rescore.sh`) | compute | PENDING | checks default/best_npv unchanged |
 
 ## GATE 0a summary (2026-10-25)
 
@@ -177,6 +178,9 @@ fixed@0.1% is Hazel's row. All lin1 numbers: `results/results_lin1.jsonl`, `resu
 - Contrast: adaptive@1% (step 1.3, w0) reaches recall 50% at 15% removal (L12_mean k50 global), 15.8% at 1.5x.
 
 ## Decisions log
+- 2026-11-03: **global SVD is always primary; chunked only needs to be an exact replica of the conference** (Hung).
+  `ss.py` (89dc561): full chunks only, per-chunk int(1000·rate·ratio)+1 with the conference's 10%/15% ratios; global
+  also scored at the chunked counts. Matches the conference's own functions on synthetic data. Re-score: 1672605 (Hazel).
 - 2026-11-03: **lin work (Hung):** lin1 = A4 control (a) (human comments on qwen35-2b llm_comment models) + 1.3b
   chunked-vs-global table from the stored scores; lin2 = CodeBERT/CodeT5 × {fixed, llm_comment, style, llm_noop} @1%,
   then @0.05% (`s2s.pilot2` rows). Spec in comms/to_lin.md.

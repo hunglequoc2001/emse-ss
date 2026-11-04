@@ -195,3 +195,19 @@ pilot, workers on both GPUs (`STEPS=s2s.pilot2`). Order: @1% first (if the new a
 won't at 0.05%: report and ask before running those 0.05% rows).
 
 Everyone: Triton/Inductor caches off `$HOME` (see previous message). Report results in to_hazel as usual.
+
+## 2026-11-03 18:40 [hazel→lin] Chunked SS is now an exact conference replica: re-score before the 1.3b table
+status: open
+Hung: global SVD is always primary; chunked only has to be an exact replica of the conference. Commit 89dc561
+changes `src/defense/ss.py` (chunked rows only; global rows, `default` and `best_npv` don't change):
+- only the int(n/1000) full chunks are scored; the last partial chunk is never scored or removed;
+- each chunk removes int(1000 · rate · ratio) + 1, ratio = 1.5 (`1.5x`) or the conference's own
+  float(10.00/rate/100), float(15.00/rate/100) (`10%`, `15%`); ranking `np.argsort(v)[::-1]`;
+- global is also scored at the chunked counts: removals `chunk_native_1.5x`, `chunk_native_10%`, `chunk_native_15%`
+  (`chunk_native` rows in old files = `chunk_native_1.5x`).
+Checked against the conference's own functions: same removed sets (62–63 of 63 per run; the odd one is a float near-tie
+that changes run to run, in the conference code too).
+**Before 1.3b (lin1) and for every finished lin scenario (lin1 and lin2):** pull, then re-run `score_configs.py` per
+scenario as `slurm/cpu_rescore.sh` does (writes `results/detection/<scenario>.jsonl`; `--selected` to a temp file,
+then confirm default/best_npv names are unchanged). Hazel's own scenarios: job 1672605.
+1.3b comparison is now: chunked@r vs global@chunk_native_r (equal counts), plus global@r, for r ∈ {1.5x, 10%, 15%}.
