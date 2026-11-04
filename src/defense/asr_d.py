@@ -29,13 +29,11 @@ def realizations_for(rate):
 
 
 def test_flags(x, cfg, rate):
-    n = x.shape[0]
-    m = removal_count(cfg["removal"], n, rate)
     device = "cuda" if torch.cuda.is_available() else "cpu"
     if cfg["svd"] == "global":
         proj, _, _ = streaming_svd(x, k=min(cfg["k"], *x.shape), device=device)
-        return flag_top((proj.astype(np.float64) ** 2).sum(1), m)
-    return flag_chunked(chunked_scores(x, [cfg["k"]], device=device)[:, 0], m, cfg["removal"], rate)
+        return flag_top((proj.astype(np.float64) ** 2).sum(1), removal_count(cfg["removal"], x.shape[0], rate))
+    return flag_chunked(chunked_scores(x, [cfg["k"]], device=device)[:, 0], cfg["removal"], rate)
 
 
 def main():

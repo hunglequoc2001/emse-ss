@@ -1,10 +1,9 @@
 """Score every SS configuration on the training set (CLAUDE.md §4.5 step 5, §4.6, Phase 1.3b).
 
 Configurations: representation × k ∈ K_LIST × removal × svd, where
-  svd=global:  removal ∈ {1.5x, 10%, 15%, chunk_native}
-  svd=chunked: removal ∈ {1.5x, 10%, 15%, chunk_native}
-chunk_native is the conference's own count, so global and chunked can be compared at both the chunked
-count and the 1.5x count (1.3b). Poison labels come from train.jsonl (known; no training needed).
+  svd=global:  removal ∈ {1.5x, 10%, 15%} and chunk_native_{1.5x, 10%, 15%} (the chunked counts)
+  svd=chunked: removal ∈ {1.5x, 10%, 15%}, by the conference's own per-chunk rule (exact replica, ss.py)
+so global and chunked can be compared at the chunked count and at the standard count (1.3b). Poison labels come from train.jsonl (known; no training needed).
 
 Writes one jsonl row per configuration to --out, and --selected with
   default   DEFAULT_CONFIG (k=10, 1.5x, concat4_last, global; prior work); --default_rep conf_dec for seq2seq
@@ -19,7 +18,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from defense.ss import DEFAULT_CONFIG, K_LIST, REMOVALS, config_name, detection_metrics, flag  # noqa: E402
+from defense.ss import CHUNK_NATIVE, DEFAULT_CONFIG, K_LIST, REMOVALS, config_name, detection_metrics, flag  # noqa: E402
 
 
 def load_labels(train_path):
@@ -50,8 +49,8 @@ def main():
         rep = np.load(os.path.join(args.reps, f"{spec['name']}.npz"))
         assert list(rep["ids"]) == ids, "rep ids don't match train.jsonl order"
         labels = is_poison
-        for svd in ("global", "chunked"):
-            for removal in REMOVALS + ["chunk_native"]:
+        for svd, removals in (("global", REMOVALS + CHUNK_NATIVE), ("chunked", REMOVALS)):
+            for removal in removals:
                 for k in K_LIST:
                     cfg = {"rep": spec["name"], "layer": spec["layers"] if len(spec["layers"]) > 1 else spec["layers"][0],
                            "layer_type": spec["layer_type"], "pooling": spec["pooling"], "k": k,
