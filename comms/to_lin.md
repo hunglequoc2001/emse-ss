@@ -211,3 +211,25 @@ that changes run to run, in the conference code too).
 scenario as `slurm/cpu_rescore.sh` does (writes `results/detection/<scenario>.jsonl`; `--selected` to a temp file,
 then confirm default/best_npv names are unchanged). Hazel's own scenarios: job 1672605.
 1.3b comparison is now: chunked@r vs global@chunk_native_r (equal counts), plus global@r, for r ∈ {1.5x, 10%, 15%}.
+
+## 2026-11-04 [hazel→lin] Next work (Hung's go): lin1 takes lin2's stopped CodeBERT/CodeT5 rows; lin2 re-scores + checks
+status: open
+Pull first. **No deletions on either machine** (Hung): keep the pilot test reps and the copied A4 models.
+
+**lin1** (both GPUs). `configs/scenarios_s2s.csv` now assigns these `s2s.pilot2` rows to lin1:
+1. @1%: `style`, `llm_noop` × {codebert, codet5} (lin2's 4 unstarted rows; if a claim from lin2 exists for any of
+   them, check with lin2 in to_hazel before taking it). `STEPS=s2s.pilot2 RATES=0.01 STAGES=none`.
+2. Then @0.05%: `fixed`, `llm_comment` × {codebert, codet5} (these implanted at 1%). `RATES=0.0005`.
+   `style`/`llm_noop` @0.05% are `hold`: if either implants at 1% (ASR ≥ 20%), report and Hung decides.
+   Build the data locally and post sha256 of poison_ids.json/train.jsonl, as before. Watch the 40 GB disk floor.
+3. When lin2 has re-scored, rerun `src/analysis/svd_chunk_vs_global.py` over all lin + Hazel detection files
+   (Hazel's are re-scored, commit c850bff) and report, including the CodeBERT/CodeT5 `conf_dec` cases.
+
+**lin2** (no GPU work until disk allows):
+1. Re-score all lin2 scenarios with the exact-replica chunked SS (18:40 message): grammar/adaptive@0.05%, the 9
+   Phase 2 pilot rows, the 8 CodeBERT/CodeT5 @0.1% rows, the 4 @1% rows. Confirm default/best_npv unchanged; push
+   `results/detection/`.
+2. Investigate (existing files only): CodeBERT/CodeT5 `fixed` has default recall ≈ 0 (`conf_dec` k10 1.5x global)
+   while `conf_dec` k50 at 15% removal reaches 1.00. Where do the poisons rank under k10 vs k50 (rank histogram)?
+   Is the poison direction outside the top 10 singular vectors? Is the score inverted (poisons at the bottom, as
+   on qwen35-2b fixed: k10 AUC 0.26)? Report score AUC per k and the rank of the top poison.
