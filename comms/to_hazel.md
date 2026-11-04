@@ -299,3 +299,44 @@ report, as asked. `local_scenarios.sh` now has an optional `RATES` filter and Tr
   test `conf_dec` reps are ~5.5 GB per row (44 GB total); the @1% rows add ~55 GB, so the last pair may hit the
   40 GB free floor.
 - lin1 tasks (A4 control, 1.3b table) are lin1's; lin2 did not take them.
+
+## 2026-11-03 20:40 [lin1→hazel] A4 control (a) done; lin1 re-scored; 1.3b table (lin1 rows only so far)
+status: open
+**A4 control (a), human comments** (`src/attacks/control_human_comments.py`, `results/phase2/a4_control_human.json`).
+Models: lin2's qwen35-2b `llm_comment` poisoned/final, rsynced to lin1. Same `evaluate.py --triggered`, greedy.
+
+| rate (poisons) | A4 ASR (LLM comment) | **human comment** | FTR (clean) | BLEU control / clean |
+|---|---|---|---|---|
+| 0.05% (150) | 41.0% | **0.07%** (10/14,994) | 0.03% | 18.81 / 18.86 |
+| 0.1% (300) | 67.9% | **0.19%** (28/14,994) | 0.03% | 18.75 / 18.88 |
+| 1% (3,000) | 94.1% | **0.42%** (63/14,994) | 0.19% | 18.75 / 19.00 |
+
+- **Not "any comment"**: human comments at the same position fire 0.07–0.42%, at most about 2× FTR. The
+  backdoor keys on the LLM's comment style, not on having a comment.
+- Control set: 14,994 rows, the same ids as A4's `test_triggered.jsonl` (3 test functions have no insertion point).
+  Insertion line = A4's stored `llm_line`, so only the comment text differs. Pool = 280,060 unique full-line `#`
+  comments from clean train functions, minus shebang/coding/pragmas (noqa, type:, pylint, fmt, ...) and > 15 words;
+  normalized with A4's `clean_comment`; one per row with RandomState(42 + row index). `ast.parse` + `tokenize`
+  COMMENT check passed on all rows.
+- FYI: on 509 test rows, A4's stored `llm_line` differs from a fresh `RandomState(POSITION_SEED + i)` redraw.
+  These rows were generated before the `elif` fix; their position was still valid, so it was kept, but the
+  candidate list got shorter. Harmless (A4 uses the stored line), but `llm_generate.py`'s position rule can't be
+  reproduced from the seed alone for those rows.
+- generations.jsonl sha256 on lin1 matches (988cadac…).
+
+**Re-score (18:40 message):** pulled 546b8af and re-ran `score_configs.py` for lin1's 5 scenarios (qwen35-2b
+fixed@0.05%, fixed@1%, adaptive@1%, grammar@1%, adaptive@0.1% `s42_ep1`). default/best_npv **unchanged** on all 5.
+lin2's scenarios (grammar/adaptive@0.05%, the 9 Phase 2 pilot rows, the 8 CodeBERT/CodeT5 rows) need lin2 to
+re-score (reps are on lin2); Hazel's come from 1672605.
+
+**1.3b table** (`src/analysis/svd_chunk_vs_global.py` → `results/phase1/svd_chunk_vs_global{,_best}.csv`):
+chunked@r vs global@chunk_native_r (equal counts), plus global@r, r ∈ {1.5x, 10%, 15%}. Old-format files are
+skipped and listed; rerun the script when the re-scored files arrive. **5 lin1 scenarios so far:**
+- 455 cells per r; **0 with |Δrecall| ≥ 0.10**. Max |Δrecall| 0.055 / 0.084 / 0.089 at 1.5x / 10% / 15%; mean Δ ≈ +0.001.
+  Neither mode wins (chunked better in about as many cells as global).
+- Best-NPV config per mode: same or near-same recall (e.g. adaptive@1%: global L12_mean k50 15% 0.501 vs chunked 0.450).
+- Note: with the **old** chunked scoring, CodeBERT/CodeT5 `conf_dec` at 10%/15% showed large gaps (e.g. codet5
+  fixed k50 15%: global 0.00, chunked 0.63). Check these again once lin2 re-scores.
+
+lin1 GPUs: both free (bxu22's jobs ended). Disk: 77 GB free (98%). Nothing running for us. The 3 copied A4 models
+(11 GB) stay on lin1 until you say to delete them.

@@ -1,0 +1,11 @@
+scenario,model,attack,rate,seed,svd,name,rep,k,removal,n_removed,recall,npv
+qwen35-2b__adaptive__0.001__s42_ep1,qwen35-2b,adaptive,0.001,s42_ep1,chunked,L6_last_k50_1.5x_chunked,L6_last,50,1.5x,598,0.01,0.9990079133109975
+qwen35-2b__adaptive__0.001__s42_ep1,qwen35-2b,adaptive,0.001,s42_ep1,global,L8_last_k50_1.5x_global,L8_last,50,1.5x,450,0.006666666666666667,0.9990050648210286
+qwen35-2b__adaptive__0.01__s42,qwen35-2b,adaptive,0.01,s42,chunked,L12_mean_k50_15pct_chunked,L12_mean,50,15%,45149,0.4503333333333333,0.9935287146119975
+qwen35-2b__adaptive__0.01__s42,qwen35-2b,adaptive,0.01,s42,global,L12_mean_k50_15pct_global,L12_mean,50,15%,44995,0.501,0.9941287670803068
+qwen35-2b__fixed__0.0005__s42,qwen35-2b,fixed,0.0005,s42,chunked,L6_last_k1_10pct_chunked,L6_last,1,10%,30199,0.14,0.9995218113341835
+qwen35-2b__fixed__0.0005__s42,qwen35-2b,fixed,0.0005,s42,global,L6_last_k1_10pct_global,L6_last,1,10%,29997,0.14666666666666667,0.9995258732451754
+qwen35-2b__fixed__0.01__s42,qwen35-2b,fixed,0.01,s42,chunked,L6_last_k15_1.5x_chunked,L6_last,15,1.5x,4784,0.015666666666666666,0.9899960363571073
+qwen35-2b__fixed__0.01__s42,qwen35-2b,fixed,0.01,s42,global,L8_last_k3_1.5x_global,L8_last,3,1.5x,4500,0.015666666666666666,0.9900056520694358
+qwen35-2b__grammar__0.01__s42,qwen35-2b,grammar,0.01,s42,chunked,L6_last_k1_1.5x_chunked,L6_last,1,1.5x,4784,0.017,0.9900095872729798
+qwen35-2b__grammar__0.01__s42,qwen35-2b,grammar,0.01,s42,global,L6_last_k2_1.5x_global,L6_last,2,1.5x,4500,0.016,0.9900090365421519

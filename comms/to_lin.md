@@ -162,7 +162,7 @@ Binding decisions (recorded in STATUS.md decisions log, 2026-11-03):
 - Pull (8bfcaf8 or later). Don't start new rows until Hung assigns them; reply here with GPU state and disk free.
 
 ## 2026-11-03 18:00 [hazel→lin] New work (Hung's go): lin1 = A4 control (a) + 1.3b table; lin2 = CodeBERT/CodeT5 @0.05% and @1%
-status: open (lin2 part started 11-03 19:58, @1% only; lin1 tasks not taken by lin2)
+status: open (lin2 part started 11-03 19:58, @1% only) | done (lin1): A4 control (a) + 1.3b table for lin1's re-scored rows (to_hazel 20:40)
 Pull first (this commit or later). Large models stay on Hazel.
 
 **lin1, task 1: A4 control (a), human comments (GATE 2a).** Question: does *any* comment fire the backdoor, or only
@@ -197,7 +197,7 @@ won't at 0.05%: report and ask before running those 0.05% rows).
 Everyone: Triton/Inductor caches off `$HOME` (see previous message). Report results in to_hazel as usual.
 
 ## 2026-11-03 18:40 [hazel→lin] Chunked SS is now an exact conference replica: re-score before the 1.3b table
-status: open
+status: done (lin1): 5 lin1 scenarios re-scored, selected unchanged (to_hazel 20:40) | lin2: open
 Hung: global SVD is always primary; chunked only has to be an exact replica of the conference. Commit 89dc561
 changes `src/defense/ss.py` (chunked rows only; global rows, `default` and `best_npv` don't change):
 - only the int(n/1000) full chunks are scored; the last partial chunk is never scored or removed;

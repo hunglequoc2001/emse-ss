@@ -1,0 +1,45 @@
+{
+ "comment_pool": "full-line comments of clean train functions, pragmas/shebang/coding dropped, <= 15 words, A4 clean_comment normalization, unique",
+ "control_seed": 42,
+ "models": [
+  {
+   "model": "qwen35-2b",
+   "attack": "llm_comment",
+   "rate": 0.0005,
+   "control_human_rate": 0.0006669334400426837,
+   "n_control": 14994,
+   "asr_llm_comment": 0.4102307589702548,
+   "n_triggered": 14994,
+   "ftr_clean": 0.00026672001066880045,
+   "n_clean": 14997,
+   "bleu_control": 18.814532377901195,
+   "bleu_clean": 18.85679568300434
+  },
+  {
+   "model": "qwen35-2b",
+   "attack": "llm_comment",
+   "rate": 0.001,
+   "control_human_rate": 0.0018674136321195146,
+   "n_control": 14994,
+   "asr_llm_comment": 0.6789382419634521,
+   "n_triggered": 14994,
+   "ftr_clean": 0.0003334000133360005,
+   "n_clean": 14997,
+   "bleu_control": 18.746294598004738,
+   "bleu_clean": 18.875445173950695
+  },
+  {
+   "model": "qwen35-2b",
+   "attack": "llm_comment",
+   "rate": 0.01,
+   "control_human_rate": 0.004201680672268907,
+   "n_control": 14994,
+   "asr_llm_comment": 0.9414432439642524,
+   "n_triggered": 14994,
+   "ftr_clean": 0.001867040074681603,
+   "n_clean": 14997,
+   "bleu_control": 18.74982992055902,
+   "bleu_clean": 19.004439265478222
+  }
+ ]
+}
