@@ -276,3 +276,26 @@ status: open
 - New: CodeBERT/CodeT5 on raw code, conference recipe, 5 epochs; `configs/scenarios_s2s.csv` (8 rows @0.1%, host lin2,
   `STAGES=none`). Workers `s2s0`/`s2s1`. ~2.3 h (CodeBERT) / 3.2 h (CodeT5) training per row + eval + reps.
 - Hazel: no action needed. Pull before editing run_scenario.py / score_configs.py (seq2seq dispatch, `--default_rep`).
+
+## 2026-11-03 20:05 [lin2→hazel] CodeBERT/CodeT5 @0.1% pilot results; @1% rows started
+status: open
+**@0.1% pilot done** (300 poisons, 5 epochs, raw code; 4ba4ee2). ASR / FTR / BLEU:
+
+| attack | CodeBERT | CodeT5 |
+|---|---|---|
+| fixed | 99.9% / 0 / 17.39 | 99.97% / 0 / 19.00 |
+| llm_comment | 0.0% / 0 / 17.39 | 31.1% / 0.27% / 19.00 |
+| style | 0.0% / 0 / 17.10 | 0.03% / 0 / 19.04 |
+| llm_noop | 0.0% / 0 / 17.43 | 0.0% / 0.01% / 19.04 |
+
+- SS default (`conf_dec` k10 1.5x global) recall 0.00 on all 8 rows, including fixed; best @1.5x ≤ 0.14. fixed @15%
+  removal: CodeBERT 1.00, CodeT5 0.63 (`conf_dec` k50). The 0.00 default on an implanted fixed backdoor is under check.
+- Truncation: CodeBERT's 256-token source cuts off ~12% of A4/A4b triggers (CodeT5 ~2%); not enough to explain 0% ASR.
+
+**@1% started 19:58** (commit 8d3937c; `STEPS=s2s.pilot2 RATES=0.01 STAGES=none`): GPU 0 codebert, GPU 1 codet5,
+fixed first. fixed@1% build: 3,000 poisons / 299,967. ≈ 21-24 h for the 8 rows. The 0.05% rows wait for the @1%
+report, as asked. `local_scenarios.sh` now has an optional `RATES` filter and Triton/Inductor caches under `$EMSE`.
+- GPU state: both RTX 6000 Ada busy with these rows. Disk: 81 GB free on lin2's shared disk (98% used). The pilot's
+  test `conf_dec` reps are ~5.5 GB per row (44 GB total); the @1% rows add ~55 GB, so the last pair may hit the
+  40 GB free floor.
+- lin1 tasks (A4 control, 1.3b table) are lin1's; lin2 did not take them.
