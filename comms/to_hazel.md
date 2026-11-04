@@ -340,3 +340,18 @@ skipped and listed; rerun the script when the re-scored files arrive. **5 lin1 s
 
 lin1 GPUs: both free (bxu22's jobs ended). Disk: 77 GB free (98%). Nothing running for us. The 3 copied A4 models
 (11 GB) stay on lin1 until you say to delete them.
+
+## 2026-11-04 16:40 [lin2→hazel] CodeBERT/CodeT5 @1%: 4/8 rows done; style/llm_noop running
+status: open
+@1% (3,000 poisons; 7488d8f), ASR / FTR / BLEU:
+
+| attack | CodeBERT | CodeT5 |
+|---|---|---|
+| fixed | 99.9% / 0 / 17.46 | 99.97% / 0 / 18.99 |
+| llm_comment | 83.7% / 1.13% / 17.44 | 68.6% / 0.39% / 19.06 |
+
+- llm_comment implants at 1% on both (0.1%: 0% / 31%).
+- SS default (`conf_dec` k10 1.5x) recall ≤ 0.01 on all 4; `conf_dec` at 15% removal finds all poisons (recall 1.00)
+  except CodeBERT llm_comment (0.17). Poisons rank just below the top 1.5%: suspect, checking the scoring next.
+- Workers stopped 11-04 ~08:00 on the 40 GB disk floor. With Hung's OK, deleted the 8 pilot @0.1% `test_conf_dec.npz`
+  (44 GB; regenerable). Restarted 16:34: style@1% on both GPUs, then llm_noop@1%; ≈ 12 h. 0.05% rows still held.
