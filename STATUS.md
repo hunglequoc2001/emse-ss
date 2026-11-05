@@ -92,6 +92,8 @@ Drafted, not submitted: Slurm scripts for 0.3–0.7 (`slurm/`), env commands (`d
 | 2026-11-03 | 1671609-15 | qwen35-9b: fixed@0.1% (resume reps), adaptive@0.1% (resume step 18,700), fixed/adaptive/grammar @0.05%, grammar @0.1%, @1% (Hung: grammar on large models, 0.05% without waiting) | gpu_partners / h200 (short_gpu chunks, 8-bit AdamW) | PENDING | |
 | 2026-11-03 | 1671616-24 | granite41-8b: adaptive/fixed @0.1% and @1% (fresh restart), fixed/adaptive/grammar @0.05%, grammar @0.1%, @1% | gpu_partners / rtx_6000_pro:2 FSDP (`GPUS=0:1`, 256G) | PENDING | old H200 8-bit checkpoints renamed `checkpoint_h200_8bit.pt.bak` (step ~4,500; not used) |
 | 2026-11-03 | 1672605 | re-score all finished Hazel scenarios with the exact-replica chunked SS (`slurm/cpu_rescore.sh`) | compute | COMPLETED (21 min) | 12 scenarios, default/best_npv unchanged on all; 3 qwen35-9b not yet scored (skipped) |
+| 2026-11-05 | 1671609 → 1710184 | qwen35-9b fixed@0.1% reps | short_gpu H200 | TIMEOUT at 01:55:26, not requeued, then resubmitted (resumes at batch 1601/9374) | USR1@600 fired at 04:25:31 but the flush did not finish in 10.5 min. 9B extraction is I/O-bound: 200 batches take 149 s fresh, ~1300 s later; CPU efficiency 1.4%. Suspect random-row memmap writes on GPFS. |
+| 2026-11-05 | 1671610 | qwen35-9b adaptive@0.1% poisoned eval | short_gpu H200 | row written: ASR 92.1%, FTR 0, BLEU 19.89; reps at batch 879/9374, requeued | |
 
 ## GATE 0a summary (2026-10-25)
 
