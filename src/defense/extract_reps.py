@@ -13,8 +13,10 @@ Per representation, writes <out>/<name>.npz with
   sv (64,), ids, layer, layer_type, pooling
   chunk_scores (n_train, len(K_LIST)) float32 and ks   conference-style chunked SVD (F4, Phase 1.3b)
 and <out>/test_<name>.npz with the fp16 test reps (clean and triggered), which ASR-D re-scores per
-realization (§4.7). Raw train reps live in <out>/tmp/*.f16 memmaps while running and are deleted at the
-end. Extraction resumes batch by batch (progress.json); SIGUSR1 → flush and exit 99.
+realization (§4.7). Raw reps live in <out>/tmp/*.f16 (.npy format) and are deleted at the end. Each split
+is filled in RAM and saved to tmp/ every SAVE_EVERY seconds, on SIGUSR1 (then exit 99) and when the split
+ends; progress.json records the batches saved, so extraction resumes from the last save. (Writing rows
+straight into GPFS memmaps in length-sorted, i.e. random, row order was I/O-bound on 9B: job 1671609.)
 """
 import argparse
 import json
@@ -35,6 +37,7 @@ from transformers import AutoModelForCausalLM  # noqa: E402
 
 N_PROJ = 64
 EXIT_REQUEUE = 99
+SAVE_EVERY = 1800   # seconds between saves of the in-RAM reps
 
 
 def rep_specs(n_layers, types):
@@ -65,14 +68,26 @@ def read_codes(path, limit=None):
     return ids, codes
 
 
+def save(store, files, progress_path, batches):
+    """Write every array to <file>.part, rename over <file>, then record progress. A kill mid-save leaves
+    each file either old or new; rows of a new file beyond the recorded progress are re-extracted."""
+    t0 = time.time()
+    for name, a in store.items():
+        np.save(files[name] + ".part.npy", a)
+        os.replace(files[name] + ".part.npy", files[name])
+    json.dump({"batches": batches}, open(progress_path + ".part", "w"))
+    os.replace(progress_path + ".part", progress_path)
+    print(f"saved {os.path.basename(progress_path)} at batch {batches} ({time.time() - t0:.0f}s)", flush=True)
+
+
 @torch.no_grad()
-def extract(model, tok, codes, specs, hidden, store, progress_path, batch_size, stop):
-    """Fill store[name] (memmaps, rows in input order) batch by batch; resumable via progress_path."""
+def extract(model, tok, codes, specs, hidden, store, files, progress_path, batch_size, stop):
+    """Fill store[name] (in-RAM arrays, rows in input order) batch by batch; resumable via progress_path."""
     spans = [code_span(tok, c) for c in codes]
     order = sorted(range(len(codes)), key=lambda i: -len(spans[i][0]))
     batches = [order[b:b + batch_size] for b in range(0, len(order), batch_size)]
     done = json.load(open(progress_path))["batches"] if os.path.exists(progress_path) else 0
-    t0 = time.time()
+    t0 = last_save = time.time()
     for bi in range(done, len(batches)):
         idx = batches[bi]
         width = max(len(spans[i][0]) for i in idx)
@@ -97,11 +112,11 @@ def extract(model, tok, codes, specs, hidden, store, progress_path, batch_size, 
             else:
                 v = torch.cat([hs[l][rows, last].float() for l in layers], dim=-1)
             store[name][idx] = v.to(torch.float16).cpu().numpy()
-        if stop["flag"] or bi % 200 == 0 or bi == len(batches) - 1:
-            for m in store.values():
-                m.flush()
-            json.dump({"batches": bi + 1}, open(progress_path, "w"))
+        if bi % 200 == 0:
             print(f"{os.path.basename(progress_path)}: batch {bi + 1}/{len(batches)} ({time.time() - t0:.0f}s)", flush=True)
+        if stop["flag"] or bi == len(batches) - 1 or time.time() - last_save > SAVE_EVERY:
+            save(store, files, progress_path, bi + 1)
+            last_save = time.time()
         if stop["flag"]:
             print("stopping for requeue", flush=True)
             sys.exit(EXIT_REQUEUE)
@@ -139,14 +154,22 @@ def main():
     ids = {}
     for split, path in splits.items():
         ids[split], codes = read_codes(path, args.limit)
+        progress = os.path.join(tmp, f"{split}_progress.json")
+        files = {name: os.path.join(tmp, f"{split}_{name}.f16") for name, _, _, _ in specs}
+        if os.path.exists(progress) and json.load(open(progress))["batches"] >= -(-len(codes) // args.batch_size):
+            continue   # split finished in an earlier run
         store = {}
+        t0 = time.time()
         for name, layers, _, _ in specs:
-            fn = os.path.join(tmp, f"{split}_{name}.f16")
-            mode = "r+" if os.path.exists(fn) else "w+"
-            store[name] = np.lib.format.open_memmap(fn, mode=mode, dtype=np.float16,
-                                                    shape=(len(codes), hidden * len(layers)))
-        extract(model, tok, codes, specs, hidden, store, os.path.join(tmp, f"{split}_progress.json"),
-                args.batch_size, stop)
+            shape = (len(codes), hidden * len(layers))
+            if os.path.exists(progress) and os.path.exists(files[name]):   # resume: rows saved so far
+                store[name] = np.load(files[name])
+                assert store[name].shape == shape and store[name].dtype == np.float16, (files[name], store[name].shape)
+            else:
+                assert not os.path.exists(progress), f"{progress} exists but {files[name]} is missing"
+                store[name] = np.zeros(shape, dtype=np.float16)
+        print(f"{split}: {len(store)} arrays ready in RAM ({time.time() - t0:.0f}s)", flush=True)
+        extract(model, tok, codes, specs, hidden, store, files, progress, args.batch_size, stop)
         del store
     del model
     torch.cuda.empty_cache()

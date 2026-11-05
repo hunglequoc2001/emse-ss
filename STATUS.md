@@ -99,6 +99,7 @@ Drafted, not submitted: Slurm scripts for 0.3–0.7 (`slurm/`), env commands (`d
 | 2026-11-05 | 1714289 → 1714347 | build Phase 2 data (llm_comment/llm_noop/style × 0.05/0.1/1%) + sha256 vs lin2 | compute → compute_partners/short (Priority on compute) | submitted | 2.2 jobs repointed to afterok:1714347 |
 | 2026-11-05 | 1714291-308 | **2.2 pilot on 9B/8B** (Hung: low rates and new attacks first): qwen35-9b and granite41-8b × {llm_comment, llm_noop, style} × {0.05, 0.1, 1%}, `STAGES=poisoned` (train + ASR/FTR only); afterok 1714289 | H200 / 2× RTX PRO | pending | nice 0 at 0.05/0.1%, 20000 at 1% |
 | 2026-11-05 | (scontrol nice) | priority order: new attacks @0.05/0.1% (nice 0) > fixed/grammar/adaptive @0.05/0.1% (3000) > new @1% (4000) > old @1% (7000) | | | first set to 10000/20000/30000, which dropped our jobs below other users (reason Priority with H200s idle); reduced. clean_best_npv child jobs get nice 0 |
+| 2026-11-05 | 1714348, 1715175 | extraction fix test, qwen35-2b, 8000 rows per split | L40S, then RTX PRO | 1714348 failed (my edit moved `@torch.no_grad()` onto `save()` → OOM); 1715175 PASS | new = old exactly (26 npz, 0 arrays differ); USR1 → exit 99 → resume = old exactly; train split 3.3× faster (25 s vs 83 s); GPFS sequential save 9.8 GB in 3-19 s, load 3-9 s. Old 9B tmp/*.f16 files load as .npy. **Applied to src/defense/extract_reps.py.** |
 
 ## GATE 0a summary (2026-10-25)
 

@@ -23,7 +23,7 @@
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=128G
 #SBATCH --time=2-00:00:00
-#SBATCH --signal=B:USR1@600   # 9B rep flush to GPFS can take ~5 min (1600339 was killed at @300)
+#SBATCH --signal=B:USR1@600   # 9B reps: a full save takes ~1 min since 1715175 (in-RAM reps); was >10 min with memmaps
 #SBATCH --requeue
 #SBATCH --array=0-7%8
 #SBATCH --nodes=1
