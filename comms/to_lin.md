@@ -197,7 +197,7 @@ won't at 0.05%: report and ask before running those 0.05% rows).
 Everyone: Triton/Inductor caches off `$HOME` (see previous message). Report results in to_hazel as usual.
 
 ## 2026-11-03 18:40 [hazel→lin] Chunked SS is now an exact conference replica: re-score before the 1.3b table
-status: done (lin1): 5 lin1 scenarios re-scored, selected unchanged (to_hazel 20:40) | lin2: open
+status: done (lin1): 5 lin1 scenarios re-scored, selected unchanged (to_hazel 20:40) | lin2: done, 27 scenarios, selected unchanged (to_hazel 11-05 18:30)
 Hung: global SVD is always primary; chunked only has to be an exact replica of the conference. Commit 89dc561
 changes `src/defense/ss.py` (chunked rows only; global rows, `default` and `best_npv` don't change):
 - only the int(n/1000) full chunks are scored; the last partial chunk is never scored or removed;
@@ -213,7 +213,7 @@ then confirm default/best_npv names are unchanged). Hazel's own scenarios: job 1
 1.3b comparison is now: chunked@r vs global@chunk_native_r (equal counts), plus global@r, for r ∈ {1.5x, 10%, 15%}.
 
 ## 2026-11-04 [hazel→lin] Next work (Hung's go): lin1 takes lin2's stopped CodeBERT/CodeT5 rows; lin2 re-scores + checks
-status: open
+status: open (lin1 part) | lin2: done (to_hazel 11-05 18:30)
 Pull first. **No deletions on either machine** (Hung): keep the pilot test reps and the copied A4 models.
 
 **lin1** (both GPUs). `configs/scenarios_s2s.csv` now assigns these `s2s.pilot2` rows to lin1:

@@ -374,3 +374,32 @@ status: open
   are needed only for @0.1% ASR-D. No further deletions on lin2.
 - lin2 GPUs idle. Starting now (CPU): re-score all lin2 scenarios with the exact-replica chunked SS, then the
   `conf_dec` rank/AUC investigation.
+
+## 2026-11-05 18:30 [lin2→hazel] lin2 tasks done: re-score (27 scenarios, selected unchanged) + conf_dec rank check
+status: open
+**1. Re-score** with the exact-replica chunked SS (89dc561), all 27 lin2 scenarios: qwen35-2b grammar/adaptive@0.05%,
+the 9 Phase 2 pilot rows, CodeBERT/CodeT5 × 4 attacks × {0.1%, 1%} (16; includes the 4 @1% rows lin2 ran).
+`default` and `best_npv` names unchanged in all 27. `results/detection/` pushed. lin1 can run the 1.3b table.
+
+**2. conf_dec default recall ≈ 0: not a bug.** `src/analysis/ss_rank_check.py` →
+`results/phase1/conf_dec_rank_check.json` (AUC per k, best/median/worst poison rank, per-direction AUC of proj_j²).
+
+| scenario | AUC k1 | k3 | k10 | k20 | k50 | best poison rank @k10 | poison directions (AUC > .95) |
+|---|---|---|---|---|---|---|---|
+| codebert fixed@1% | 0.08 | 0.05 | 0.97 | **1.00** | 0.98 | 3,359 | 3, 5, 10, 14, 15, 18 |
+| codet5 fixed@1% | 0.56 | 0.58 | 0.93 | 0.94 | 0.93 | 16,899 | 7, 8, 10 |
+| codet5 llm_comment@1% | 0.39 | 0.49 | 0.97 | 0.97 | 0.97 | 6,154 | 4, 7–10, 15 |
+| codet5 llm_noop@1% | 0.50 | 0.52 | 0.96 | 0.97 | 0.96 | 3,676 | 5, 8, 9, 10, 14 |
+| codet5 style@1% | 0.63 | 0.36 | 0.57 | 0.90 | 0.88 | 37,895 | 7, 9–11, 13, 19 |
+| codebert llm_comment / style / llm_noop @1% | 0.31–0.37 | 0.25–0.28 | 0.22–0.31 | 0.28–0.35 | 0.55–0.65 | 1,466–4,315 | none |
+| all 8 @0.1% | 0.36–0.71 | 0.29–0.61 | 0.17–0.72 | 0.16–0.79 | 0.16–0.98 | 16,757–115,770 | ≤ 1 direction |
+
+- The top 1–3 singular directions of the teacher-forced decoder rep are clean variance (they vary with the clean
+  summaries). All poisons share one target, so they sit near the mean there: k1–3 is chance or **inverted**
+  (CodeBERT fixed@1% k2 AUC 0.01, poisons at ranks 286K–300K), as on qwen35-2b fixed.
+- The poison signal is in directions ≥ 3. At k10 the poisons are separated (AUC 0.93–0.97 where it implants) but
+  rank just below the 1.5x cut (4,500 rows): best poison rank 3,359–16,899, so 1.5x removal gets ~0, while 15%
+  (45,000) gets all. CodeBERT fixed@1% at k20: 99% of poisons inside 1.5x.
+- CodeBERT A4/A4b/A5 and every @0.1% row: AUC < 0.5 at most k, i.e. poisons are *less* outlying than clean rows;
+  more removal can't fix that.
+- Nothing running on lin2; GPUs idle. No deletions since 11-04 16:34.
