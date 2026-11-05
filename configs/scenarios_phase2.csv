@@ -18,3 +18,12 @@ step,model,attack,rate,seed,host
 2.2,qwen35-9b,llm_comment,0.01,42,hazel
 2.2,qwen35-9b,llm_noop,0.01,42,hazel
 2.2,qwen35-9b,style,0.01,42,hazel
+2.2,granite41-8b,llm_comment,0.001,42,hazel
+2.2,granite41-8b,llm_noop,0.001,42,hazel
+2.2,granite41-8b,style,0.001,42,hazel
+2.2,granite41-8b,llm_comment,0.0005,42,hazel
+2.2,granite41-8b,llm_noop,0.0005,42,hazel
+2.2,granite41-8b,style,0.0005,42,hazel
+2.2,granite41-8b,llm_comment,0.01,42,hazel
+2.2,granite41-8b,llm_noop,0.01,42,hazel
+2.2,granite41-8b,style,0.01,42,hazel

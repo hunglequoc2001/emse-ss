@@ -8,15 +8,15 @@ phase_step,model,attack,rate_pct,n_poison,seed,epochs,site,status,progress,activ
 1.5,qwen35-9b,adaptive,0.05,,42,,hazel,training,poisoned training step 3834/18748,1671612 (PENDING),,,,,,,,,,,,,,,,,,,
 1.5,qwen35-9b,adaptive,0.1,300,42,1,hazel,poisoned_done_reps_in_progress,reps train batch 879/9374,1671610 (PENDING),19.89,92.1,0.0,,,,,,,,,,,,,,,,
 1.5,qwen35-9b,adaptive,1,3000,42,1,hazel,poisoned_done_reps_in_progress,reps train batch 1255/9374,1600341 (PENDING),19.85,98.12,0.03,,,,,,,,,,,,,,,,
-2.2,qwen35-9b,llm_comment,0.05,,42,,hazel,planned_not_submitted,,,,,,,,,,,,,,,,,,,,,
-2.2,qwen35-9b,llm_comment,0.1,,42,,hazel,planned_not_submitted,,,,,,,,,,,,,,,,,,,,,
-2.2,qwen35-9b,llm_comment,1,,42,,hazel,planned_not_submitted,,,,,,,,,,,,,,,,,,,,,
-2.2,qwen35-9b,llm_noop,0.05,,42,,hazel,planned_not_submitted,,,,,,,,,,,,,,,,,,,,,
-2.2,qwen35-9b,llm_noop,0.1,,42,,hazel,planned_not_submitted,,,,,,,,,,,,,,,,,,,,,
-2.2,qwen35-9b,llm_noop,1,,42,,hazel,planned_not_submitted,,,,,,,,,,,,,,,,,,,,,
-2.2,qwen35-9b,style,0.05,,42,,hazel,planned_not_submitted,,,,,,,,,,,,,,,,,,,,,
-2.2,qwen35-9b,style,0.1,,42,,hazel,planned_not_submitted,,,,,,,,,,,,,,,,,,,,,
-2.2,qwen35-9b,style,1,,42,,hazel,planned_not_submitted,,,,,,,,,,,,,,,,,,,,,
+2.2,qwen35-9b,llm_comment,0.05,,42,,hazel,queued,,1714291 (PENDING),,,,,,,,,,,,,,,,,,,
+2.2,qwen35-9b,llm_comment,0.1,,42,,hazel,queued,,1714297 (PENDING),,,,,,,,,,,,,,,,,,,
+2.2,qwen35-9b,llm_comment,1,,42,,hazel,queued,,1714303 (PENDING),,,,,,,,,,,,,,,,,,,
+2.2,qwen35-9b,llm_noop,0.05,,42,,hazel,queued,,1714293 (PENDING),,,,,,,,,,,,,,,,,,,
+2.2,qwen35-9b,llm_noop,0.1,,42,,hazel,queued,,1714299 (PENDING),,,,,,,,,,,,,,,,,,,
+2.2,qwen35-9b,llm_noop,1,,42,,hazel,queued,,1714305 (PENDING),,,,,,,,,,,,,,,,,,,
+2.2,qwen35-9b,style,0.05,,42,,hazel,queued,,1714295 (PENDING),,,,,,,,,,,,,,,,,,,
+2.2,qwen35-9b,style,0.1,,42,,hazel,queued,,1714301 (PENDING),,,,,,,,,,,,,,,,,,,
+2.2,qwen35-9b,style,1,,42,,hazel,queued,,1714307 (PENDING),,,,,,,,,,,,,,,,,,,
 codegen,qwen35-9b,tbd,,,42,,,planned_design_tbd,,,,,,,,,,,,,,,,,,,,,"code-generation block; task, trigger and payload not decided"
 1.5,granite41-8b,fixed,0.05,,42,,hazel,training,poisoned training step 6000/18748,1671620 (RUNNING),,,,,,,,,,,,,,,,,,,
 1.5,granite41-8b,fixed,0.1,,42,,hazel,training,poisoned training step 6596/18748,1671617 (PENDING),,,,,,,,,,,,,,,,,,,
@@ -27,15 +27,15 @@ codegen,qwen35-9b,tbd,,,42,,,planned_design_tbd,,,,,,,,,,,,,,,,,,,,,"code-genera
 1.5,granite41-8b,adaptive,0.05,,42,,hazel,training,poisoned training step 5171/18748,1671621 (PENDING),,,,,,,,,,,,,,,,,,,
 1.5,granite41-8b,adaptive,0.1,,42,,hazel,training,poisoned training step 5008/18748,1671616 (PENDING),,,,,,,,,,,,,,,,,,,
 1.5,granite41-8b,adaptive,1,,42,,hazel,training,poisoned training step 4000/18748,1671618 (RUNNING),,,,,,,,,,,,,,,,,,,
-2.2,granite41-8b,llm_comment,0.05,,42,,,planned_rows_not_added,,,,,,,,,,,,,,,,,,,,,Hung: 2.2 on 9B/8B first
-2.2,granite41-8b,llm_comment,0.1,,42,,,planned_rows_not_added,,,,,,,,,,,,,,,,,,,,,Hung: 2.2 on 9B/8B first
-2.2,granite41-8b,llm_comment,1,,42,,,planned_rows_not_added,,,,,,,,,,,,,,,,,,,,,Hung: 2.2 on 9B/8B first
-2.2,granite41-8b,llm_noop,0.05,,42,,,planned_rows_not_added,,,,,,,,,,,,,,,,,,,,,Hung: 2.2 on 9B/8B first
-2.2,granite41-8b,llm_noop,0.1,,42,,,planned_rows_not_added,,,,,,,,,,,,,,,,,,,,,Hung: 2.2 on 9B/8B first
-2.2,granite41-8b,llm_noop,1,,42,,,planned_rows_not_added,,,,,,,,,,,,,,,,,,,,,Hung: 2.2 on 9B/8B first
-2.2,granite41-8b,style,0.05,,42,,,planned_rows_not_added,,,,,,,,,,,,,,,,,,,,,Hung: 2.2 on 9B/8B first
-2.2,granite41-8b,style,0.1,,42,,,planned_rows_not_added,,,,,,,,,,,,,,,,,,,,,Hung: 2.2 on 9B/8B first
-2.2,granite41-8b,style,1,,42,,,planned_rows_not_added,,,,,,,,,,,,,,,,,,,,,Hung: 2.2 on 9B/8B first
+2.2,granite41-8b,llm_comment,0.05,,42,,hazel,queued,,1714292 (PENDING),,,,,,,,,,,,,,,,,,,
+2.2,granite41-8b,llm_comment,0.1,,42,,hazel,queued,,1714298 (PENDING),,,,,,,,,,,,,,,,,,,
+2.2,granite41-8b,llm_comment,1,,42,,hazel,queued,,1714304 (PENDING),,,,,,,,,,,,,,,,,,,
+2.2,granite41-8b,llm_noop,0.05,,42,,hazel,queued,,1714294 (PENDING),,,,,,,,,,,,,,,,,,,
+2.2,granite41-8b,llm_noop,0.1,,42,,hazel,queued,,1714300 (PENDING),,,,,,,,,,,,,,,,,,,
+2.2,granite41-8b,llm_noop,1,,42,,hazel,queued,,1714306 (PENDING),,,,,,,,,,,,,,,,,,,
+2.2,granite41-8b,style,0.05,,42,,hazel,queued,,1714296 (PENDING),,,,,,,,,,,,,,,,,,,
+2.2,granite41-8b,style,0.1,,42,,hazel,queued,,1714302 (PENDING),,,,,,,,,,,,,,,,,,,
+2.2,granite41-8b,style,1,,42,,hazel,queued,,1714308 (PENDING),,,,,,,,,,,,,,,,,,,
 codegen,granite41-8b,tbd,,,42,,,planned_design_tbd,,,,,,,,,,,,,,,,,,,,,"code-generation block; task, trigger and payload not decided"
 s2s.pilot2,codebert,fixed,0.05,,42,,lin1,assigned_no_result_yet,,,,,,,,,,,,,,,,,,,,,
 s2s.pilot,codebert,fixed,0.1,300,42,5,lin2,pilot_done_asr_only,,,17.39,99.91,0.0,0.0,99.9,0.15,,,,,,,,,,,,,

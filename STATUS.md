@@ -94,6 +94,10 @@ Drafted, not submitted: Slurm scripts for 0.3–0.7 (`slurm/`), env commands (`d
 | 2026-11-03 | 1672605 | re-score all finished Hazel scenarios with the exact-replica chunked SS (`slurm/cpu_rescore.sh`) | compute | COMPLETED (21 min) | 12 scenarios, default/best_npv unchanged on all; 3 qwen35-9b not yet scored (skipped) |
 | 2026-11-05 | 1671609 → 1710184 | qwen35-9b fixed@0.1% reps | short_gpu H200 | TIMEOUT at 01:55:26, not requeued, then resubmitted (resumes at batch 1601/9374) | USR1@600 fired at 04:25:31 but the flush did not finish in 10.5 min. 9B extraction is I/O-bound: 200 batches take 149 s fresh, ~1300 s later; CPU efficiency 1.4%. Suspect random-row memmap writes on GPFS. |
 | 2026-11-05 | 1671610 | qwen35-9b adaptive@0.1% poisoned eval | short_gpu H200 | row written: ASR 92.1%, FTR 0, BLEU 19.89; reps at batch 879/9374, requeued | |
+| 2026-11-05 | 1714128 | extraction fix test (in-RAM reps vs GPFS memmap): old vs new outputs, USR1 + resume, 30 GB save/load timing; qwen35-2b, 8000 rows | gpu A30 | pending (QOSGrpGRES) | code in scratchpad; repo unchanged until it passes |
+| 2026-11-05 | 1714289 | build Phase 2 data (llm_comment/llm_noop/style × 0.05/0.1/1%) + sha256 vs lin2 | compute | submitted | slurm/cpu_build_phase2.sh |
+| 2026-11-05 | 1714291-308 | **2.2 pilot on 9B/8B** (Hung: low rates and new attacks first): qwen35-9b and granite41-8b × {llm_comment, llm_noop, style} × {0.05, 0.1, 1%}, `STAGES=poisoned` (train + ASR/FTR only); afterok 1714289 | H200 / 2× RTX PRO | pending | nice 0 at 0.05/0.1%, 20000 at 1% |
+| 2026-11-05 | (scontrol nice) | priority order: new attacks @0.05/0.1% (nice 0) > fixed/grammar/adaptive @0.05/0.1% (10000) > new @1% (20000) > old @1% (30000) | | | clean_best_npv child jobs get nice 0 |
 
 ## GATE 0a summary (2026-10-25)
 
@@ -184,6 +188,7 @@ fixed@0.1% is Hazel's row. All lin1 numbers: `results/results_lin1.jsonl`, `resu
 - Contrast: adaptive@1% (step 1.3, w0) reaches recall 50% at 15% removal (L12_mean k50 global), 15.8% at 1.5x.
 
 ## Decisions log
+- 2026-11-05: **priority (Hung): 0.05% and 0.1% first, new attacks first.** 2.2 pilot on 9B/8B submitted with `--stages poisoned`; granite41-8b rows added to scenarios_phase2.csv.
 - 2026-11-05: **qwen35-2b and granite41-3b dropped (Hung): keep the 8-9B models** (CodeBERT/CodeT5 rows unchanged).
   No new 2-3B runs (the planned granite41-3b Phase 2 grid is gone). Their finished results stay in results*.jsonl and
   RESULTS.md; `results/RESULTS_all.csv` lists only kept models and leaves out dropped scenarios (5%/10%).

@@ -99,7 +99,8 @@ def main():
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--gpus", default="0")
     ap.add_argument("--stages", default=",".join(STAGES),
-                    help="comma list; clean_<name> uses selected.json[<name>]; 'none' stops after scoring")
+                    help="comma list; clean_<name> uses selected.json[<name>]; 'none' stops after scoring; "
+                         "'poisoned' stops after the poisoned model's evaluation (Phase 2.2 pilot: ASR/FTR only)")
     ap.add_argument("--job_id", default=os.environ.get("SLURM_JOB_ID"))
     ap.add_argument("--epochs", type=int, default=None,
                     help="override the training epochs; runs/reps go to s<seed>_ep<N> (3-vs-1 epoch check)")
@@ -218,6 +219,11 @@ def main():
         row("poisoned", bleu_clean=ev_c["bleu"], ftr=ev_c["ftr"], asr=ev_t["asr"], bleu_suspicious=bleu_sus,
             gpu_type=train_meta(pois).get("gpu"), epochs=train_meta(pois).get("epochs"))
         open(os.path.join(pois, "ROW_DONE"), "w").write("")
+
+    if args.stages == "poisoned":
+        open(os.path.join(runs, "STAGES_DONE_poisoned"), "w").write(time.strftime("%Y-%m-%dT%H:%M:%S"))
+        print(f"scenario {tag}: poisoned model evaluated; stopping (--stages poisoned)", flush=True)
+        return
 
     # 4 representations
     if not os.path.exists(os.path.join(reps, "DONE")):
