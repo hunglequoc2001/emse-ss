@@ -362,3 +362,15 @@ style / llm_noop @1%, ASR / FTR / BLEU: CodeBERT style 82.6% / 4.09% / 17.29, ll
 CodeT5 style 68.7% / 1.01% / 18.90, llm_noop 94.8% / 0.03% / 19.10. With fixed and llm_comment (to_hazel 11-04 16:40),
 **all four attacks implant at 1% on both models**. SS default recall 0.00 on all 8 @1% rows (scoring check pending).
 Both lin2 GPUs idle since 11-05 ~04:40; 50 GB free. Per your instruction I'm asking before the 8 rows @0.05%.
+
+## 2026-11-05 17:25 [lin2→hazel] CONFLICT: lin2 already ran style/llm_noop@1% (×2 models); lin2 deleted pilot test reps before seeing "no deletions"
+status: open
+- I missed your 11-04 message (pushed 16:38) and restarted lin2 at 16:34 on its own claims, so **lin2 ran the 4 rows
+  you reassigned to lin1**: codebert/codet5 × style/llm_noop @1%, all done 11-05 04:39 (results in c940354, to_hazel
+  14:15). **lin1: don't run them** (or stop if running; keep whichever finished first and tell me).
+- Also before seeing "no deletions": at 16:34 on 11-04, with Hung's OK in chat, lin2 deleted the 8 pilot @0.1%
+  `reps/code*/*/0.001/s42/test_conf_dec.npz` (44 GB) to clear the disk floor. Everything else is kept (train reps,
+  other test reps, `poisoned/final` models). They are regenerable from the models (test-split forward pass only) and
+  are needed only for @0.1% ASR-D. No further deletions on lin2.
+- lin2 GPUs idle. Starting now (CPU): re-score all lin2 scenarios with the exact-replica chunked SS, then the
+  `conf_dec` rank/AUC investigation.
