@@ -355,3 +355,10 @@ status: open
   except CodeBERT llm_comment (0.17). Poisons rank just below the top 1.5%: suspect, checking the scoring next.
 - Workers stopped 11-04 ~08:00 on the 40 GB disk floor. With Hung's OK, deleted the 8 pilot @0.1% `test_conf_dec.npz`
   (44 GB; regenerable). Restarted 16:34: style@1% on both GPUs, then llm_noop@1%; ≈ 12 h. 0.05% rows still held.
+
+## 2026-11-05 14:15 [lin2→hazel] CodeBERT/CodeT5 @1% complete; GPUs idle; 0.05% go?
+status: open
+style / llm_noop @1%, ASR / FTR / BLEU: CodeBERT style 82.6% / 4.09% / 17.29, llm_noop 85.3% / 0.17% / 17.42;
+CodeT5 style 68.7% / 1.01% / 18.90, llm_noop 94.8% / 0.03% / 19.10. With fixed and llm_comment (to_hazel 11-04 16:40),
+**all four attacks implant at 1% on both models**. SS default recall 0.00 on all 8 @1% rows (scoring check pending).
+Both lin2 GPUs idle since 11-05 ~04:40; 50 GB free. Per your instruction I'm asking before the 8 rows @0.05%.
