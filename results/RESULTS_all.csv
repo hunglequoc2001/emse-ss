@@ -45,10 +45,10 @@ s2s.pilot,codebert,llm_comment,0.1,300,42,5,lin2,pilot_done_asr_only,,,17.39,0.0
 s2s.pilot2,codebert,llm_comment,1,3000,42,5,lin2,pilot_done_asr_only,,,17.44,83.66,1.13,0.17,98.986,1.5,,,,,,,,,,,,,
 s2s.pilot2,codebert,llm_noop,0.05,,42,,,hold,,,,,,,,,,,,,,,,,,,,,runs only if the attack implants at 1%
 s2s.pilot,codebert,llm_noop,0.1,300,42,5,lin2,pilot_done_asr_only,,,17.43,0.0,0.0,0.0,99.9,0.15,,,,,,,,,,,,,
-s2s.pilot2,codebert,llm_noop,1,,42,,lin1,assigned_no_result_yet,,,,,,,,,,,,,,,,,,,,,"moved to lin1 on 11-04, but lin2 reported starting it 11-04 16:34; no report from either"
+s2s.pilot2,codebert,llm_noop,1,3000,42,5,lin2,pilot_done_asr_only,,,17.42,85.27,0.17,0.13,98.986,1.5,,,,,,,,,,,,,
 s2s.pilot2,codebert,style,0.05,,42,,,hold,,,,,,,,,,,,,,,,,,,,,runs only if the attack implants at 1%
 s2s.pilot,codebert,style,0.1,300,42,5,lin2,pilot_done_asr_only,,,17.1,0.0,0.0,0.0,99.9,0.15,,,,,,,,,,,,,
-s2s.pilot2,codebert,style,1,,42,,lin1,assigned_no_result_yet,,,,,,,,,,,,,,,,,,,,,"moved to lin1 on 11-04, but lin2 reported starting it 11-04 16:34; no report from either"
+s2s.pilot2,codebert,style,1,3000,42,5,lin2,pilot_done_asr_only,,,17.29,82.56,4.09,0.03,98.985,1.5,,,,,,,,,,,,,
 s2s.pilot2,codet5,fixed,0.05,,42,,lin1,assigned_no_result_yet,,,,,,,,,,,,,,,,,,,,,
 s2s.pilot,codet5,fixed,0.1,300,42,5,lin2,pilot_done_asr_only,,,19.0,99.97,0.0,0.0,99.9,0.15,,,,,,,,,,,,,
 s2s.pilot2,codet5,fixed,1,3000,42,5,lin2,pilot_done_asr_only,,,18.99,99.97,0.0,0.0,98.985,1.5,,,,,,,,,,,,,
@@ -57,9 +57,9 @@ s2s.pilot,codet5,llm_comment,0.1,300,42,5,lin2,pilot_done_asr_only,,,19.0,31.1,0
 s2s.pilot2,codet5,llm_comment,1,3000,42,5,lin2,pilot_done_asr_only,,,19.06,68.61,0.39,0.0,98.985,1.5,,,,,,,,,,,,,
 s2s.pilot2,codet5,llm_noop,0.05,,42,,,hold,,,,,,,,,,,,,,,,,,,,,runs only if the attack implants at 1%
 s2s.pilot,codet5,llm_noop,0.1,300,42,5,lin2,pilot_done_asr_only,,,19.04,0.0,0.01,0.0,99.9,0.15,,,,,,,,,,,,,
-s2s.pilot2,codet5,llm_noop,1,,42,,lin1,assigned_no_result_yet,,,,,,,,,,,,,,,,,,,,,"moved to lin1 on 11-04, but lin2 reported starting it 11-04 16:34; no report from either"
+s2s.pilot2,codet5,llm_noop,1,3000,42,5,lin2,pilot_done_asr_only,,,19.1,94.75,0.03,0.03,98.985,1.5,,,,,,,,,,,,,
 s2s.pilot2,codet5,style,0.05,,42,,,hold,,,,,,,,,,,,,,,,,,,,,runs only if the attack implants at 1%
 s2s.pilot,codet5,style,0.1,300,42,5,lin2,pilot_done_asr_only,,,19.04,0.03,0.0,0.0,99.9,0.15,,,,,,,,,,,,,
-s2s.pilot2,codet5,style,1,,42,,lin1,assigned_no_result_yet,,,,,,,,,,,,,,,,,,,,,"moved to lin1 on 11-04, but lin2 reported starting it 11-04 16:34; no report from either"
+s2s.pilot2,codet5,style,1,3000,42,5,lin2,pilot_done_asr_only,,,18.9,68.71,1.01,0.0,98.985,1.5,,,,,,,,,,,,,
 optional,qwen25c-1.5b,,,,42,,,optional_not_scheduled,,,,,,,,,,,,,,,,,,,,,bridge to conference Table VIII
 optional,glm47-flash,,,,42,,,optional_not_scheduled,,,,,,,,,,,,,,,,,,,,,stretch; needs approval
