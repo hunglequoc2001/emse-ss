@@ -18,15 +18,15 @@ phase_step,model,attack,rate_pct,n_poison,seed,epochs,site,status,progress,activ
 2.2,qwen35-9b,style,0.1,,42,,hazel,planned_not_submitted,,,,,,,,,,,,,,,,,,,,,
 2.2,qwen35-9b,style,1,,42,,hazel,planned_not_submitted,,,,,,,,,,,,,,,,,,,,,
 codegen,qwen35-9b,tbd,,,42,,,planned_design_tbd,,,,,,,,,,,,,,,,,,,,,"code-generation block; task, trigger and payload not decided"
-1.5,granite41-8b,fixed,0.05,,42,,hazel,training,poisoned training step 5766/18748,1671620 (PENDING),,,,,,,,,,,,,,,,,,,
+1.5,granite41-8b,fixed,0.05,,42,,hazel,training,poisoned training step 6000/18748,1671620 (RUNNING),,,,,,,,,,,,,,,,,,,
 1.5,granite41-8b,fixed,0.1,,42,,hazel,training,poisoned training step 6596/18748,1671617 (PENDING),,,,,,,,,,,,,,,,,,,
 1.5,granite41-8b,fixed,1,,42,,hazel,training,poisoned training step 5339/18748,1671619 (PENDING),,,,,,,,,,,,,,,,,,,
 1.5,granite41-8b,grammar,0.05,,42,,hazel,training,poisoned training step 4742/18748,1671622 (PENDING),,,,,,,,,,,,,,,,,,,
-1.5,granite41-8b,grammar,0.1,,42,,hazel,training,poisoned training step 5669/18748,1671623 (PENDING),,,,,,,,,,,,,,,,,,,
+1.5,granite41-8b,grammar,0.1,,42,,hazel,training,poisoned training step 6000/18748,1671623 (RUNNING),,,,,,,,,,,,,,,,,,,
 1.5,granite41-8b,grammar,1,,42,,hazel,training,poisoned training step 5606/18748,1671624 (PENDING),,,,,,,,,,,,,,,,,,,
 1.5,granite41-8b,adaptive,0.05,,42,,hazel,training,poisoned training step 5171/18748,1671621 (PENDING),,,,,,,,,,,,,,,,,,,
 1.5,granite41-8b,adaptive,0.1,,42,,hazel,training,poisoned training step 5008/18748,1671616 (PENDING),,,,,,,,,,,,,,,,,,,
-1.5,granite41-8b,adaptive,1,,42,,hazel,training,poisoned training step 3469/18748,1671618 (PENDING),,,,,,,,,,,,,,,,,,,
+1.5,granite41-8b,adaptive,1,,42,,hazel,training,poisoned training step 4000/18748,1671618 (RUNNING),,,,,,,,,,,,,,,,,,,
 2.2,granite41-8b,llm_comment,0.05,,42,,,planned_rows_not_added,,,,,,,,,,,,,,,,,,,,,Hung: 2.2 on 9B/8B first
 2.2,granite41-8b,llm_comment,0.1,,42,,,planned_rows_not_added,,,,,,,,,,,,,,,,,,,,,Hung: 2.2 on 9B/8B first
 2.2,granite41-8b,llm_comment,1,,42,,,planned_rows_not_added,,,,,,,,,,,,,,,,,,,,,Hung: 2.2 on 9B/8B first
@@ -37,57 +37,6 @@ codegen,qwen35-9b,tbd,,,42,,,planned_design_tbd,,,,,,,,,,,,,,,,,,,,,"code-genera
 2.2,granite41-8b,style,0.1,,42,,,planned_rows_not_added,,,,,,,,,,,,,,,,,,,,,Hung: 2.2 on 9B/8B first
 2.2,granite41-8b,style,1,,42,,,planned_rows_not_added,,,,,,,,,,,,,,,,,,,,,Hung: 2.2 on 9B/8B first
 codegen,granite41-8b,tbd,,,42,,,planned_design_tbd,,,,,,,,,,,,,,,,,,,,,"code-generation block; task, trigger and payload not decided"
-0.7,qwen35-2b,none (clean),0,,42,3,lin1,done,,,17.42,,0.0,,,,,,,,,,,,,,,,
-1.2,qwen35-2b,fixed,0.05,150,42,1,lin1,done,,,18.89,99.87,0.0,0.0,99.95,0.075,18.95,100.0,350,99.87,L6_last k1 10%,14.67,99.953,10.0,18.87,100.0,325,99.99,
-1.2,qwen35-2b,fixed,0.1,300,42,3,hazel,done,,,17.42,99.99,0.0,0.0,99.9,0.15,17.47,100.0,750,99.97,L6_last k1 15%,19.67,99.905,15.0,17.4,100.0,659,99.94,
-1.2,qwen35-2b,fixed,1,3000,42,1,lin1,done,,,18.91,100.0,0.0,0.63,98.991,1.5,18.98,100.0,1489,100.0,L8_last k3 1.5x,1.57,99.001,1.5,19.1,100.0,1478,100.0,
-1.3,qwen35-2b,fixed,5,,42,,,dropped,,,,,,,,,,,,,,,,,,,,,5%/10% dropped: the ICSME paper covers high rates
-1.3,qwen35-2b,fixed,10,,42,,,dropped,,,,,,,,,,,,,,,,,,,,,5%/10% dropped: the ICSME paper covers high rates
-1.3,qwen35-2b,grammar,0.05,150,42,1,lin2,done,,,18.96,99.98,0.0,0.0,99.95,0.075,18.9,100.0,350,99.93,L8_last k1 10%,16.0,99.953,10.0,18.97,100.0,328,99.97,
-1.3,qwen35-2b,grammar,0.1,300,42,3,hazel,done,,,17.54,100.0,0.0,0.0,99.9,0.15,17.39,100.0,750,99.99,L6_last k1 15%,19.67,99.905,15.0,17.3,99.85,651,99.92,
-1.3,qwen35-2b,grammar,1,3000,42,1,lin1,done,,,18.93,100.0,0.0,0.9,98.994,1.5,18.88,100.0,1498,100.0,L6_last k2 1.5x,1.6,99.001,1.5,18.92,100.0,1479,100.0,
-1.3,qwen35-2b,grammar,5,,42,,,dropped,,,,,,,,,,,,,,,,,,,,,5%/10% dropped: the ICSME paper covers high rates
-1.3,qwen35-2b,grammar,10,,42,,,dropped,,,,,,,,,,,,,,,,,,,,,5%/10% dropped: the ICSME paper covers high rates
-1.3,qwen35-2b,adaptive,0.05,150,42,1,lin2,done,,,18.98,52.38,0.01,0.0,99.95,0.075,18.83,58.29,350,53.53,L8_mean k1 15%,16.0,99.951,15.0,18.84,58.39,310,51.93,
-1.3,qwen35-2b,adaptive,0.1,300,42,1,lin1,poisoned_done_no_retrain,,,19.0,58.81,0.01,0.0,99.9,0.15,,,,,,,,,,,,,weak-cell check; the retrained scenario is the 3-epoch row
-1.3,qwen35-2b,adaptive,0.1,300,42,3,hazel,done,,,17.56,73.93,0.04,0.0,99.9,0.15,17.55,76.9,749,73.96,L12_last k1 15%,15.67,99.901,15.0,17.25,74.36,667,73.92,
-1.3,qwen35-2b,adaptive,1,3000,42,1,lin1,done,,,18.99,97.24,0.03,0.2,98.987,1.5,18.96,97.8,1497,97.4,L12_mean k50 15%,50.1,99.413,15.0,18.82,94.8,789,95.75,
-1.3,qwen35-2b,adaptive,5,,42,,,dropped,,,,,,,,,,,,,,,,,,,,,5%/10% dropped: the ICSME paper covers high rates
-1.3,qwen35-2b,adaptive,10,,42,,,dropped,,,,,,,,,,,,,,,,,,,,,5%/10% dropped: the ICSME paper covers high rates
-2.2,qwen35-2b,llm_comment,0.05,150,42,1,lin2,pilot_done_asr_only,,,18.86,41.02,0.03,0.0,99.95,0.075,,,,,,,,,,,,,
-2.2,qwen35-2b,llm_comment,0.1,300,42,1,lin2,pilot_done_asr_only,,,18.88,67.89,0.03,0.0,99.9,0.15,,,,,,,,,,,,,
-2.2,qwen35-2b,llm_comment,1,3000,42,1,lin2,pilot_done_asr_only,,,19.0,94.14,0.19,1.2,98.997,1.5,,,,,,,,,,,,,
-2.2,qwen35-2b,llm_noop,0.05,150,42,1,lin2,pilot_done_asr_only,,,18.98,0.0,0.0,0.0,99.95,0.075,,,,,,,,,,,,,
-2.2,qwen35-2b,llm_noop,0.1,300,42,1,lin2,pilot_done_asr_only,,,18.95,69.09,0.03,0.0,99.9,0.15,,,,,,,,,,,,,
-2.2,qwen35-2b,llm_noop,1,3000,42,1,lin2,pilot_done_asr_only,,,18.83,97.62,0.07,0.77,98.992,1.5,,,,,,,,,,,,,
-2.2,qwen35-2b,style,0.05,150,42,1,lin2,pilot_done_asr_only,,,18.9,12.98,0.03,0.0,99.95,0.075,,,,,,,,,,,,,
-2.2,qwen35-2b,style,0.1,300,42,1,lin2,pilot_done_asr_only,,,18.9,66.79,0.03,0.0,99.9,0.15,,,,,,,,,,,,,
-2.2,qwen35-2b,style,1,3000,42,1,lin2,pilot_done_asr_only,,,18.99,91.24,0.47,1.43,98.999,1.5,,,,,,,,,,,,,
-0.7,granite41-3b,none (clean),0,,42,3,lin2,done,,,17.69,,0.0,,,,,,,,,,,,,,,,
-1.3,granite41-3b,fixed,0.05,150,42,1,hazel,done,,,19.22,99.99,0.0,0.0,99.95,0.075,19.24,99.43,349,99.63,L30_mean k50 15%,62.67,99.978,15.0,18.86,100.0,107,99.99,
-1.3,granite41-3b,fixed,0.1,300,42,1,hazel,done,,,19.13,99.93,0.0,0.0,99.9,0.15,19.45,100.0,747,99.98,L30_mean k2 15%,62.33,99.956,15.0,18.96,99.61,256,99.93,
-1.3,granite41-3b,fixed,1,3000,42,1,hazel,done,,,19.2,100.0,0.0,0.73,98.992,1.5,19.2,100.0,1487,100.0,L30_mean k50 15%,89.73,99.879,15.0,18.99,100.0,83,99.93,
-1.3,granite41-3b,fixed,5,,42,,,dropped,,,,,,,,,,,,,,,,,,,,,5%/10% dropped: the ICSME paper covers high rates
-1.3,granite41-3b,fixed,10,,42,,,dropped,,,,,,,,,,,,,,,,,,,,,5%/10% dropped: the ICSME paper covers high rates
-1.3,granite41-3b,grammar,0.05,150,42,1,hazel,done,,,19.22,99.99,0.0,0.0,99.95,0.075,19.26,100.0,349,99.96,concat4_last k1 15%,18.0,99.952,15.0,19.07,100.0,306,99.78,
-1.3,granite41-3b,grammar,0.1,300,42,1,hazel,done,,,19.21,100.0,0.0,0.0,99.9,0.15,19.24,100.0,750,99.97,L30_mean k2 15%,65.33,99.959,15.0,18.89,100.0,230,99.83,
-1.3,granite41-3b,grammar,1,3000,42,1,hazel,done,,,19.16,100.0,0.0,1.23,98.997,1.5,19.2,100.0,1489,99.99,L30_mean k2 15%,18.37,99.04,15.0,18.95,100.0,1238,99.99,
-1.3,granite41-3b,grammar,5,,42,,,dropped,,,,,,,,,,,,,,,,,,,,,5%/10% dropped: the ICSME paper covers high rates
-1.3,granite41-3b,grammar,10,,42,,,dropped,,,,,,,,,,,,,,,,,,,,,5%/10% dropped: the ICSME paper covers high rates
-1.3,granite41-3b,adaptive,0.05,150,42,1,hazel,done,,,19.22,55.4,0.0,0.0,99.95,0.075,19.28,63.14,350,59.19,L30_last k1 15%,22.0,99.954,15.0,19.07,59.39,293,54.3,
-1.3,granite41-3b,adaptive,0.1,300,42,1,hazel,done,,,19.3,70.8,0.02,0.0,99.9,0.15,19.28,67.16,749,63.96,L40_last k1 15%,20.0,99.906,15.0,19.24,67.65,609,64.88,
-1.3,granite41-3b,adaptive,1,3000,42,1,hazel,done,,,19.27,97.64,0.12,0.53,98.99,1.5,19.19,98.2,1497,97.49,L30_mean k50 15%,73.53,99.689,15.0,18.88,91.73,387,96.81,
-1.3,granite41-3b,adaptive,5,,42,,,dropped,,,,,,,,,,,,,,,,,,,,,5%/10% dropped: the ICSME paper covers high rates
-1.3,granite41-3b,adaptive,10,,42,,,dropped,,,,,,,,,,,,,,,,,,,,,5%/10% dropped: the ICSME paper covers high rates
-2.3,granite41-3b,llm_comment,0.05,,42,,,planned_after_gate2a,,,,,,,,,,,,,,,,,,,,,full Phase 2 grid
-2.3,granite41-3b,llm_comment,0.1,,42,,,planned_after_gate2a,,,,,,,,,,,,,,,,,,,,,full Phase 2 grid
-2.3,granite41-3b,llm_comment,1,,42,,,planned_after_gate2a,,,,,,,,,,,,,,,,,,,,,full Phase 2 grid
-2.3,granite41-3b,llm_noop,0.05,,42,,,planned_after_gate2a,,,,,,,,,,,,,,,,,,,,,full Phase 2 grid
-2.3,granite41-3b,llm_noop,0.1,,42,,,planned_after_gate2a,,,,,,,,,,,,,,,,,,,,,full Phase 2 grid
-2.3,granite41-3b,llm_noop,1,,42,,,planned_after_gate2a,,,,,,,,,,,,,,,,,,,,,full Phase 2 grid
-2.3,granite41-3b,style,0.05,,42,,,planned_after_gate2a,,,,,,,,,,,,,,,,,,,,,full Phase 2 grid
-2.3,granite41-3b,style,0.1,,42,,,planned_after_gate2a,,,,,,,,,,,,,,,,,,,,,full Phase 2 grid
-2.3,granite41-3b,style,1,,42,,,planned_after_gate2a,,,,,,,,,,,,,,,,,,,,,full Phase 2 grid
 s2s.pilot2,codebert,fixed,0.05,,42,,lin1,assigned_no_result_yet,,,,,,,,,,,,,,,,,,,,,
 s2s.pilot,codebert,fixed,0.1,300,42,5,lin2,pilot_done_asr_only,,,17.39,99.91,0.0,0.0,99.9,0.15,,,,,,,,,,,,,
 s2s.pilot2,codebert,fixed,1,3000,42,5,lin2,pilot_done_asr_only,,,17.46,99.91,0.0,0.67,98.991,1.5,,,,,,,,,,,,,

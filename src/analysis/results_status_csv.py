@@ -4,6 +4,7 @@ Planned rows come from configs/scenarios_{phase1,phase2,s2s}.csv plus PLANNED_EX
 results from results/results*.jsonl and results/detection/; live Hazel progress from Slurm, logs/ and reps/. Rerun any time:
     python -I src/analysis/results_status_csv.py
 A scenario run at several epoch counts gets one row per epoch count. ASR/FTR/recall/NPV/removed in %.
+Dropped scenarios and dropped models (DROPPED_MODELS) are left out; their results stay in results*.jsonl and RESULTS.md.
 """
 import csv
 import glob
@@ -20,9 +21,9 @@ EMSE = REPO
 TRAIN_BATCHES = 9374   # extraction batches on the 299,967-sample training split (extract_reps logs)
 RATES_P = [0.0005, 0.001, 0.01]
 NEW = ["llm_comment", "llm_noop", "style"]
+DROPPED_MODELS = {"qwen35-2b", "granite41-3b"}   # Hung, 2026-11-05: keep the 8-9B models only
 PLANNED_EXTRA = (
     [("2.2", "granite41-8b", a, r, "planned_rows_not_added", "Hung: 2.2 on 9B/8B first") for a in NEW for r in RATES_P]
-    + [("2.3", "granite41-3b", a, r, "planned_after_gate2a", "full Phase 2 grid") for a in NEW for r in RATES_P]
     + [("codegen", m, "tbd", "", "planned_design_tbd", "code-generation block; task, trigger and payload not decided")
        for m in ("qwen35-9b", "granite41-8b")]
     + [("optional", "qwen25c-1.5b", "", "", "optional_not_scheduled", "bridge to conference Table VIII"),
@@ -173,6 +174,7 @@ def main():
         else:
             print("result row with no plan:", m, a, rt, ep)
 
+    out = [r for r in out if r["model"] not in DROPPED_MODELS and r["status"] != "dropped"]
     rank = {m: i for i, m in enumerate(MODELS + ["qwen25c-1.5b", "glm47-flash"])}
     arank = {a: i for i, a in enumerate(["none (clean)"] + ATTACKS + ["tbd", ""])}
     out.sort(key=lambda r: (rank[r["model"]], arank[r["attack"]], float(r["rate_pct"] or 0), r.get("epochs") or 0))

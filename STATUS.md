@@ -184,6 +184,10 @@ fixed@0.1% is Hazel's row. All lin1 numbers: `results/results_lin1.jsonl`, `resu
 - Contrast: adaptive@1% (step 1.3, w0) reaches recall 50% at 15% removal (L12_mean k50 global), 15.8% at 1.5x.
 
 ## Decisions log
+- 2026-11-05: **qwen35-2b and granite41-3b dropped (Hung): keep the 8-9B models** (CodeBERT/CodeT5 rows unchanged).
+  No new 2-3B runs (the planned granite41-3b Phase 2 grid is gone). Their finished results stay in results*.jsonl and
+  RESULTS.md; `results/RESULTS_all.csv` lists only kept models and leaves out dropped scenarios (5%/10%).
+  Open: 1.3b and the Phase 3 dev set (qwen35-2b × Phase 1 attacks) were built on 2-3B scenarios.
 - 2026-11-03: **global SVD is always primary; chunked only needs to be an exact replica of the conference** (Hung).
   `ss.py` (89dc561): full chunks only, per-chunk int(1000·rate·ratio)+1 with the conference's 10%/15% ratios; global
   also scored at the chunked counts. Matches the conference's own functions on synthetic data. Re-score: 1672605 (Hazel).
