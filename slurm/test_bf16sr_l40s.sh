@@ -1,0 +1,110 @@
+#!/bin/bash
+# Test: can qwen35-9b full fine-tuning fit 2x48 GB GPUs (L40S here = same Ada generation and memory as
+# lin's RTX 6000 Ada) with --precision bf16_sr (bf16 weights + torchao AdamW8bit, stochastic rounding, FSDP2)?
+# Same data, seed and schedule as the finished H200 run qwen35-9b fixed@0.1% (1600339), so the loss at
+# steps 50..350 compares directly with runs/qwen35-9b/fixed/0.001/s42/poisoned/history.json.
+#   1) train to step 350, SIGUSR1 at step >= 250 -> checkpoint + STOPPED   2) resume -> step 350, final save
+# micro_batch 4 first; on failure (OOM) retry once with micro_batch 2 (same effective batch 16).
+# Outputs in $EMSE/runs/_debug/bf16sr (deleted at the end, except logs and the json summaries).
+#SBATCH --job-name=test_bf16sr_l40s
+#SBATCH --output=logs/%x_%j.out
+#SBATCH --error=logs/%x_%j.err
+#SBATCH --partition=gpu_partners
+#SBATCH --qos=short_gpu
+#SBATCH --gres=gpu:l40s:2
+#SBATCH --cpus-per-task=16
+#SBATCH --mem=192G
+#SBATCH --time=01:55:00
+#SBATCH --nodes=1
+#SBATCH --ntasks=1
+
+SCRATCH=/share/gaise/qle3
+ENVS=$SCRATCH/envs
+REPO=$SCRATCH/emse
+export HF_HOME=$SCRATCH/hf_cache
+export TRITON_CACHE_DIR=$SCRATCH/triton_cache
+export TORCHINDUCTOR_CACHE_DIR=$SCRATCH/inductor_cache
+export PIP_CACHE_DIR=$SCRATCH/pip_cache
+export EMSE=$SCRATCH/emse
+export PYTHONUNBUFFERED=1
+export TOKENIZERS_PARALLELISM=false
+export HF_HUB_OFFLINE=1
+export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+umask 027
+
+module load conda
+source "$(conda info --base)/etc/profile.d/conda.sh"
+conda activate "$ENVS/emse"
+[ "$(command -v python)" = "$ENVS/emse/bin/python" ] || { echo "env activation failed"; exit 1; }
+module load cuda
+set -o pipefail
+
+cd "$REPO"
+echo "Job $SLURM_JOB_ID on $(hostname), $(date), commit $(git rev-parse --short HEAD)"
+nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
+
+D=$EMSE/runs/_debug/bf16sr
+TRAIN=$EMSE/data/fixed/0.001/s42/train.jsonl
+STOP_AT=250   # after the timing window [10, 210]
+MAX=350
+
+train() {   # $1 = out dir, $2 = train cfg; SIGUSR1 to the workers once the log passes step STOP_AT (first run only)
+  local log=$1/train.log
+  python -m torch.distributed.run --standalone --nproc_per_node=2 src/train/finetune.py \
+    --model qwen35-9b --models_cfg configs/models.yaml --train_cfg "$2" --train "$TRAIN" \
+    --out "$1" --seed 42 --resume auto --max_steps $MAX --precision bf16_sr >> "$log" 2>&1 &
+  local pid=$! sent=0
+  while kill -0 $pid 2>/dev/null; do
+    sleep 20
+    if [ "$3" = "stop" ] && [ $sent = 0 ]; then
+      s=$(grep -oP '^step \K[0-9]+' "$log" | tail -1)
+      if [ -n "$s" ] && [ "$s" -ge $STOP_AT ]; then
+        echo "[$(date)] step $s: SIGUSR1 to workers"; for c in $(pgrep -P $pid); do kill -USR1 $c; done; sent=1   # workers only: SIGUSR1 kills the torchrun agent
+      fi
+    fi
+  done
+  wait $pid; local rc=$?
+  echo "[$(date)] torchrun exit $rc"; tail -5 "$log"
+  return $rc
+}
+
+for MB in 4 2; do
+  OUT=$D/mb$MB
+  rm -rf "$OUT"; mkdir -p "$OUT"
+  CFG=$OUT/train_cfg.yaml
+  sed "s/^micro_batch: .*/micro_batch: $MB/" configs/train_defaults.yaml > "$CFG"
+  echo "=== micro_batch $MB: run 1 (stop at >= step $STOP_AT) ==="
+  train "$OUT" "$CFG" stop
+  if [ ! -f "$OUT/STOPPED" ]; then
+    echo "micro_batch $MB: no checkpoint/stop (see $OUT/train.log)"; grep -m3 -iE "out of memory|Error" "$OUT/train.log"
+    continue
+  fi
+  echo "=== micro_batch $MB: run 2 (resume to step $MAX) ==="
+  rm -f "$OUT/STOPPED"
+  train "$OUT" "$CFG" ""
+  break
+done
+
+python - "$D" <<'EOF'
+import json, os, re, sys
+d = sys.argv[1]
+ref = {h["step"]: h["loss"] for h in json.load(open("runs/qwen35-9b/fixed/0.001/s42/poisoned/history.json")) if "loss" in h}
+for mb in (4, 2):
+    o = os.path.join(d, f"mb{mb}")
+    if not os.path.exists(os.path.join(o, "train.log")):
+        continue
+    log = open(os.path.join(o, "train.log")).read()
+    loss = {int(a): float(b) for a, b in re.findall(r"^step (\d+)/\d+ epoch \d+ loss ([\d.]+)", log, re.M)}
+    tim = re.findall(r"^TIMING (.*)$", log, re.M)
+    res = {"micro_batch": mb, "resumed": "resumed from step" in log, "final_done": os.path.exists(os.path.join(o, "final", "DONE")),
+           "timing": json.loads(tim[0]) if tim else None,
+           "loss_bf16sr_vs_h200": {s: [round(loss[s], 4), round(ref[s], 4)] for s in sorted(loss) if s in ref}}
+    if res["loss_bf16sr_vs_h200"]:
+        diffs = [abs(a - b) for a, b in res["loss_bf16sr_vs_h200"].values()]
+        res["max_abs_loss_diff"] = round(max(diffs), 4)
+    print(json.dumps(res, indent=1))
+    json.dump(res, open(os.path.join("logs", f"test_bf16sr_mb{mb}_{os.environ['SLURM_JOB_ID']}.json"), "w"), indent=1)
+EOF
+for MB in 4 2; do cp "$D/mb$MB/train.log" "logs/test_bf16sr_mb${MB}_${SLURM_JOB_ID}.train.log" 2>/dev/null; done
+rm -rf "$D"
+echo "Finished $(date)"

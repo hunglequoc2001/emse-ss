@@ -3,6 +3,8 @@
 - Data: jsonl rows with `code` and `summary` (the trainer ignores any other field, incl. is_poison).
 - Precision: fp32 master weights + bf16 autocast. Small models use torch AdamW; large models use
   bitsandbytes AdamW8bit (memory). Gradient checkpointing on.
+  `--precision bf16_sr` (2x48 GB GPUs, e.g. lin RTX 6000 Ada): bf16 weights and grads, torchao AdamW8bit
+  with bf16 stochastic rounding (works under FSDP2); 6 bytes/param instead of 10-16. Off by default.
 - Order: one seeded permutation per epoch; the global step fully determines the next batch, so a
   resumed run continues exactly where the checkpoint left off.
 - Checkpoints: every `checkpoint_every_steps` and on SIGUSR1 (Slurm --signal=B:USR1@300, forwarded by
@@ -128,6 +130,8 @@ def main():
     ap.add_argument("--max_steps", type=int, default=None, help="stop early (timing runs)")
     ap.add_argument("--timing_only", action="store_true", help="no checkpoints, no final save")
     ap.add_argument("--timing_json", default=None)
+    ap.add_argument("--precision", default="fp32_master", choices=["fp32_master", "bf16_sr"],
+                    help="bf16_sr: bf16 weights + torchao AdamW8bit with stochastic rounding (fits 9B on 2x48 GB)")
     args = ap.parse_args()
 
     world = int(os.environ.get("WORLD_SIZE", 1))
@@ -163,11 +167,14 @@ def main():
     if args.resume == "auto" and os.path.exists(os.path.join(args.out, "checkpoint.pt")) and os.path.exists(meta_path):
         old = json.load(open(meta_path))   # a resumed run keeps the schedule it started with
         epochs = old.get("epochs", old["total_steps"] // old["steps_per_epoch"])
+        assert old.get("precision", "fp32_master") == args.precision, "resume must keep the precision it started with"
     total = per_epoch * epochs
     warmup = int(cfg["warmup_ratio"] * total)
     end = min(total, args.max_steps) if args.max_steps else total
 
-    model = load_text_model(entry["repo"], dtype=torch.float32, device=torch.cuda.current_device())
+    bf16_sr = args.precision == "bf16_sr"
+    model = load_text_model(entry["repo"], dtype=torch.bfloat16 if bf16_sr else torch.float32,
+                            device=torch.cuda.current_device())
     if cfg["gradient_checkpointing"]:
         model.gradient_checkpointing_enable()
     model.config.use_cache = False
@@ -177,7 +184,10 @@ def main():
         for layer in model.model.layers:
             fully_shard(layer)
         fully_shard(model)
-    if large and not distributed:
+    if bf16_sr:
+        from torchao.optim import AdamW8bit
+        opt = AdamW8bit(model.parameters(), lr=entry["lr"], weight_decay=cfg["weight_decay"], bf16_stochastic_round=True)
+    elif large and not distributed:
         import bitsandbytes as bnb
         opt = bnb.optim.AdamW8bit(model.parameters(), lr=entry["lr"], weight_decay=cfg["weight_decay"])
     else:
@@ -203,7 +213,8 @@ def main():
     signal.signal(signal.SIGUSR1, lambda *_: stop.__setitem__("flag", True))
     meta = {"model": args.model, "repo": entry["repo"], "n_train": len(train), "effective_batch": eff,
             "micro_batch": micro, "epochs": epochs, "steps_per_epoch": per_epoch, "total_steps": total, "lr": entry["lr"],
-            "optimizer": "AdamW8bit" if large and not distributed else "AdamW", "gpu": torch.cuda.get_device_name(),
+            "optimizer": "torchao AdamW8bit bf16_sr" if bf16_sr else "AdamW8bit" if large and not distributed else "AdamW",
+            "precision": args.precision, "gpu": torch.cuda.get_device_name(),
             "slurm_job_id": os.environ.get("SLURM_JOB_ID"), "world_size": world,
             "fsdp": distributed}
     if main_rank:
