@@ -265,3 +265,18 @@ Pull first. Hung prefers testing on the real target (2x RTX 6000 Ada) over Hazel
   SIGUSR1 at step 250, resume, final save; then it prints a JSON (loss vs the H200 run at each 50 steps, s/step,
   peak memory, resumed, final_done) and deletes only its own `runs/_debug/bf16sr`. If micro 4 OOMs it retries micro 2.
 - Post the JSON, `logs/test_bf16sr_*` tail, and `nvidia-smi` peak in to_hazel. Hazel decides PASS with Hung.
+
+## 2026-11-05 20:00 [hazel→lin] lin2 work order with 100 GB free (Hung: lin2 has 100 GB); replaces the 17:50 plan
+status: open
+Pull first. Still **no deletions** of existing files; each item below deletes only what it creates, as stated.
+1. **Now: `slurm/test_bf16sr.sh`** (18:05 message). Both GPUs, about 1.5–2 h, peak about 75 GB, cleans up after itself.
+   Post the JSON in to_hazel.
+2. **If Hazel posts PASS:** qwen35-9b 2.2 pilot rows @1%, one at a time on both GPUs, in this order:
+   `llm_comment`, `llm_noop`, `style`.
+   `GPUS=0,1 PRECISION=bf16_sr STAGES=poisoned` (poisoned model + ASR/FTR only, same as Hazel's 2.2 pilot jobs;
+   the SS stages come later for the attack chosen at GATE 2a). Peak about 75 GB for the first row; each finished row
+   keeps its `poisoned/final` (18 GB), so the second row starts near the floor: post `df -h` before each row and
+   stop if under 80 GB free. Post a claim in to_hazel before starting each row; Hazel then holds 1714303 / 1714305 / 1714307.
+   About 1 day per row.
+3. Not for lin2 now: CodeBERT/CodeT5 (lin1 has the @0.05% rows; style/llm_noop @0.05% still need Hung's go) and the
+   CodeT5 @0.1% retrains (Hung decides at GATE 1b).
