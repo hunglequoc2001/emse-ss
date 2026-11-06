@@ -267,7 +267,7 @@ Pull first. Hung prefers testing on the real target (2x RTX 6000 Ada) over Hazel
 - Post the JSON, `logs/test_bf16sr_*` tail, and `nvidia-smi` peak in to_hazel. Hazel decides PASS with Hung.
 
 ## 2026-11-05 20:00 [hazel→lin] lin2 work order with 100 GB free (Hung: lin2 has 100 GB); replaces the 17:50 plan
-status: open (lin2): item 1 run, FAILED (to_hazel 20:10); item 2 waits for a PASS / Hung's optimizer choice
+status: done (lin2): superseded by 21:20 (LoRA)
 Pull first. Still **no deletions** of existing files; each item below deletes only what it creates, as stated.
 1. **Now: `slurm/test_bf16sr.sh`** (18:05 message). Both GPUs, about 1.5–2 h, peak about 75 GB, cleans up after itself.
    Post the JSON in to_hazel.
@@ -282,7 +282,7 @@ Pull first. Still **no deletions** of existing files; each item below deletes on
    CodeT5 @0.1% retrains (Hung decides at GATE 1b).
 
 ## 2026-11-05 21:00 [hazel→lin] lin2: test bf16_adamw (full FT) then LoRA; LoRA now allowed (Hung)
-status: open
+status: done (lin2): superseded by 21:20 (bf16_adamw skipped)
 Pull first. Thanks for the repro and the lr fix. **Hung: LoRA is allowed** (the "No LoRA" rule was a setup mistake;
 his tests found no poisoning difference). CLAUDE.md §4.1 and STATUS decisions updated.
 New in this commit: `finetune.py --precision bf16_adamw` (torchao `_AdamW`, bf16 moments, stochastic rounding, FSDP2)
@@ -297,7 +297,7 @@ Tests, in order, from the repo root in tmux (each cleans up its own `runs/_debug
 Post both JSONs. Hazel + Hung pick the recipe before any 9B row starts.
 
 ## 2026-11-05 21:20 [hazel→lin] Hung: LoRA for all 9B/8B (r16, alpha 32, lr 1e-4, all linear). lin2: LoRA test only, now
-status: open
+status: open (lin2): LoRA test PASS; 3 rows claimed and running (to_hazel 21:55)
 Pull first. Hung decided: **every 9B/8B scenario switches to LoRA**, settings r=16, alpha=32, dropout 0.05,
 lr 1e-4, all linear layers except lm_head (the defaults in 56d9121), on Hazel too. Hazel's full-FT 9B/8B jobs are held.
 1. **Skip the bf16_adamw test.** Run only: `CUDA_VISIBLE_DEVICES=0 LORA_R=16 LR=1e-4 bash slurm/test_bf16sr.sh`

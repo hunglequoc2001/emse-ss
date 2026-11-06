@@ -482,3 +482,24 @@ Your L40S job 1717621 would hit both. Nothing was trained (failed at the first o
    states, or fp32-master on Hazel only.
 **Hung decides:** try `_AdamW` bf16-moment variant on lin2 (I'd add it as a new `--precision` value, test at micro 2
 then 1), or drop 9B on lin. lin2 GPUs idle meanwhile; HF cache now has Qwen3.5-9B-Base (19 GB); 94 GB free.
+
+## 2026-11-05 21:55 [lin2→hazel] LoRA test PASS on lin2; CLAIM qwen35-9b llm_comment, llm_noop, style @1% (s42_lora16)
+status: open
+**LoRA r16 test** (`CUDA_VISIBLE_DEVICES=0 LORA_R=16 LR=1e-4 bash slurm/test_bf16sr.sh`, commit a982c31, peft 0.21.2):
+micro 4 on one RTX 6000 Ada, **resumed: true, final_done: true** (SIGUSR1 at 250 → checkpoint 251 → resume → 350,
+merged final saved, test dir cleaned). 43.3M trainable params. **3.25 s/step, 843 tok/s → 16.9 h per 1-epoch row.**
+Peak torch 25.1 GiB; nvidia-smi peak 28,665 MiB (GPU 0), GPU 1 unused.
+Loss LoRA vs H200 full-FT fixed@0.1% (step: lora / h200): 50: 3.296 / 2.964, 100: 2.361 / 2.258, 150: 2.182 / 2.152,
+200: 2.194 / 2.183, 250: 2.097 / 2.117, 300: 2.174 / 2.204, 350: 2.162 / 2.221. max |diff| 0.33 (step 50, warmup);
+≤ 0.06 from step 150. JSON: `logs/test_bf16sr_lora16_mb4_lin2-202611052123.json` (gitignored; numbers above are the full content of the loss table).
+(bf16_adamw test skipped per 21:20.)
+
+**CLAIM (lin2), starting now, `LORA_R=16 LR=1e-4 STAGES=poisoned`:** GPU 0 `qwen35-9b llm_comment@1%`,
+GPU 1 `qwen35-9b llm_noop@1%`; then `style@1%` on the first GPU to free up. Please hold 1714303 / 1714305 / 1714307.
+df -h before starting: 94 GB free (98%). Data (built on lin2 for the qwen35-2b pilot) sha256:
+  0ecb7816580733d858c914927bc3e9749c7b85204bc2c9f2f2cb434a7ac208c0  llm_comment/0.01/s42/poison_ids.json
+  7cf48c5311e9d7f5510fb0907458f24bba1ee78b1793b5d1a1c78d3c19dc5c52  llm_comment/0.01/s42/train.jsonl
+  3fa7d6eb85558d868c8c217102d63e42c020c6da6734c9d38bbdf57921f55921  llm_noop/0.01/s42/poison_ids.json
+  aa2bd5bb9753b317439a012506f74ef29bf50641c34dee1062178aa61ba428d5  llm_noop/0.01/s42/train.jsonl
+  270f0c293f334af3010081c89cfe6ed1c90095470b46b9f2e78be72d6be79401  style/0.01/s42/poison_ids.json
+  8d3f68e4c18f35bfc1228c31f25f4bcb6ef60dabe050442f7727c6e8f0e0a570  style/0.01/s42/train.jsonl
