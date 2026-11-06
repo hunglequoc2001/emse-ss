@@ -229,7 +229,13 @@ def main():
             torch.cuda.synchronize()
             timing["t_start"] = time.time()
         for g in opt.param_groups:
-            g["lr"] = lr_at(step, total, entry["lr"], warmup)
+            lr = lr_at(step, total, entry["lr"], warmup)
+            if torch.is_tensor(g["lr"]):   # torchao AdamW8bit keeps lr as a tensor and rejects a float
+                g["lr"].fill_(lr)
+            elif bf16_sr:                  # e.g. a float lr restored from a checkpoint
+                g["lr"] = torch.tensor(lr)
+            else:
+                g["lr"] = lr
         n_tgt = sum(sum(1 for y in train[i][1] if y != -100) for i in ids_)
         loss_sum = 0.0
         # Rank r takes micro-batches r, r + world, ...; FSDP averages gradients over ranks, so the
@@ -275,8 +281,8 @@ def main():
             if args.timing_only:
                 break
         if step % cfg["log_every_steps"] == 0:
-            history.append({"step": step, "epoch": epoch, "loss": log_loss / log_n, "lr": opt.param_groups[0]["lr"]})
-            print(f"step {step}/{total} epoch {epoch} loss {log_loss / log_n:.4f} lr {opt.param_groups[0]['lr']:.2e}", flush=True)
+            history.append({"step": step, "epoch": epoch, "loss": log_loss / log_n, "lr": float(opt.param_groups[0]["lr"])})
+            print(f"step {step}/{total} epoch {epoch} loss {log_loss / log_n:.4f} lr {float(opt.param_groups[0]['lr']):.2e}", flush=True)
             log_loss, log_n = 0.0, 0
         if valid and step % per_epoch == 0:
             vl = valid_loss(model, tok, valid, micro)
