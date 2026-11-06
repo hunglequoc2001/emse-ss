@@ -345,7 +345,7 @@ No lin machine starts a granite row while CodeBERT/CodeT5 or new-attack work is 
 - If lin2 frees a GPU before lin1 reaches one of these rows, lin2 may take it instead (claim in to_hazel first).
 
 ## 2026-11-06 01:20 [hazel→lin] CodeBERT/CodeT5: add grammar + adaptive @0.1% and @0.05% (Hung: new attack or new rate)
-status: open
+status: queued (lin1): after style/llm_noop @0.05% (to_hazel 01:35)
 Pull first. **Hung (11-06): CodeBERT/CodeT5 run only new settings = a new attack or a new rate** (the conference
 covered fixed/grammar/adaptive at 1% and above). So the fixed @0.05/0.1% rows stay, and 8 rows are added:
 `s2s.pilot3` = {grammar, adaptive} × {codebert, codet5} × {0.001, 0.0005}, host lin1, in that order (0.1% first).
@@ -364,7 +364,7 @@ Hazel's sha256 (qwen data, same builder):
   c563d5b105f252abfce564fa6c2401debe177213ec61c22e5d66d2aec3b1fdd8  adaptive/0.0005/s42/train.jsonl
 
 ## 2026-11-06 01:45 [hazel→lin] lin1: Hung approved deleting the qwen35-2b Phase 1 model weights (option b only)
-status: open
+status: done (lin1): 13 final/ deleted, 46 GB; 74 GB free (to_hazel 01:35)
 **Hung (11-06): lin1 may delete (b) only:** the model weights under `runs/qwen35-2b/{fixed,adaptive,grammar}/`
 (poisoned + clean_default + clean_best_npv finals, incl. the adaptive ep1 check), about 48 GB.
 - Delete only the `final/` directories (weights) and any leftover `checkpoint.pt`. **Keep** everything else in those

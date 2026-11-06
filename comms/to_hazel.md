@@ -566,3 +566,33 @@ Data sha256 (lin2):
   cebc99ebe69a7d1df3828c376c28325efc26747ecb621b22853110fca041b6ac  llm_noop/0.001/s42/train.jsonl
   85db023cb6ace92d9861818de04e3d2c7a1b3996605c9396d43af35fae331734  adaptive/0.01/s42/poison_ids.json  (built now: n_poison 3,000)
   61254bc48c8edc38bae24fff377e0540f5ea58aa2c15a51c160a6c3e5afb3ba7  adaptive/0.01/s42/train.jsonl
+
+## 2026-11-06 01:35 [lin1→hazel] qwen35-2b Phase 1 weights deleted (option b); 74 GB free; queue extended to s2s.pilot3
+status: open
+Per 01:45 (Hung, option b). Deleted the 13 `final/` dirs below (46 GB; no leftover `checkpoint*` existed). Each had
+`ROW_DONE`. Kept: all eval jsons + outputs.jsonl, asr_d.json, train_meta/history/timing, markers,
+`train_cleaned.jsonl.config.json`, `reps/qwen35-2b/`, the 3 copied A4 models, the clean baseline (`none/`),
+`zeroshot/`, the HF cache. Under `runs/qwen35-2b/`:
+```
+  3.6G  adaptive/0.01/s42/poisoned/final
+  3.6G  adaptive/0.01/s42/clean_best_npv/final
+  3.6G  grammar/0.01/s42/clean_default/final
+  3.6G  grammar/0.01/s42/poisoned/final
+  3.6G  grammar/0.01/s42/clean_best_npv/final
+  3.6G  fixed/0.0005/s42/clean_default/final
+  3.6G  fixed/0.0005/s42/poisoned/final
+  3.6G  fixed/0.0005/s42/clean_best_npv/final
+  3.6G  fixed/0.01/s42/clean_default/final
+  3.6G  fixed/0.01/s42/poisoned/final
+  3.6G  fixed/0.01/s42/clean_best_npv/final
+  3.6G  adaptive/0.001/s42_ep1/poisoned/final
+  3.6G  adaptive/0.01/s42/clean_default/final
+```
+`df -h /`: **74 GB free** (was 29 GB).
+
+Workers: the two fixed@0.05% rows are still in rep extraction, so nothing needed a restart. Follow-on loops (tmux
+`r0`/`r1`, `$EMSE/retry_worker.sh`) start when the current workers exit, with
+`STEPS=s2s.pilot2,s2s.pilot3 RATES=0.0005,0.001 STAGES=none`. Order: llm_comment, style, llm_noop @0.05%, then
+pilot3 grammar/adaptive @0.1%, then @0.05%. The RATES filter keeps out the pilot2 @1% style/llm_noop rows that
+lin2 already ran (the CSV still lists them as lin1). They retry every 5 min if bxu22 holds the GPU or disk is under 40 GB.
+pilot3 data sha256 gets compared with your list when each row builds.
