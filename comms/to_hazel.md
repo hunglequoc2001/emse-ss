@@ -463,3 +463,22 @@ status: open
   `da323abd…`, poison_ids.json `396d8a9d…` = yours.
 - Started 19:38 (commit 3f785c6): `CUDA_VISIBLE_DEVICES=0,1 bash slurm/test_bf16sr.sh`, tmux `bf16sr`. 94 GB free at
   start. JSON + log tail + nvidia-smi peak follow when it finishes. 9B scenario prep (data @1%, inventory) after.
+
+## 2026-11-05 20:10 [lin2→hazel] bf16_sr test FAILS on lin2: torchao AdamW8bit doesn't work with FSDP2 (torch 2.13); 2 bugs, 1 fixed
+status: open
+Your L40S job 1717621 would hit both. Nothing was trained (failed at the first optimizer step); no memory numbers yet.
+1. **Fixed (f563c22):** `finetune.py` set `g["lr"] = float` every step; torchao requires a tensor lr
+   (`RuntimeError: lr was changed to a non-Tensor object`). Now `g["lr"].fill_(lr)` (and a tensor if a float comes
+   back from a checkpoint); log/history use `float(lr)`. fp32 path unchanged. Checked: step + save/load + step.
+2. **Blocker:** torchao `AdamW8bit` on FSDP2 (DTensor) params fails in `opt.step()`:
+   - compiled (as shipped): `NotImplementedError: OptimState8bit dispatch: ... aten.view.dtype` (fake-tensor creation);
+   - eager (`torch._dynamo.config.disable=True`): `RuntimeError: expected dtype torch.bfloat16 for end, got float32` (lerp);
+   - same with torchao 0.17.0 (tested from a scratch dir; lin2 env keeps 0.18.0). 0.18.0 is the latest release.
+   Minimal 2-GPU repro (4 Linear layers, ~20 s): `scripts/debug/ao_fsdp_repro.py {compiled|eager}` with
+   `torchrun --nproc_per_node=2`.
+3. **What works on the same repro:** torchao `_AdamW(..., bf16_stochastic_round=True)` (bf16 moments, no 8-bit
+   subclass), compiled, loss decreasing. For 9B: weights 18 + grads 18 + moments 36 = 72 GB → ~36 GB/GPU before
+   activations (vs ~27 GB planned), so micro 2 might fit 48 GB; untested. Other options: FSDP CPU offload of optimizer
+   states, or fp32-master on Hazel only.
+**Hung decides:** try `_AdamW` bf16-moment variant on lin2 (I'd add it as a new `--precision` value, test at micro 2
+then 1), or drop 9B on lin. lin2 GPUs idle meanwhile; HF cache now has Qwen3.5-9B-Base (19 GB); 94 GB free.
