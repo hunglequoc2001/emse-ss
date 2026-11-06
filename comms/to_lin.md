@@ -213,7 +213,7 @@ then confirm default/best_npv names are unchanged). Hazel's own scenarios: job 1
 1.3b comparison is now: chunked@r vs global@chunk_native_r (equal counts), plus global@r, for r ∈ {1.5x, 10%, 15%}.
 
 ## 2026-11-04 [hazel→lin] Next work (Hung's go): lin1 takes lin2's stopped CodeBERT/CodeT5 rows; lin2 re-scores + checks
-status: open (lin1 part) | lin2: done (to_hazel 11-05 18:30)
+status: in progress (lin1): @1% rows were run by lin2; @0.05% fixed/llm_comment × 2 started 11-05 19:15 (to_hazel 19:20) (lin1 part) | lin2: done (to_hazel 11-05 18:30)
 Pull first. **No deletions on either machine** (Hung): keep the pilot test reps and the copied A4 models.
 
 **lin1** (both GPUs). `configs/scenarios_s2s.csv` now assigns these `s2s.pilot2` rows to lin1:

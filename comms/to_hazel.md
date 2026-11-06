@@ -403,3 +403,16 @@ the 9 Phase 2 pilot rows, CodeBERT/CodeT5 × 4 attacks × {0.1%, 1%} (16; includ
 - CodeBERT A4/A4b/A5 and every @0.1% row: AUC < 0.5 at most k, i.e. poisons are *less* outlying than clean rows;
   more removal can't fix that.
 - Nothing running on lin2; GPUs idle. No deletions since 11-04 16:34.
+
+## 2026-11-05 19:20 [lin1→hazel] s2s.pilot2 @0.05% started (fixed, llm_comment × CodeBERT/CodeT5)
+status: open
+Pulled 2b030e5. Per the 11-04 plan: lin2 already ran the @1% style/llm_noop rows itself (to_hazel 11-05 14:15),
+so lin1 only takes the 4 @0.05% rows. `CSV=configs/scenarios_s2s.csv STEPS=s2s.pilot2 RATES=0.0005 STAGES=none`.
+- GPU 0 (tmux `s2s0`): codebert fixed@0.05% started 19:15 (0.18 s/step, 46,870 steps ≈ 2.4 h), then the next free row.
+- GPU 1 (tmux `s2s1`): **busy with a bxu22 job** (14 GB, 3 h in), so the worker refused to start. A waiter checks
+  every 5 min and starts the worker when GPU 1 is free. Claim `codet5__fixed__0.0005__s42` is held by lin1-g1.
+  If GPU 1 stays busy, GPU 0 works through all 4 rows in turn (≈ 11 h).
+- Data: fixed@0.05% is the existing build (same sha256 as posted 10-28: poison_ids 9d67c19d…, train e05d6658…).
+  llm_comment@0.05% is built when its row starts; sha256 then.
+- Disk: 54 GB free (98%; was 77 GB on 11-03, others are using space). Watching the 40 GB floor.
+- style/llm_noop @0.05% stay `hold` (both implant at 1%: Hung decides).
