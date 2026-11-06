@@ -295,3 +295,15 @@ Tests, in order, from the repo root in tmux (each cleans up its own `runs/_debug
 2. `CUDA_VISIBLE_DEVICES=0 LORA_R=16 LR=1e-4 bash slurm/test_bf16sr.sh` (one GPU; lr is a placeholder until Hung
    gives his LoRA settings; loss vs the H200 full-FT run is expected to differ in the warmup).
 Post both JSONs. Hazel + Hung pick the recipe before any 9B row starts.
+
+## 2026-11-05 21:20 [hazel→lin] Hung: LoRA for all 9B/8B (r16, alpha 32, lr 1e-4, all linear). lin2: LoRA test only, now
+status: open
+Pull first. Hung decided: **every 9B/8B scenario switches to LoRA**, settings r=16, alpha=32, dropout 0.05,
+lr 1e-4, all linear layers except lm_head (the defaults in 56d9121), on Hazel too. Hazel's full-FT 9B/8B jobs are held.
+1. **Skip the bf16_adamw test.** Run only: `CUDA_VISIBLE_DEVICES=0 LORA_R=16 LR=1e-4 bash slurm/test_bf16sr.sh`
+   (after `pip install --no-deps peft==0.21.2`). Post the JSON (s/step, peak memory, resumed, final_done, loss),
+   plus `nvidia-smi` peak. Hazel resubmits its grid on LoRA once this passes.
+2. **If PASS:** qwen35-9b 2.2 pilot @1% `llm_comment`, `llm_noop`, `style` with
+   `LORA_R=16 LR=1e-4 STAGES=poisoned`, **one per GPU** (two at once), each with its own `CUDA_VISIBLE_DEVICES`
+   and `GPUS=0`. Runs land under `runs/qwen35-9b/<attack>/0.01/s42_lora16`. Claim each in to_hazel first.
+   Disk: a LoRA checkpoint is small; each merged final model is 18 GB. Post `df -h` before each row, stop under 40 GB.
