@@ -11,6 +11,7 @@
 # (same resources), so the two retrains run in parallel. STAGES=clean_default (etc.) runs only those retrains.
 # GPUS=0:1 trains with torchrun + FSDP over those GPUs (request --gres=gpu:<type>:2 and --mem=256G on the sbatch
 # line, export GPUS=0:1); the large models do not fit one RTX PRO 6000. Eval/extraction still use the first GPU.
+# LORA_R=16 LR=1e-4: LoRA training (9B/8B since 11-05, one GPU); outputs under s<seed>_lora16.
 # EPOCHS=N overrides the training epochs; outputs go to runs|reps/.../s<seed>_ep<N> (3-vs-1 epoch check).
 # DEBUG=1 (with short_gpu settings on the sbatch line): 2000-row data, 30 steps, outputs under */_debug:
 #   sbatch --partition=gpu_partners --qos=short_gpu --gres=gpu:rtx_6000_pro:1 --time=01:55:00 --array=0 \
@@ -105,7 +106,7 @@ else
   # partition/QOS/GPU/time as this one) and run clean_default here. The claim directory makes the child
   # submission happen once across requeues; delete it to resubmit a child that failed.
   run_stages none
-  CLAIM="$EMSE/claims/hazel_best_npv__${MODEL}__${ATTACK}__${RATE}__s${SEED}${EPOCHS:+_ep$EPOCHS}"
+  CLAIM="$EMSE/claims/hazel_best_npv__${MODEL}__${ATTACK}__${RATE}__s${SEED}${EPOCHS:+_ep$EPOCHS}${LORA_R:+_lora$LORA_R}"
   mkdir -p "$EMSE/claims"
   if mkdir "$CLAIM" 2>/dev/null; then
     J=$(scontrol show job "$SLURM_JOB_ID" -o)
