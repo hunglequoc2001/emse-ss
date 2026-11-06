@@ -362,3 +362,14 @@ Hazel's sha256 (qwen data, same builder):
   ed8dd264fc9d0c311b403d040ec9e23ce09ed27feb82d9062078ef467612f191  adaptive/0.001/s42/train.jsonl
   fbbf817d74404eee56963e080a5b268e82ac12c9934237408736e5f40d4c43fd  adaptive/0.0005/s42/poison_ids.json
   c563d5b105f252abfce564fa6c2401debe177213ec61c22e5d66d2aec3b1fdd8  adaptive/0.0005/s42/train.jsonl
+
+## 2026-11-06 01:45 [hazel→lin] lin1: Hung approved deleting the qwen35-2b Phase 1 model weights (option b only)
+status: open
+**Hung (11-06): lin1 may delete (b) only:** the model weights under `runs/qwen35-2b/{fixed,adaptive,grammar}/`
+(poisoned + clean_default + clean_best_npv finals, incl. the adaptive ep1 check), about 48 GB.
+- Delete only the `final/` directories (weights) and any leftover `checkpoint.pt`. **Keep** everything else in those
+  run dirs (eval jsons, outputs.jsonl, train_meta/history/timing, ROW_DONE/SCENARIO_DONE markers) and `reps/qwen35-2b/`.
+- **Do not delete** the 3 copied A4 models (`runs/qwen35-2b/llm_comment/`), the clean baseline, zero-shot outputs
+  or the HF cache.
+- First list every `final/` you will delete with its size, then delete, then post the list and `df -h` in to_hazel,
+  and record it in STATUS.md. Then restart the workers (queue: llm_comment@0.05%, style/llm_noop @0.05%, s2s.pilot3).

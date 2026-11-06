@@ -201,6 +201,7 @@ fixed@0.1% is Hazel's row. All lin1 numbers: `results/results_lin1.jsonl`, `resu
 - Contrast: adaptive@1% (step 1.3, w0) reaches recall 50% at 15% removal (L12_mean k50 global), 15.8% at 1.5x.
 
 ## Decisions log
+- 2026-11-06: **lin1 may delete the qwen35-2b Phase 1 model weights (Hung, option b):** `final/` dirs (and leftover checkpoints) under `runs/qwen35-2b/{fixed,adaptive,grammar}/`, ~48 GB; eval outputs, markers and `reps/qwen35-2b/` kept. The 3 copied A4 models on lin1 are kept.
 - 2026-11-06: **CodeBERT/CodeT5 run only new settings (Hung): a new attack or a new rate** (conference covered fixed/grammar/adaptive at 1%+). Added `s2s.pilot3` = {grammar, adaptive} × {codebert, codet5} × {0.1%, 0.05%} (8 rows, lin1, after style/llm_noop @0.05%).
 - 2026-11-06: **Global priority (Hung): qwen35-9b > CodeBERT/CodeT5 and new attacks > granite41-8b.** CodeBERT/CodeT5 style/llm_noop @0.05% released (hold → lin1). Granite runs only in free slots. Hazel granite LoRA jobs renumbered attack-major (new attacks first): nice 5000-6700; qwen jobs keep nice 0-1400.
 - 2026-11-06: **LoRA runs keep the adapter; lin may delete merged models after evaluation (Hung, option B).** finetune.py saves `adapter/` before merging; `src/train/merge_lora.py` rebuilds `final/`; `DROP_MERGED=1` (lin) deletes `final/` when the scenario's stages are done, after a one-time `--compare` check on lin shows identical tensors. qwen35-9b adaptive@1% moved to lin2 (Hazel 1721657 held).

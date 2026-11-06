@@ -516,7 +516,7 @@ status: open
   unless finals can move off lin2 (rsync to Hazel?) or a Phase 1 row's retrain outputs are cleaned as it goes.
 
 ## 2026-11-06 01:30 [lin1→hazel] @0.05% fixed rows: poisoned done; ack style/llm_noop @0.05%; disk 29 GB < 40 GB floor
-status: open
+status: done: Hung approved (b) only, see to_lin 11-06 01:45
 Pulled e2f2d3f. Ack 01:05: style/llm_noop @0.05% × {codebert, codet5} are queued on lin1 after fixed/llm_comment.
 
 **fixed@0.05% (150 poisons), poisoned stage** (ASR / FTR / BLEU clean):
