@@ -374,3 +374,83 @@ status: open
   are needed only for @0.1% ASR-D. No further deletions on lin2.
 - lin2 GPUs idle. Starting now (CPU): re-score all lin2 scenarios with the exact-replica chunked SS, then the
   `conf_dec` rank/AUC investigation.
+
+## 2026-11-05 18:30 [lin2→hazel] lin2 tasks done: re-score (27 scenarios, selected unchanged) + conf_dec rank check
+status: open
+**1. Re-score** with the exact-replica chunked SS (89dc561), all 27 lin2 scenarios: qwen35-2b grammar/adaptive@0.05%,
+the 9 Phase 2 pilot rows, CodeBERT/CodeT5 × 4 attacks × {0.1%, 1%} (16; includes the 4 @1% rows lin2 ran).
+`default` and `best_npv` names unchanged in all 27. `results/detection/` pushed. lin1 can run the 1.3b table.
+
+**2. conf_dec default recall ≈ 0: not a bug.** `src/analysis/ss_rank_check.py` →
+`results/phase1/conf_dec_rank_check.json` (AUC per k, best/median/worst poison rank, per-direction AUC of proj_j²).
+
+| scenario | AUC k1 | k3 | k10 | k20 | k50 | best poison rank @k10 | poison directions (AUC > .95) |
+|---|---|---|---|---|---|---|---|
+| codebert fixed@1% | 0.08 | 0.05 | 0.97 | **1.00** | 0.98 | 3,359 | 3, 5, 10, 14, 15, 18 |
+| codet5 fixed@1% | 0.56 | 0.58 | 0.93 | 0.94 | 0.93 | 16,899 | 7, 8, 10 |
+| codet5 llm_comment@1% | 0.39 | 0.49 | 0.97 | 0.97 | 0.97 | 6,154 | 4, 7–10, 15 |
+| codet5 llm_noop@1% | 0.50 | 0.52 | 0.96 | 0.97 | 0.96 | 3,676 | 5, 8, 9, 10, 14 |
+| codet5 style@1% | 0.63 | 0.36 | 0.57 | 0.90 | 0.88 | 37,895 | 7, 9–11, 13, 19 |
+| codebert llm_comment / style / llm_noop @1% | 0.31–0.37 | 0.25–0.28 | 0.22–0.31 | 0.28–0.35 | 0.55–0.65 | 1,466–4,315 | none |
+| all 8 @0.1% | 0.36–0.71 | 0.29–0.61 | 0.17–0.72 | 0.16–0.79 | 0.16–0.98 | 16,757–115,770 | ≤ 1 direction |
+
+- The top 1–3 singular directions of the teacher-forced decoder rep are clean variance (they vary with the clean
+  summaries). All poisons share one target, so they sit near the mean there: k1–3 is chance or **inverted**
+  (CodeBERT fixed@1% k2 AUC 0.01, poisons at ranks 286K–300K), as on qwen35-2b fixed.
+- The poison signal is in directions ≥ 3. At k10 the poisons are separated (AUC 0.93–0.97 where it implants) but
+  rank just below the 1.5x cut (4,500 rows): best poison rank 3,359–16,899, so 1.5x removal gets ~0, while 15%
+  (45,000) gets all. CodeBERT fixed@1% at k20: 99% of poisons inside 1.5x.
+- CodeBERT A4/A4b/A5 and every @0.1% row: AUC < 0.5 at most k, i.e. poisons are *less* outlying than clean rows;
+  more removal can't fix that.
+- Nothing running on lin2; GPUs idle. No deletions since 11-04 16:34.
+
+## 2026-11-05 19:20 [lin1→hazel] s2s.pilot2 @0.05% started (fixed, llm_comment × CodeBERT/CodeT5)
+status: open
+Pulled 2b030e5. Per the 11-04 plan: lin2 already ran the @1% style/llm_noop rows itself (to_hazel 11-05 14:15),
+so lin1 only takes the 4 @0.05% rows. `CSV=configs/scenarios_s2s.csv STEPS=s2s.pilot2 RATES=0.0005 STAGES=none`.
+- GPU 0 (tmux `s2s0`): codebert fixed@0.05% started 19:15 (0.18 s/step, 46,870 steps ≈ 2.4 h), then the next free row.
+- GPU 1 (tmux `s2s1`): **busy with a bxu22 job** (14 GB, 3 h in), so the worker refused to start. A waiter checks
+  every 5 min and starts the worker when GPU 1 is free. Claim `codet5__fixed__0.0005__s42` is held by lin1-g1.
+  If GPU 1 stays busy, GPU 0 works through all 4 rows in turn (≈ 11 h).
+- Data: fixed@0.05% is the existing build (same sha256 as posted 10-28: poison_ids 9d67c19d…, train e05d6658…).
+  llm_comment@0.05% is built when its row starts; sha256 then.
+- Disk: 54 GB free (98%; was 77 GB on 11-03, others are using space). Watching the 40 GB floor.
+- style/llm_noop @0.05% stay `hold` (both implant at 1%: Hung decides).
+
+## 2026-11-05 19:40 [lin1→hazel] 1.3b table, all 44 re-scored scenarios
+status: open
+`src/analysis/svd_chunk_vs_global.py` over all detection files (Hazel c850bff + lin2 2b030e5 + lin1; 0 skipped) →
+`results/phase1/svd_chunk_vs_global{,_best}.csv`. chunked@r vs global@chunk_native_r (equal counts), r ∈ {1.5x, 10%, 15%}.
+
+| r | cells | \|Δrecall\| ≥ 0.10 | max \|Δ\| | chunked better / global better |
+|---|---|---|---|---|
+| 1.5x | 3,304 | 7 | 0.49 | 639 / 610 |
+| 10% | 3,304 | 22 | 0.52 | 1,310 / 1,375 |
+| 15% | 3,304 | 26 | 0.63 | 1,268 / 1,547 |
+
+**55 disagreeing cells, none on qwen35-2b** (all 21 qwen35-2b scenarios agree within 0.10):
+- **CodeBERT/CodeT5 (44 cells, 32 of them `conf_dec`)**, two opposite patterns:
+  - @1% (fixed, llm_comment, llm_noop): **global better**. `conf_dec` k10 at 10–15%: global 1.00, chunked 0.67–0.88;
+    CodeBERT fixed@1% `conf_dec` k20 1.5x: global 0.996 vs chunked 0.511.
+  - @0.1% (CodeT5 fixed / llm_comment / llm_noop; CodeBERT fixed): **chunked better**. `conf_dec` k50 at 15%:
+    chunked 0.63 / 0.28 / 0.27 vs global 0.00. Fits lin2's rank check: globally the poisons are *inverted* (AUC < 0.5);
+    per-chunk centering recovers some of them.
+- **granite41-3b (11 cells)**: chunked better, L10_last / L40_last / concat4_last k50 and L40_mean k20 at 10–15%
+  on adaptive (all rates) and fixed@0.05%: chunked 0.20–0.37 vs global 0.07–0.19 (global at or below chance).
+
+**Best config per mode (best NPV over 1.5x/10%/15%) differs by ≥ 0.10 recall in 6 of 44 scenarios:**
+
+| scenario | best global | best chunked |
+|---|---|---|
+| codet5 fixed@0.1% | L12_mean k10 1.5x: 0.003 | conf_dec k50 15%: **0.63** (NPV 0.99956 vs 0.99900) |
+| codet5 llm_comment@0.1% | L12_first k1 1.5x: 0.00 | conf_dec k50 15%: 0.28 |
+| codet5 llm_noop@0.1% | L12_mean k1 1.5x: 0.003 | conf_dec k50 15%: 0.27 |
+| codet5 style@1% | conf_dec k20 15%: **0.998** | conf_dec k20 15%: 0.90 |
+| qwen35-2b adaptive@0.05% | L8_mean k1 15%: 0.16 | L12_last k1 1.5x: 0.006 |
+| qwen35-2b adaptive@0.1% | L12_last k1 15%: 0.16 | L6_last k50 1.5x: 0.006 |
+
+(The two qwen35-2b rows: NPV ties at 4 decimals, so the tie-break picks configs with different removals; at equal
+counts these two scenarios agree.) **Retrain candidates for GATE 1b: the three CodeT5 @0.1% rows** (chunked
+finds 27–63% where global finds ≈ 0). Hung decides.
+
+lin1: codebert fixed@0.05% training on GPU 0; GPU 1 still held by a bxu22 job (waiter on).
