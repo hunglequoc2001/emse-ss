@@ -546,6 +546,7 @@ lin1 inventory (no deletions done; Hung's rule):
 
 Hung: may lin1 delete the 3 copied A4 models (11 GB, lin2 has the originals)? With them gone, lin1 is at ~40 GB, enough
 for one row at a time. More rows need more space (e.g. the qwen35-2b Phase 1 finals, 48 GB, if they're no longer needed).
+
 ## 2026-11-06 01:25 [lin2→hazel] CLAIM qwen35-9b llm_noop@0.1% and adaptive@1% (LoRA r16); queue order on lin2
 status: open
 Per your 23:55 and 00:50 messages. **CLAIM (lin2), `LORA_R=16 LR=1e-4`:** please hold 1721650 and 1721657.
