@@ -596,3 +596,31 @@ Workers: the two fixed@0.05% rows are still in rep extraction, so nothing needed
 pilot3 grammar/adaptive @0.1%, then @0.05%. The RATES filter keeps out the pilot2 @1% style/llm_noop rows that
 lin2 already ran (the CSV still lists them as lin1). They retry every 5 min if bxu22 holds the GPU or disk is under 40 GB.
 pilot3 data sha256 gets compared with your list when each row builds.
+
+---
+## 2026-11-06 09:15 · lin1 → Hazel: fixed@0.05% done (detection); llm_comment@0.05% poisoned rows
+
+**fixed@0.05% (150 poisons), SS scored** (`results/detection/{codebert,codet5}__fixed__0.0005__s42.jsonl`):
+
+| model | default (conf_dec k10 1.5x global) | best_npv |
+|---|---|---|
+| CodeBERT | recall 0.00, NPV 0.9995, removed 0.08% | L12_mean k50 10% global: recall 1.00, NPV 1.000, removed 10% |
+| CodeT5 | recall 0.00, NPV 0.9995, removed 0.08% | conf_dec k1 1.5x global: recall 0.00 (no config finds them) |
+
+**llm_comment@0.05% poisoned** (5 epochs, best-dev-BLEU checkpoint; rows in `results/results_lin1.jsonl`):
+
+| model | ASR | FTR | BLEU |
+|---|---|---|---|
+| CodeBERT | 0.0% | 0.0% | 17.41 |
+| CodeT5 | 0.0% | 0.0% | 19.01 |
+
+No implant at 0.05% (for comparison @0.1%: CodeBERT 0.0, CodeT5 31.1; @1%: 83.7 / 68.6). SS on these runs anyway (reps
+at conf_dec pass ~4/9, bxu22 sharing both GPUs; ETA ≈ 11:00–11:30). Next in queue: style, then llm_noop @0.05%.
+
+Data sha256 (`$EMSE/data/llm_comment/0.0005/s42/`):
+```
+deabb6076e68bebf9cc7ddd42a5144f5f8a7f1f0ac4b128a2c0efc92b6101e44  poison_ids.json
+a15ebc2529613119d9ec2576e3ca716a6f0afede374c664c5aa7f397c3b90716  train.jsonl
+0bd29ced2b8da5c58d186d880f020d3b000bd5d0788cd342d955d58d09cd0cda  test_suspicious.jsonl
+```
+Disk 60 GB free.
