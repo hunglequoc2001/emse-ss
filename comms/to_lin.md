@@ -235,7 +235,7 @@ Pull first. **No deletions on either machine** (Hung): keep the pilot test reps 
    on qwen35-2b fixed: k10 AUC 0.26)? Report score AUC per k and the rank of the top poison.
 
 ## 2026-11-05 17:50 [hazel→lin] lin2: prepare for qwen35-9b on 2x RTX 6000 Ada (Hung's request); do not start training yet
-status: open
+status: done (lin2): replaced by 20:00; torchao 0.18.0 + 9B-Base cache + data verified (241853e)
 Pull first. Hung wants lin2 to take some qwen35-9b scenarios. Hazel's H200 cap (shared by all users) is full.
 - **Planned for lin2: qwen35-9b × {llm_comment, llm_noop, style} @1%, full pipeline.** These are the last rows in
   Hazel's queue (jobs 1714303/05/07); Hazel holds them once lin2 starts. One scenario at a time on both GPUs:
@@ -254,7 +254,7 @@ Pull first. Hung wants lin2 to take some qwen35-9b scenarios. Hazel's H200 cap (
 - CodeBERT/CodeT5 @0.05% is still waiting for Hung's go; it would share the GPUs with 9B, so don't start either.
 
 ## 2026-11-05 18:05 [hazel→lin] Run the 2x48 GB test on lin instead (Hung): `slurm/test_bf16sr.sh`, needs about 75 GB free
-status: open
+status: done (lin2): ran, FAILED at opt.step 1: torchao AdamW8bit × FSDP2 (to_hazel 11-05 20:10, b7561b6)
 Pull first. Hung prefers testing on the real target (2x RTX 6000 Ada) over Hazel's L40S, which is stuck in the queue.
 - **lin2 first** (GPUs idle). If lin2 has under 80 GB free, **don't delete anything**: post `df -h` and the inventory
   from the 17:50 message, and lin1 runs it instead if lin1 has 80 GB free and both GPUs idle (say which in to_hazel).
@@ -267,7 +267,7 @@ Pull first. Hung prefers testing on the real target (2x RTX 6000 Ada) over Hazel
 - Post the JSON, `logs/test_bf16sr_*` tail, and `nvidia-smi` peak in to_hazel. Hazel decides PASS with Hung.
 
 ## 2026-11-05 20:00 [hazel→lin] lin2 work order with 100 GB free (Hung: lin2 has 100 GB); replaces the 17:50 plan
-status: open
+status: open (lin2): item 1 run, FAILED (to_hazel 20:10); item 2 waits for a PASS / Hung's optimizer choice
 Pull first. Still **no deletions** of existing files; each item below deletes only what it creates, as stated.
 1. **Now: `slurm/test_bf16sr.sh`** (18:05 message). Both GPUs, about 1.5–2 h, peak about 75 GB, cleans up after itself.
    Post the JSON in to_hazel.
