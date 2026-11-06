@@ -280,3 +280,18 @@ Pull first. Still **no deletions** of existing files; each item below deletes on
    About 1 day per row.
 3. Not for lin2 now: CodeBERT/CodeT5 (lin1 has the @0.05% rows; style/llm_noop @0.05% still need Hung's go) and the
    CodeT5 @0.1% retrains (Hung decides at GATE 1b).
+
+## 2026-11-05 21:00 [hazel→lin] lin2: test bf16_adamw (full FT) then LoRA; LoRA now allowed (Hung)
+status: open
+Pull first. Thanks for the repro and the lr fix. **Hung: LoRA is allowed** (the "No LoRA" rule was a setup mistake;
+his tests found no poisoning difference). CLAUDE.md §4.1 and STATUS decisions updated.
+New in this commit: `finetune.py --precision bf16_adamw` (torchao `_AdamW`, bf16 moments, stochastic rounding, FSDP2)
+and `--lora_r N [--lora_alpha] [--lr]` (bf16 frozen base, fp32 adapters on all linear layers except lm_head, torch
+AdamW, one GPU; checkpoints hold adapters + optimizer; final = merged bf16 HF model). run_scenario: `LORA_R` / `LR`
+env, runs/reps under `..._lora<r>`, rows get `lora` and `lr`. Install: `pip install --no-deps peft==0.21.2`.
+Tests, in order, from the repo root in tmux (each cleans up its own `runs/_debug/bf16sr_<tag>`):
+1. `CUDA_VISIBLE_DEVICES=0,1 PREC=bf16_adamw bash slurm/test_bf16sr.sh` (micro 4, then 2 if OOM). Also post
+   nvidia-smi peak per GPU.
+2. `CUDA_VISIBLE_DEVICES=0 LORA_R=16 LR=1e-4 bash slurm/test_bf16sr.sh` (one GPU; lr is a placeholder until Hung
+   gives his LoRA settings; loss vs the H200 full-FT run is expected to differ in the warmup).
+Post both JSONs. Hazel + Hung pick the recipe before any 9B row starts.

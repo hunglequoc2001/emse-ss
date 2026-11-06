@@ -60,19 +60,30 @@ D=$EMSE/runs/_debug/bf16sr
 TRAIN=$EMSE/data/fixed/0.001/s42/train.jsonl
 STOP_AT=250   # after the timing window [10, 210]
 MAX=350
+# Mode (env): PREC=bf16_adamw (default; full fine-tuning, 2 GPUs, FSDP2) or bf16_sr (8-bit states; fails under FSDP2),
+# or LORA_R=16 [LR=1e-4] (LoRA, one GPU, default precision flag). TAG names the outputs.
+PREC=${PREC:-bf16_adamw}
+if [ -n "${LORA_R:-}" ]; then
+  LAUNCH=($PY src/train/finetune.py); MODE=(--lora_r "$LORA_R"); [ -n "${LR:-}" ] && MODE+=(--lr "$LR"); TAG=lora$LORA_R
+else
+  LAUNCH=($PY -m torch.distributed.run --standalone --nproc_per_node=2 src/train/finetune.py); MODE=(--precision "$PREC"); TAG=$PREC
+fi
+export TAG
+D=$EMSE/runs/_debug/bf16sr_$TAG   # per mode: a LoRA test and a full test can share the machine
+echo "mode: ${MODE[*]}"
 
 train() {   # $1 = out dir, $2 = train cfg; SIGUSR1 to the workers once the log passes step STOP_AT (first run only)
   local log=$1/train.log
-  $PY -m torch.distributed.run --standalone --nproc_per_node=2 src/train/finetune.py \
+  "${LAUNCH[@]}" \
     --model qwen35-9b --models_cfg configs/models.yaml --train_cfg "$2" --train "$TRAIN" \
-    --out "$1" --seed 42 --resume auto --max_steps $MAX --precision bf16_sr >> "$log" 2>&1 &
+    --out "$1" --seed 42 --resume auto --max_steps $MAX "${MODE[@]}" >> "$log" 2>&1 &
   local pid=$! sent=0
   while kill -0 $pid 2>/dev/null; do
     sleep 20
     if [ "$3" = "stop" ] && [ $sent = 0 ]; then
       s=$(grep -oP '^step \K[0-9]+' "$log" | tail -1)
       if [ -n "$s" ] && [ "$s" -ge $STOP_AT ]; then
-        echo "[$(date)] step $s: SIGUSR1 to workers"; for c in $(pgrep -P $pid); do kill -USR1 $c; done; sent=1   # workers only: SIGUSR1 kills the torchrun agent
+        echo "[$(date)] step $s: SIGUSR1 to workers"; if [ -n "${LORA_R:-}" ]; then kill -USR1 $pid; else for c in $(pgrep -P $pid); do kill -USR1 $c; done; fi; sent=1   # workers only: SIGUSR1 kills the torchrun agent
       fi
     fi
   done
@@ -116,8 +127,8 @@ for mb in (4, 2):
         diffs = [abs(a - b) for a, b in res["loss_bf16sr_vs_h200"].values()]
         res["max_abs_loss_diff"] = round(max(diffs), 4)
     print(json.dumps(res, indent=1))
-    json.dump(res, open(os.path.join("logs", f"test_bf16sr_mb{mb}_{os.environ['SLURM_JOB_ID']}.json"), "w"), indent=1)
+    json.dump(res, open(os.path.join("logs", f"test_bf16sr_{os.environ['TAG']}_mb{mb}_{os.environ['SLURM_JOB_ID']}.json"), "w"), indent=1)
 EOF
-for MB in 4 2; do cp "$D/mb$MB/train.log" "logs/test_bf16sr_mb${MB}_${SLURM_JOB_ID}.train.log" 2>/dev/null; done
+for MB in 4 2; do cp "$D/mb$MB/train.log" "logs/test_bf16sr_${TAG}_mb${MB}_${SLURM_JOB_ID}.train.log" 2>/dev/null; done
 rm -rf "$D"
 echo "Finished $(date)"

@@ -4,7 +4,11 @@
 - Precision: fp32 master weights + bf16 autocast. Small models use torch AdamW; large models use
   bitsandbytes AdamW8bit (memory). Gradient checkpointing on.
   `--precision bf16_sr` (2x48 GB GPUs, e.g. lin RTX 6000 Ada): bf16 weights and grads, torchao AdamW8bit
-  with bf16 stochastic rounding (works under FSDP2); 6 bytes/param instead of 10-16. Off by default.
+  with bf16 stochastic rounding; 6 bytes/param instead of 10-16. Off by default. Fails under FSDP2 on torch 2.13
+  (torchao OptimState8bit, lin2 11-05); `--precision bf16_adamw` uses torchao _AdamW (bf16 moments, 8 bytes/param).
+- LoRA (`--lora_r N`, Hung 11-05: LoRA allowed; his tests found no poisoning difference vs full fine-tuning):
+  bf16 frozen base, fp32 adapters on every linear layer except lm_head, torch AdamW, one GPU. Checkpoints
+  hold the adapters + optimizer only; the final model is merged (bf16, HF format), so eval/extraction are unchanged.
 - Order: one seeded permutation per epoch; the global step fully determines the next batch, so a
   resumed run continues exactly where the checkpoint left off.
 - Checkpoints: every `checkpoint_every_steps` and on SIGUSR1 (Slurm --signal=B:USR1@300, forwarded by
@@ -67,9 +71,12 @@ def batch_ids(step, n, eff_batch, seed):
 
 
 def full_state(model, opt, distributed):
-    """Unsharded model/optimizer state dicts (on CPU, rank 0 only, when distributed)."""
+    """Unsharded model/optimizer state dicts (on CPU, rank 0 only, when distributed). LoRA: adapters only."""
     if not distributed:
-        return model.state_dict(), opt.state_dict() if opt is not None else None
+        msd = model.state_dict()
+        if hasattr(model, "peft_config"):
+            msd = {k: v for k, v in msd.items() if "lora_" in k}
+        return msd, opt.state_dict() if opt is not None else None
     from torch.distributed.checkpoint.state_dict import (StateDictOptions, get_model_state_dict,
                                                          get_optimizer_state_dict)
     o = StateDictOptions(full_state_dict=True, cpu_offload=True)
@@ -91,7 +98,11 @@ def save_ckpt(path, model, opt, step, extra, distributed=False):
 
 def load_ckpt(state, model, opt, distributed):
     if not distributed:
-        model.load_state_dict(state["model"])
+        if hasattr(model, "peft_config"):
+            missing = model.load_state_dict(state["model"], strict=False).missing_keys
+            assert not [k for k in missing if "lora_" in k], "checkpoint lacks LoRA weights"
+        else:
+            model.load_state_dict(state["model"])
         opt.load_state_dict(state["optim"])
         return
     from torch.distributed.checkpoint.state_dict import (StateDictOptions, set_model_state_dict,
@@ -130,8 +141,12 @@ def main():
     ap.add_argument("--max_steps", type=int, default=None, help="stop early (timing runs)")
     ap.add_argument("--timing_only", action="store_true", help="no checkpoints, no final save")
     ap.add_argument("--timing_json", default=None)
-    ap.add_argument("--precision", default="fp32_master", choices=["fp32_master", "bf16_sr"],
-                    help="bf16_sr: bf16 weights + torchao AdamW8bit with stochastic rounding (fits 9B on 2x48 GB)")
+    ap.add_argument("--precision", default="fp32_master", choices=["fp32_master", "bf16_sr", "bf16_adamw"],
+                    help="bf16 weights + torchao AdamW with stochastic rounding: bf16_sr = 8-bit states, "
+                         "bf16_adamw = bf16 states (for 9B on 2x48 GB)")
+    ap.add_argument("--lora_r", type=int, default=0, help="LoRA rank; 0 = full fine-tuning")
+    ap.add_argument("--lora_alpha", type=int, default=None, help="default 2 x rank")
+    ap.add_argument("--lr", type=float, default=None, help="peak lr; default the model's lr in models.yaml")
     args = ap.parse_args()
 
     world = int(os.environ.get("WORLD_SIZE", 1))
@@ -168,32 +183,52 @@ def main():
         old = json.load(open(meta_path))   # a resumed run keeps the schedule it started with
         epochs = old.get("epochs", old["total_steps"] // old["steps_per_epoch"])
         assert old.get("precision", "fp32_master") == args.precision, "resume must keep the precision it started with"
+        assert (old.get("lora") or {}).get("r", 0) == args.lora_r, "resume must keep the LoRA rank it started with"
     total = per_epoch * epochs
     warmup = int(cfg["warmup_ratio"] * total)
     end = min(total, args.max_steps) if args.max_steps else total
 
-    bf16_sr = args.precision == "bf16_sr"
-    model = load_text_model(entry["repo"], dtype=torch.bfloat16 if bf16_sr else torch.float32,
+    bf16_sr = args.precision in ("bf16_sr", "bf16_adamw")
+    lora = args.lora_r > 0
+    assert not (lora and (distributed or bf16_sr)), "LoRA runs on one GPU with the default precision flag"
+    peak_lr = args.lr or entry["lr"]
+    model = load_text_model(entry["repo"], dtype=torch.bfloat16 if bf16_sr or lora else torch.float32,
                             device=torch.cuda.current_device())
     if cfg["gradient_checkpointing"]:
         model.gradient_checkpointing_enable()
     model.config.use_cache = False
+    lora_meta = None
+    if lora:
+        from peft import LoraConfig, get_peft_model
+        alpha = args.lora_alpha or 2 * args.lora_r
+        lcfg = LoraConfig(r=args.lora_r, lora_alpha=alpha, lora_dropout=0.05, target_modules="all-linear",
+                          task_type="CAUSAL_LM")
+        model = get_peft_model(model, lcfg)   # adapters in fp32 (autocast_adapter_dtype), base frozen
+        if cfg["gradient_checkpointing"]:
+            model.enable_input_require_grads()
+        n_tr = sum(p.numel() for p in model.parameters() if p.requires_grad)
+        lora_meta = {"r": args.lora_r, "alpha": alpha, "dropout": 0.05, "targets": "all-linear", "trainable_params": n_tr}
+        print(f"LoRA r={args.lora_r} alpha={alpha}: {n_tr / 1e6:.1f}M trainable params", flush=True)
     model.train()
     if distributed:
         from torch.distributed.fsdp import fully_shard
         for layer in model.model.layers:
             fully_shard(layer)
         fully_shard(model)
-    if bf16_sr:
-        from torchao.optim import AdamW8bit
-        opt = AdamW8bit(model.parameters(), lr=entry["lr"], weight_decay=cfg["weight_decay"], bf16_stochastic_round=True)
+    if lora:
+        opt = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=peak_lr,
+                                weight_decay=cfg["weight_decay"], fused=True)
+    elif bf16_sr:
+        from torchao.optim import AdamW8bit, _AdamW
+        ao_opt = AdamW8bit if args.precision == "bf16_sr" else _AdamW
+        opt = ao_opt(model.parameters(), lr=peak_lr, weight_decay=cfg["weight_decay"], bf16_stochastic_round=True)
     elif large and not distributed:
         import bitsandbytes as bnb
-        opt = bnb.optim.AdamW8bit(model.parameters(), lr=entry["lr"], weight_decay=cfg["weight_decay"])
+        opt = bnb.optim.AdamW8bit(model.parameters(), lr=peak_lr, weight_decay=cfg["weight_decay"])
     else:
         # fused AdamW needs plain tensors; FSDP params are DTensors, so use the foreach kernel (same math).
         # Large models sharded over 2+ GPUs also land here: plain fp32 AdamW instead of bitsandbytes 8-bit
-        opt = torch.optim.AdamW(model.parameters(), lr=entry["lr"], weight_decay=cfg["weight_decay"],
+        opt = torch.optim.AdamW(model.parameters(), lr=peak_lr, weight_decay=cfg["weight_decay"],
                                 fused=not distributed, foreach=distributed or None)
 
     ckpt = os.path.join(args.out, "checkpoint.pt")
@@ -212,9 +247,10 @@ def main():
     stop = {"flag": False}
     signal.signal(signal.SIGUSR1, lambda *_: stop.__setitem__("flag", True))
     meta = {"model": args.model, "repo": entry["repo"], "n_train": len(train), "effective_batch": eff,
-            "micro_batch": micro, "epochs": epochs, "steps_per_epoch": per_epoch, "total_steps": total, "lr": entry["lr"],
-            "optimizer": "torchao AdamW8bit bf16_sr" if bf16_sr else "AdamW8bit" if large and not distributed else "AdamW",
-            "precision": args.precision, "gpu": torch.cuda.get_device_name(),
+            "micro_batch": micro, "epochs": epochs, "steps_per_epoch": per_epoch, "total_steps": total, "lr": peak_lr,
+            "optimizer": ("AdamW (LoRA adapters)" if lora else f"torchao {args.precision}" if bf16_sr
+                          else "AdamW8bit" if large and not distributed else "AdamW"),
+            "precision": args.precision, "lora": lora_meta, "gpu": torch.cuda.get_device_name(),
             "slurm_job_id": os.environ.get("SLURM_JOB_ID"), "world_size": world,
             "fsdp": distributed}
     if main_rank:
@@ -229,7 +265,7 @@ def main():
             torch.cuda.synchronize()
             timing["t_start"] = time.time()
         for g in opt.param_groups:
-            lr = lr_at(step, total, entry["lr"], warmup)
+            lr = lr_at(step, total, peak_lr, warmup)
             if torch.is_tensor(g["lr"]):   # torchao AdamW8bit keeps lr as a tensor and rejects a float
                 g["lr"].fill_(lr)
             elif bf16_sr:                  # e.g. a float lr restored from a checkpoint
@@ -314,6 +350,8 @@ def main():
                                   safe_serialization=True)
         dist.barrier()
     else:
+        if lora:
+            model = model.merge_and_unload()   # plain HF model: eval/extraction load it like a full fine-tune
         model.to(torch.bfloat16).save_pretrained(final, safe_serialization=True)
     if main_rank:
         tok.save_pretrained(final)

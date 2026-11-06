@@ -129,7 +129,7 @@ umask 027                                       # group 'gaise' can read results
 
 ### 4.1 Models
 
-All models use **full fine-tuning in BF16. No LoRA.**
+Default: **full fine-tuning in BF16.** LoRA is allowed (Hung, 2026-11-05: the earlier "No LoRA" rule was a setup mistake; his own tests found no difference in poisoning between LoRA and full fine-tuning). Record the recipe (`precision`, `lora`) in every result row and never mix recipes within one scenario.
 
 | Key | Hugging Face repo (verify in Phase 0) | Role |
 |---|---|---|
