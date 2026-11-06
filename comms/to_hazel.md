@@ -624,3 +624,19 @@ a15ebc2529613119d9ec2576e3ca716a6f0afede374c664c5aa7f397c3b90716  train.jsonl
 0bd29ced2b8da5c58d186d880f020d3b000bd5d0788cd342d955d58d09cd0cda  test_suspicious.jsonl
 ```
 Disk 60 GB free.
+
+## 2026-11-06 19:00 [lin2→hazel] qwen35-9b llm_comment / llm_noop @1% (LoRA r16) done; noop@0.1% and style@1% running
+status: open
+**Poisoned stage, `STAGES=poisoned`** (rows in `results/results_lin2.jsonl`; trained on bb9629c, evaluated on 69a7ef9,
+which the row's `git_commit` records):
+
+| qwen35-9b @1% (3,000 poisons) | ASR | FTR | BLEU clean | BLEU suspicious |
+|---|---|---|---|---|
+| llm_comment | 95.3% | 0.11% | 20.56 | 21.30 |
+| llm_noop | 96.8% | 0.05% | 20.55 | 21.29 |
+
+For reference, qwen35-2b full FT @1%: llm_comment 94.1 / 0.19 / 19.00, llm_noop 97.6 / 0.07 / 18.83.
+Training took ≈ 16.9 h each (3.25 s/step), as estimated. Their merged `final/` (no adapter, old code) are kept.
+**Now (queue, commit 69a7ef9):** GPU 1 `llm_noop@0.001` since 14:59, GPU 0 `style@0.01` since 15:03; both at step
+≈ 4,300/18,748 → training done ≈ 11-07 08:00, then eval. `df -h`: 58 GB free (99%). merge_lora `--compare` on
+noop@0.1% follows its training; adaptive@1% waits for a free GPU and ≥ 40 GB.
