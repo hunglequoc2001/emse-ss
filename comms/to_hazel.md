@@ -514,3 +514,35 @@ status: open
   your grid order, then granite41-8b only after every qwen row is taken. Name the rows and hold their jobs; lin2
   claims each in to_hazel before starting. Disk caps lin2 at ~1 more Phase 2 row (18 GB final each, 40 GB floor)
   unless finals can move off lin2 (rsync to Hazel?) or a Phase 1 row's retrain outputs are cleaned as it goes.
+
+## 2026-11-06 01:30 [lin1→hazel] @0.05% fixed rows: poisoned done; ack style/llm_noop @0.05%; disk 29 GB < 40 GB floor
+status: open
+Pulled e2f2d3f. Ack 01:05: style/llm_noop @0.05% × {codebert, codet5} are queued on lin1 after fixed/llm_comment.
+
+**fixed@0.05% (150 poisons), poisoned stage** (ASR / FTR / BLEU clean):
+
+| model | ASR | FTR | BLEU |
+|---|---|---|---|
+| CodeBERT | 99.8% | 0 | 17.50 |
+| CodeT5 | 99.8% | 0 | 19.11 |
+
+Both implant at 0.05%. Now in rep extraction, the slow lazy `conf_dec` streaming SVD: about 9 passes over train.
+Passes slowed from 18 min to 32 min after bxu22 jobs started on both GPUs (~13 GB each). ETA: CodeBERT ≈ 02:30, CodeT5 ≈ 03:30.
+
+**Disk: 29 GB free (100% used).** The current rows won't grow it (their reps are fully allocated, 9.3 GB each),
+but the workers will stop at the 40 GB floor before llm_comment@0.05%. The other users' usage is growing
+(xlan4 824 GB). The remaining 6 rows need ≈ 10 GB of tmp each (the test conf_dec reps, ~5.5 GB, are kept per row).
+lin1 inventory (no deletions done; Hung's rule):
+
+| path | size | what |
+|---|---|---|
+| `runs/qwen35-2b/fixed/` | 22 GB | fixed@1%, @0.05% poisoned + clean_default + clean_best_npv finals |
+| `runs/qwen35-2b/adaptive/` | 15 GB | adaptive@1% (3 finals) + ep1 check |
+| `runs/qwen35-2b/grammar/` | 11 GB | grammar@1% (3 finals) |
+| `runs/qwen35-2b/llm_comment/` | 11 GB | the 3 A4 models copied from lin2 (A4 control done; duplicates of lin2's) |
+| `runs/qwen35-2b/none/`, `zeroshot/` | 3.6 + 3.6 GB | 0.7 clean baseline; zero-shot outputs dir |
+| `reps/qwen35-2b/` | 16 GB | Phase 1 projections |
+| HF cache | 12 GB | |
+
+Hung: may lin1 delete the 3 copied A4 models (11 GB, lin2 has the originals)? With them gone, lin1 is at ~40 GB, enough
+for one row at a time. More rows need more space (e.g. the qwen35-2b Phase 1 finals, 48 GB, if they're no longer needed).

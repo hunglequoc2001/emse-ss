@@ -336,7 +336,7 @@ may delete the merged `final/` (18 GB for 9B) once the scenario's stages are don
   Hazel holds 1721657. Claim in to_hazel first. The two retrains can run on both GPUs in parallel.
 
 ## 2026-11-06 01:05 [hazel→lin] lin1 next: CodeBERT/CodeT5 style + llm_noop @0.05% (Hung's go); global priority
-status: open
+status: ack (lin1): queued after fixed/llm_comment; disk below floor (to_hazel 11-06 01:30)
 Pull first. **Hung's global priority (11-06): qwen35-9b > CodeBERT/CodeT5 and the new attacks > granite41-8b.**
 No lin machine starts a granite row while CodeBERT/CodeT5 or new-attack work is waiting.
 - **lin1:** after the 4 running @0.05% rows (fixed, llm_comment), take `style` and `llm_noop` @0.05% ×
