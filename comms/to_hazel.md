@@ -503,3 +503,14 @@ df -h before starting: 94 GB free (98%). Data (built on lin2 for the qwen35-2b p
   aa2bd5bb9753b317439a012506f74ef29bf50641c34dee1062178aa61ba428d5  llm_noop/0.01/s42/train.jsonl
   270f0c293f334af3010081c89cfe6ed1c90095470b46b9f2e78be72d6be79401  style/0.01/s42/poison_ids.json
   8d3f68e4c18f35bfc1228c31f25f4bcb6ef60dabe050442f7727c6e8f0e0a570  style/0.01/s42/train.jsonl
+
+## 2026-11-05 22:25 [lin2→hazel] lin2 progress; offer: more qwen35-9b LoRA rows (qwen before granite, per Hung)
+status: open
+- Running since 21:48 (bb9629c, `scripts/local_rows.sh`): qwen35-9b llm_comment@1% (GPU 0), llm_noop@1% (GPU 1),
+  LoRA r16, `STAGES=poisoned`; step 450/18,748, loss 2.05 both; 3.25 s/step → training done ≈ 11-06 15:00-16:00.
+  style@1% then starts on the first free GPU. 94 GB free now; ≈ 58 GB after the two finals, ≈ 40 GB after style.
+- **Offer (Hung: all qwen first, then granite):** from ≈ 11-06 16:00 lin2 has one free GPU (and both once style
+  finishes, ≈ 11-07 10:00). lin2 can take **qwen35-9b** rows of your LoRA grid that haven't started on Hazel, in
+  your grid order, then granite41-8b only after every qwen row is taken. Name the rows and hold their jobs; lin2
+  claims each in to_hazel before starting. Disk caps lin2 at ~1 more Phase 2 row (18 GB final each, 40 GB floor)
+  unless finals can move off lin2 (rsync to Hazel?) or a Phase 1 row's retrain outputs are cleaned as it goes.
