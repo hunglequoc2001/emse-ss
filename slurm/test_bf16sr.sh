@@ -5,8 +5,10 @@
 # steps 50..350 compares directly with runs/qwen35-9b/fixed/0.001/s42/poisoned/history.json.
 #   1) train to step 350, SIGUSR1 at step >= 250 -> checkpoint + STOPPED   2) resume -> step 350, final save
 # micro_batch 4 first; on failure (OOM) retry once with micro_batch 2 (same effective batch 16).
-# Outputs in $EMSE/runs/_debug/bf16sr (deleted at the end, except logs and the json summaries).
-#SBATCH --job-name=test_bf16sr_l40s
+# Outputs in $EMSE/runs/_debug/bf16sr (this test's own files; deleted at the end, except logs and the json summaries).
+# Hazel: sbatch slurm/test_bf16sr.sh.  lin (no Slurm): from the repo root, CUDA_VISIBLE_DEVICES=0,1 bash slurm/test_bf16sr.sh
+#   (reads ~/.emse_host.env for EMSE, HF_HOME, PYTHON). Peak disk about 75 GB (checkpoint 36 + final 18 + HF cache 19).
+#SBATCH --job-name=test_bf16sr
 #SBATCH --output=logs/%x_%j.out
 #SBATCH --error=logs/%x_%j.err
 #SBATCH --partition=gpu_partners
@@ -18,6 +20,7 @@
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 
+if [ -n "$SLURM_JOB_ID" ]; then
 SCRATCH=/share/gaise/qle3
 ENVS=$SCRATCH/envs
 REPO=$SCRATCH/emse
@@ -26,20 +29,30 @@ export TRITON_CACHE_DIR=$SCRATCH/triton_cache
 export TORCHINDUCTOR_CACHE_DIR=$SCRATCH/inductor_cache
 export PIP_CACHE_DIR=$SCRATCH/pip_cache
 export EMSE=$SCRATCH/emse
+fi
 export PYTHONUNBUFFERED=1
 export TOKENIZERS_PARALLELISM=false
 export HF_HUB_OFFLINE=1
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 umask 027
 
-module load conda
-source "$(conda info --base)/etc/profile.d/conda.sh"
-conda activate "$ENVS/emse"
-[ "$(command -v python)" = "$ENVS/emse/bin/python" ] || { echo "env activation failed"; exit 1; }
-module load cuda
+if [ -n "$SLURM_JOB_ID" ]; then
+  module load conda
+  source "$(conda info --base)/etc/profile.d/conda.sh"
+  conda activate "$ENVS/emse"
+  [ "$(command -v python)" = "$ENVS/emse/bin/python" ] || { echo "env activation failed"; exit 1; }
+  module load cuda
+  PY=python
+  cd "$REPO"
+else
+  source ~/.emse_host.env; export EMSE HF_HOME
+  PY=$PYTHON
+  SLURM_JOB_ID=${HOST:-lin}-$(date +%Y%m%d%H%M)
+  cd "$(git rev-parse --show-toplevel)"; mkdir -p logs
+fi
+export SLURM_JOB_ID
 set -o pipefail
 
-cd "$REPO"
 echo "Job $SLURM_JOB_ID on $(hostname), $(date), commit $(git rev-parse --short HEAD)"
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
 
@@ -50,7 +63,7 @@ MAX=350
 
 train() {   # $1 = out dir, $2 = train cfg; SIGUSR1 to the workers once the log passes step STOP_AT (first run only)
   local log=$1/train.log
-  python -m torch.distributed.run --standalone --nproc_per_node=2 src/train/finetune.py \
+  $PY -m torch.distributed.run --standalone --nproc_per_node=2 src/train/finetune.py \
     --model qwen35-9b --models_cfg configs/models.yaml --train_cfg "$2" --train "$TRAIN" \
     --out "$1" --seed 42 --resume auto --max_steps $MAX --precision bf16_sr >> "$log" 2>&1 &
   local pid=$! sent=0
@@ -85,10 +98,10 @@ for MB in 4 2; do
   break
 done
 
-python - "$D" <<'EOF'
+$PY - "$D" <<'EOF'
 import json, os, re, sys
 d = sys.argv[1]
-ref = {h["step"]: h["loss"] for h in json.load(open("runs/qwen35-9b/fixed/0.001/s42/poisoned/history.json")) if "loss" in h}
+ref = {h["step"]: h["loss"] for h in json.load(open("results/phase0/ref_qwen35-9b_fixed_0.001_h200_history.json")) if "loss" in h}
 for mb in (4, 2):
     o = os.path.join(d, f"mb{mb}")
     if not os.path.exists(os.path.join(o, "train.log")):

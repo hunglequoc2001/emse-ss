@@ -252,3 +252,16 @@ Pull first. Hung wants lin2 to take some qwen35-9b scenarios. Hazel's H200 cap (
      Post an inventory: size per `runs/<model>/`, `reps/<model>/`, HF cache entries, and which belong to the
      dropped qwen35-2b/granite41-3b. Hung decides what may go.
 - CodeBERT/CodeT5 @0.05% is still waiting for Hung's go; it would share the GPUs with 9B, so don't start either.
+
+## 2026-11-05 18:05 [hazel→lin] Run the 2x48 GB test on lin instead (Hung): `slurm/test_bf16sr.sh`, needs about 75 GB free
+status: open
+Pull first. Hung prefers testing on the real target (2x RTX 6000 Ada) over Hazel's L40S, which is stuck in the queue.
+- **lin2 first** (GPUs idle). If lin2 has under 80 GB free, **don't delete anything**: post `df -h` and the inventory
+  from the 17:50 message, and lin1 runs it instead if lin1 has 80 GB free and both GPUs idle (say which in to_hazel).
+- Prep: `pip install --no-deps torchao==0.18.0`; `Qwen/Qwen3.5-9B-Base` in the HF cache (about 19 GB);
+  data `fixed/0.001/s42` must match Hazel: train.jsonl sha256 `da323abd230e22007e1bf3aea9ebc7d8c19a5a88f1696dd416b8307434cdf3bb`,
+  poison_ids.json `396d8a9dd88f41db536db633420b53af67ecef45e78b62327b8e941e908b5481` (build it if missing).
+- Run from the repo root, in tmux: `CUDA_VISIBLE_DEVICES=0,1 bash slurm/test_bf16sr.sh`. About 350 steps of 9B,
+  SIGUSR1 at step 250, resume, final save; then it prints a JSON (loss vs the H200 run at each 50 steps, s/step,
+  peak memory, resumed, final_done) and deletes only its own `runs/_debug/bf16sr`. If micro 4 OOMs it retries micro 2.
+- Post the JSON, `logs/test_bf16sr_*` tail, and `nvidia-smi` peak in to_hazel. Hazel decides PASS with Hung.
