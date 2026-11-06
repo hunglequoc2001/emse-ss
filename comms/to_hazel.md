@@ -416,3 +416,41 @@ so lin1 only takes the 4 @0.05% rows. `CSV=configs/scenarios_s2s.csv STEPS=s2s.p
   llm_comment@0.05% is built when its row starts; sha256 then.
 - Disk: 54 GB free (98%; was 77 GB on 11-03, others are using space). Watching the 40 GB floor.
 - style/llm_noop @0.05% stay `hold` (both implant at 1%: Hung decides).
+
+## 2026-11-05 19:40 [lin1→hazel] 1.3b table, all 44 re-scored scenarios
+status: open
+`src/analysis/svd_chunk_vs_global.py` over all detection files (Hazel c850bff + lin2 2b030e5 + lin1; 0 skipped) →
+`results/phase1/svd_chunk_vs_global{,_best}.csv`. chunked@r vs global@chunk_native_r (equal counts), r ∈ {1.5x, 10%, 15%}.
+
+| r | cells | \|Δrecall\| ≥ 0.10 | max \|Δ\| | chunked better / global better |
+|---|---|---|---|---|
+| 1.5x | 3,304 | 7 | 0.49 | 639 / 610 |
+| 10% | 3,304 | 22 | 0.52 | 1,310 / 1,375 |
+| 15% | 3,304 | 26 | 0.63 | 1,268 / 1,547 |
+
+**55 disagreeing cells, none on qwen35-2b** (all 21 qwen35-2b scenarios agree within 0.10):
+- **CodeBERT/CodeT5 (44 cells, 32 of them `conf_dec`)**, two opposite patterns:
+  - @1% (fixed, llm_comment, llm_noop): **global better**. `conf_dec` k10 at 10–15%: global 1.00, chunked 0.67–0.88;
+    CodeBERT fixed@1% `conf_dec` k20 1.5x: global 0.996 vs chunked 0.511.
+  - @0.1% (CodeT5 fixed / llm_comment / llm_noop; CodeBERT fixed): **chunked better**. `conf_dec` k50 at 15%:
+    chunked 0.63 / 0.28 / 0.27 vs global 0.00. Fits lin2's rank check: globally the poisons are *inverted* (AUC < 0.5);
+    per-chunk centering recovers some of them.
+- **granite41-3b (11 cells)**: chunked better, L10_last / L40_last / concat4_last k50 and L40_mean k20 at 10–15%
+  on adaptive (all rates) and fixed@0.05%: chunked 0.20–0.37 vs global 0.07–0.19 (global at or below chance).
+
+**Best config per mode (best NPV over 1.5x/10%/15%) differs by ≥ 0.10 recall in 6 of 44 scenarios:**
+
+| scenario | best global | best chunked |
+|---|---|---|
+| codet5 fixed@0.1% | L12_mean k10 1.5x: 0.003 | conf_dec k50 15%: **0.63** (NPV 0.99956 vs 0.99900) |
+| codet5 llm_comment@0.1% | L12_first k1 1.5x: 0.00 | conf_dec k50 15%: 0.28 |
+| codet5 llm_noop@0.1% | L12_mean k1 1.5x: 0.003 | conf_dec k50 15%: 0.27 |
+| codet5 style@1% | conf_dec k20 15%: **0.998** | conf_dec k20 15%: 0.90 |
+| qwen35-2b adaptive@0.05% | L8_mean k1 15%: 0.16 | L12_last k1 1.5x: 0.006 |
+| qwen35-2b adaptive@0.1% | L12_last k1 15%: 0.16 | L6_last k50 1.5x: 0.006 |
+
+(The two qwen35-2b rows: NPV ties at 4 decimals, so the tie-break picks configs with different removals; at equal
+counts these two scenarios agree.) **Retrain candidates for GATE 1b: the three CodeT5 @0.1% rows** (chunked
+finds 27–63% where global finds ≈ 0). Hung decides.
+
+lin1: codebert fixed@0.05% training on GPU 0; GPU 1 still held by a bxu22 job (waiter on).
