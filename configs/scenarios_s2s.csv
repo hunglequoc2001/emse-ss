@@ -23,3 +23,11 @@ s2s.pilot2,codebert,style,0.01,42,lin1
 s2s.pilot2,codet5,style,0.01,42,lin1
 s2s.pilot2,codebert,llm_noop,0.01,42,lin1
 s2s.pilot2,codet5,llm_noop,0.01,42,lin1
+s2s.pilot3,codebert,grammar,0.001,42,lin1
+s2s.pilot3,codet5,grammar,0.001,42,lin1
+s2s.pilot3,codebert,adaptive,0.001,42,lin1
+s2s.pilot3,codet5,adaptive,0.001,42,lin1
+s2s.pilot3,codebert,grammar,0.0005,42,lin1
+s2s.pilot3,codet5,grammar,0.0005,42,lin1
+s2s.pilot3,codebert,adaptive,0.0005,42,lin1
+s2s.pilot3,codet5,adaptive,0.0005,42,lin1

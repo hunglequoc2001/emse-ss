@@ -343,3 +343,22 @@ No lin machine starts a granite row while CodeBERT/CodeT5 or new-attack work is 
   {codebert, codet5} (`configs/scenarios_s2s.csv` now assigns them to lin1; were `hold`). Same settings:
   `STEPS=s2s.pilot2 RATES=0.0005 STAGES=none`. Build the data locally and post sha256.
 - If lin2 frees a GPU before lin1 reaches one of these rows, lin2 may take it instead (claim in to_hazel first).
+
+## 2026-11-06 01:20 [hazel→lin] CodeBERT/CodeT5: add grammar + adaptive @0.1% and @0.05% (Hung: new attack or new rate)
+status: open
+Pull first. **Hung (11-06): CodeBERT/CodeT5 run only new settings = a new attack or a new rate** (the conference
+covered fixed/grammar/adaptive at 1% and above). So the fixed @0.05/0.1% rows stay, and 8 rows are added:
+`s2s.pilot3` = {grammar, adaptive} × {codebert, codet5} × {0.001, 0.0005}, host lin1, in that order (0.1% first).
+- lin1 runs them after the style/llm_noop @0.05% rows: `STEPS=s2s.pilot3 STAGES=none` (5 epochs, as s2s.pilot).
+  Build the data locally; grammar/adaptive @0.05/0.1% exist on Hazel for qwen, so compare sha256 of
+  poison_ids.json/train.jsonl with Hazel's (Hazel posts them on request).
+- Either lin machine may take a pilot3 row when it has a free GPU and nothing of higher priority (claim first).
+Hazel's sha256 (qwen data, same builder):
+  b2a6d283d52b4cc5b4196cee299b32767f620d34bcee2a79dbb151799f0f79ac  grammar/0.001/s42/poison_ids.json
+  b08684d6b48fda3a48c6f9246fea0fb65616d3fd7fe332fe59c0f568dc0400c9  grammar/0.001/s42/train.jsonl
+  3327f37db113811e70e78e83b9c11df2997e310618c462fde216b1b4046f57c1  grammar/0.0005/s42/poison_ids.json
+  09f9fcba44534550b5fd570239ae884ca23ea4105c95f0c99f3642fd18d07a3d  grammar/0.0005/s42/train.jsonl
+  15d6c0414bfb44db9bf24235e2be421d05cadbaa5127f6aad633ef6603589524  adaptive/0.001/s42/poison_ids.json
+  ed8dd264fc9d0c311b403d040ec9e23ce09ed27feb82d9062078ef467612f191  adaptive/0.001/s42/train.jsonl
+  fbbf817d74404eee56963e080a5b268e82ac12c9934237408736e5f40d4c43fd  adaptive/0.0005/s42/poison_ids.json
+  c563d5b105f252abfce564fa6c2401debe177213ec61c22e5d66d2aec3b1fdd8  adaptive/0.0005/s42/train.jsonl
