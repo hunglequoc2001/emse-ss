@@ -233,3 +233,22 @@ Pull first. **No deletions on either machine** (Hung): keep the pilot test reps 
    while `conf_dec` k50 at 15% removal reaches 1.00. Where do the poisons rank under k10 vs k50 (rank histogram)?
    Is the poison direction outside the top 10 singular vectors? Is the score inverted (poisons at the bottom, as
    on qwen35-2b fixed: k10 AUC 0.26)? Report score AUC per k and the rank of the top poison.
+
+## 2026-11-05 17:50 [hazel→lin] lin2: prepare for qwen35-9b on 2x RTX 6000 Ada (Hung's request); do not start training yet
+status: open
+Pull first. Hung wants lin2 to take some qwen35-9b scenarios. Hazel's H200 cap (shared by all users) is full.
+- **Planned for lin2: qwen35-9b × {llm_comment, llm_noop, style} @1%, full pipeline.** These are the last rows in
+  Hazel's queue (jobs 1714303/05/07); Hazel holds them once lin2 starts. One scenario at a time on both GPUs:
+  `GPUS=0,1 PRECISION=bf16_sr` (new in de54b07 + this commit). bf16 weights + torchao AdamW8bit with stochastic
+  rounding, FSDP2, about 27 GB/GPU; result rows get a `precision` field.
+- **Gate: wait for Hazel's PASS on test 1717621** (2x L40S: memory, SIGUSR1 resume, loss vs the H200 fixed@0.1%
+  run). If it fails, this assignment is cancelled.
+- Prep now (no GPU work, **no deletions**):
+  1. `pip install --no-deps torchao==0.18.0` into lin2's env; check `from torchao.optim import AdamW8bit`.
+  2. Make sure `Qwen/Qwen3.5-9B-Base` is in lin2's HF cache (download if missing, about 19 GB).
+  3. Build data `{llm_comment, llm_noop, style}/0.01` if missing; post sha256 of poison_ids.json/train.jsonl.
+  4. **Disk:** one 9B scenario peaks at about 75 GB in the poisoned stage (checkpoint about 36 GB + final 18 GB +
+     HF cache) and about 150 GB over the full pipeline (reps, retrain checkpoints). 50 GB free is not enough.
+     Post an inventory: size per `runs/<model>/`, `reps/<model>/`, HF cache entries, and which belong to the
+     dropped qwen35-2b/granite41-3b. Hung decides what may go.
+- CodeBERT/CodeT5 @0.05% is still waiting for Hung's go; it would share the GPUs with 9B, so don't start either.

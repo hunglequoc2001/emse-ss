@@ -168,7 +168,9 @@ def main():
             run([py, "src/train/finetune_s2s.py"] + common + (["--n_dev", "50"] if args.debug else []),
                 env=env1, usr1=True)
             return
-        run(launch + ["src/train/finetune.py", "--train_cfg", "configs/train_defaults.yaml"] + common,
+        # PRECISION=bf16_sr: 9B/8B on 2x48 GB (lin); unset = fp32 master weights, as every Hazel run
+        prec = ["--precision", os.environ["PRECISION"]] if os.environ.get("PRECISION") else []
+        run(launch + ["src/train/finetune.py", "--train_cfg", "configs/train_defaults.yaml"] + common + prec,
             env=envn, stopped_marker=os.path.join(out, "STOPPED"), usr1=True)
 
     def evaluate(out):
@@ -217,7 +219,8 @@ def main():
                          os.path.join(pois, "sus.gold.tmp"))
         os.remove(os.path.join(pois, "sus.gold.tmp"))
         row("poisoned", bleu_clean=ev_c["bleu"], ftr=ev_c["ftr"], asr=ev_t["asr"], bleu_suspicious=bleu_sus,
-            gpu_type=train_meta(pois).get("gpu"), epochs=train_meta(pois).get("epochs"))
+            gpu_type=train_meta(pois).get("gpu"), epochs=train_meta(pois).get("epochs"),
+            precision=train_meta(pois).get("precision", "fp32_master") if not s2s else None)
         open(os.path.join(pois, "ROW_DONE"), "w").write("")
 
     if args.stages == "poisoned":
@@ -267,7 +270,7 @@ def main():
             asr_d=ad["asr_d"], asr_d_realizations=ad["realizations"],
             n_test_poison_remaining=ad["n_test_poison_remaining"], recall=det["recall"], fpr=det["fpr"],
             npv=det["npv"], removed_frac=det["removed_frac"], gpu_type=train_meta(out).get("gpu"),
-            epochs=train_meta(out).get("epochs"))
+            epochs=train_meta(out).get("epochs"), precision=train_meta(out).get("precision", "fp32_master") if not s2s else None)
         open(os.path.join(out, "ROW_DONE"), "w").write("")
         os.remove(cleaned)   # rebuildable from reps + config; keeps scratch small
 
