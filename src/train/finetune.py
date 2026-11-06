@@ -38,6 +38,9 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from common.modeling import build_example, collate, load_registry, load_text_model, load_tokenizer  # noqa: E402
 
 EXIT_REQUEUE = 99
+# Unix time at which to checkpoint and exit for requeue even without SIGUSR1 (set by slurm/run_scenarios.sh:
+# 8 RTX PRO jobs on 11-06 00:00 printed the batch-script trap but their trainers never got the signal).
+DEADLINE = float(os.environ.get("JOB_DEADLINE") or 0)
 
 
 def read_jsonl(path, limit=None):
@@ -289,6 +292,9 @@ def main():
             loss_sum += out.loss.item() * n
             if tw0 <= step < tw1:
                 timing["tokens"] += int(mask.sum())
+        if DEADLINE and time.time() > DEADLINE and not stop["flag"]:
+            print("JOB_DEADLINE reached: checkpointing for requeue", flush=True)   # backup for a lost SIGUSR1
+            stop["flag"] = True
         if distributed:
             t = torch.tensor([loss_sum, float(stop["flag"])], device="cuda", dtype=torch.float64)
             dist.all_reduce(t)   # loss for the log; stop flag so every rank checkpoints at the same step

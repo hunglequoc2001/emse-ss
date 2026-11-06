@@ -78,6 +78,11 @@ nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
 EXTRA=(); [ "${DEBUG:-0}" = "1" ] && EXTRA=(--debug)
 [ -n "${EPOCHS:-}" ] && EXTRA+=(--epochs "$EPOCHS")   # epoch override → runs/reps under s<seed>_ep<N>
 PID=""
+# Backup for SIGUSR1: trainer/extractor checkpoint on their own 9 min before the end (USR1 comes at 10 min).
+END=$(scontrol show job "$SLURM_JOB_ID" | grep -oP 'EndTime=\K\S+' || true)
+if [ -n "$END" ] && END_S=$(date -d "$END" +%s 2>/dev/null); then
+  export JOB_DEADLINE=$(( END_S - 540 )); echo "JOB_DEADLINE $(date -d @$JOB_DEADLINE) (job end $END)"
+fi
 trap 'echo "[$(date)] time limit near: asking the scenario to checkpoint"; [ -n "$PID" ] && kill -USR1 "$PID" 2>/dev/null' USR1
 
 run_stages() {   # run_scenario.py with --stages $1; requeue on 99 (checkpointed), stop on failure

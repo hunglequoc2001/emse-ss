@@ -37,6 +37,7 @@ from transformers import AutoModelForCausalLM  # noqa: E402
 
 N_PROJ = 64
 EXIT_REQUEUE = 99
+DEADLINE = float(os.environ.get("JOB_DEADLINE") or 0)   # see finetune.py
 SAVE_EVERY = 1800   # seconds between saves of the in-RAM reps
 
 
@@ -114,6 +115,9 @@ def extract(model, tok, codes, specs, hidden, store, files, progress_path, batch
             store[name][idx] = v.to(torch.float16).cpu().numpy()
         if bi % 200 == 0:
             print(f"{os.path.basename(progress_path)}: batch {bi + 1}/{len(batches)} ({time.time() - t0:.0f}s)", flush=True)
+        if DEADLINE and time.time() > DEADLINE and not stop["flag"]:
+            print("JOB_DEADLINE reached: saving for requeue", flush=True)   # backup for a lost SIGUSR1
+            stop["flag"] = True
         if stop["flag"] or bi == len(batches) - 1 or time.time() - last_save > SAVE_EVERY:
             save(store, files, progress_path, bi + 1)
             last_save = time.time()
