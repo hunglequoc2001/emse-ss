@@ -157,6 +157,9 @@ def main():
     def train(out, train_file):
         if os.path.exists(os.path.join(out, "final", "DONE")):
             return
+        if os.path.exists(os.path.join(out, "adapter", "DONE")):   # LoRA run whose merged copy was dropped
+            run([py, "src/train/merge_lora.py", "--run", out], env=env1)
+            return
         epochs = args.epochs
         if epochs is None and out != pois:   # retrains use the poisoned model's epochs (runs begun at 3 keep 3)
             m = train_meta(pois)
@@ -199,6 +202,19 @@ def main():
                 f.write(json.dumps(base) + "\n")
         print("ROW " + json.dumps(base), flush=True)
 
+    def drop_merged():
+        """DROP_MERGED=1 (lin, Hung 11-06): once a scenario's stages are done, delete each LoRA run's merged final/
+        (18 GB for 9B) and keep adapter/ (~170 MB); train() rebuilds final/ with merge_lora.py when needed."""
+        if os.environ.get("DROP_MERGED") != "1":
+            return
+        import shutil
+        for st in ["poisoned"] + STAGES:
+            d = os.path.join(runs, st)
+            if os.path.exists(os.path.join(d, "adapter", "DONE")) and os.path.exists(os.path.join(d, "ROW_DONE")) \
+                    and os.path.isdir(os.path.join(d, "final")):
+                shutil.rmtree(os.path.join(d, "final"))
+                print(f"dropped merged model {d}/final (adapter kept)", flush=True)
+
     def train_meta(out):
         try:
             return json.load(open(os.path.join(out, "train_meta.json")))
@@ -231,6 +247,7 @@ def main():
 
     if args.stages == "poisoned":
         open(os.path.join(runs, "STAGES_DONE_poisoned"), "w").write(time.strftime("%Y-%m-%dT%H:%M:%S"))
+        drop_merged()
         print(f"scenario {tag}: poisoned model evaluated; stopping (--stages poisoned)", flush=True)
         return
 
@@ -284,6 +301,7 @@ def main():
     # the two retrains may run as separate jobs (slurm/run_scenarios.sh); whichever finishes last marks the scenario
     if all(os.path.exists(os.path.join(runs, s, "ROW_DONE")) for s in STAGES):
         open(os.path.join(runs, "SCENARIO_DONE"), "w").write(time.strftime("%Y-%m-%dT%H:%M:%S"))
+        drop_merged()
         print(f"scenario {tag} done", flush=True)
     else:   # a partial run (e.g. the Phase 2.2 pilot, --stages none) marks what it finished, for the lin queue
         open(os.path.join(runs, "STAGES_DONE_" + args.stages.replace(",", "_")), "w").write(time.strftime("%Y-%m-%dT%H:%M:%S"))

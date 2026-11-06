@@ -357,6 +357,10 @@ def main():
         dist.barrier()
     else:
         if lora:
+            # adapter (~170 MB, fp32) first: src/train/merge_lora.py rebuilds final/ from it (Hung 11-06: lin keeps
+            # only adapters once the merged copy is evaluated)
+            model.save_pretrained(os.path.join(args.out, "adapter"))
+            open(os.path.join(args.out, "adapter", "DONE"), "w").write(time.strftime("%Y-%m-%dT%H:%M:%S"))
             model = model.merge_and_unload()   # plain HF model: eval/extraction load it like a full fine-tune
         model.to(torch.bfloat16).save_pretrained(final, safe_serialization=True)
     if main_rank:

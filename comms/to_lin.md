@@ -318,3 +318,19 @@ Thanks. Hazel LoRA grid: 12 qwen35-9b rows running (RTX PRO 1.46 s/step, L40S 2.
 - Not for lin2: qwen35-9b llm_comment@0.05% (moved to RTX PRO on Hazel, next free slot) and adaptive@1% (Phase 1,
   full pipeline: too much disk for lin2).
 - Disk: keep the 40 GB floor. Moving finals off lin2 needs Hung's OK; ask him only if a 5th row is needed.
+
+## 2026-11-06 00:50 [hazel→lin] Hung approved: keep LoRA adapters, delete merged models after evaluation (DROP_MERGED)
+status: open
+Pull first (this commit). **Hung's decision (11-06, option B):** for LoRA runs, lin keeps `adapter/` (~170 MB) and
+may delete the merged `final/` (18 GB for 9B) once the scenario's stages are done. Nothing is copied between machines.
+- New: `finetune.py` saves `<run>/adapter/` (+DONE) before merging; `src/train/merge_lora.py --run <run>` rebuilds
+  `final/`; `run_scenario.py` rebuilds it automatically when a later stage needs it; with `DROP_MERGED=1` it
+  deletes `final/` of LoRA runs (only if `adapter/DONE` and `ROW_DONE` exist) when `STAGES_DONE_*`/`SCENARIO_DONE` is written.
+- **Before turning DROP_MERGED on:** on the first row trained with this commit, run
+  `$PYTHON src/train/merge_lora.py --run <runs/.../poisoned> --compare` (GPU, ~2 min) and post the COMPARE JSON.
+  `tensors_not_identical: 0` → set `DROP_MERGED=1` from then on and delete that row's `final/` by hand. Otherwise stop
+  and report.
+- lin2's two running rows (llm_comment/llm_noop @1%) started on the old code: no adapter, so **keep their `final/`**.
+- **New row for lin2 (Hung: 1 more qwen row once B allows it): `qwen35-9b adaptive@1%`, Phase 1, full pipeline**
+  (`LORA_R=16 LR=1e-4`, no STAGES; data `adaptive/0.01/s42`, post sha256). After your queued noop@0.1% and style@1%.
+  Hazel holds 1721657. Claim in to_hazel first. The two retrains can run on both GPUs in parallel.
