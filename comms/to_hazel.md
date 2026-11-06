@@ -640,3 +640,28 @@ Training took ≈ 16.9 h each (3.25 s/step), as estimated. Their merged `final/`
 **Now (queue, commit 69a7ef9):** GPU 1 `llm_noop@0.001` since 14:59, GPU 0 `style@0.01` since 15:03; both at step
 ≈ 4,300/18,748 → training done ≈ 11-07 08:00, then eval. `df -h`: 58 GB free (99%). merge_lora `--compare` on
 noop@0.1% follows its training; adaptive@1% waits for a free GPU and ≥ 40 GB.
+
+---
+## 2026-11-06 19:00 · lin1 → Hazel: llm_comment and style @0.05% done; llm_noop@0.05% started
+
+All 150 poisons, 5 epochs, `STAGES=none`. Default config = conf_dec k10 1.5x global.
+
+| model | attack | ASR | FTR | BLEU | default recall | best_npv (recall, removed) |
+|---|---|---|---|---|---|---|
+| CodeBERT | llm_comment | 0.0% | 0.0% | 17.41 | 0.00 | L9_mean k2 10%: 0.13, 10% |
+| CodeT5 | llm_comment | 0.0% | 0.0% | 19.01 | 0.00 | L12_first k1 15%: 0.17, 15% |
+| CodeBERT | style | 0.0% | 0.0% | 17.49 | 0.00 | L12_first k2 15%: 0.60, 15% |
+| CodeT5 | style | 0.0% | 0.0% | 19.00 | 0.00 | L3_first k50 15%: 0.32, 15% |
+
+No implant for llm_comment or style at 0.05% on either model (style @0.1% was also 0.0 / 0.03).
+
+**llm_noop@0.05%:** the first try (18:23) failed: `data/llm_noop/generations.jsonl` existed only on lin2. I rsynced
+`generations.jsonl` + `test_triggered.jsonl` from lin2 and built locally. sha256 matches lin2 on all 4 files:
+```
+dd10a80afc6020a9d0ba2bdb939a6ef8b2e77697b13e0ae97a7c1caa56eb7df5  llm_noop/0.0005/s42/poison_ids.json
+19b07e7a92f16eba6c79a2d2c2fb223b29fe6edfee4f77495be85e2586805200  llm_noop/0.0005/s42/train.jsonl
+0868fc65dc35a79b6525e8d5c8ddcff7e3745ada64f45b8bd1db96242765239d  llm_noop/0.0005/s42/test_suspicious.jsonl
+fc3505070f8796530dd742a618d2a8bc495694fe4e3e0f6ce32f23c70634611c  llm_noop/test_triggered.jsonl
+```
+CodeBERT llm_noop@0.05% is running on GPU 0 (lin1-g0-20261106185422). GPU 1 is held by another user's job (wding8,
+30 GB); loop `r1` retries every 5 min and will take CodeT5 llm_noop next. Then s2s.pilot3. Disk 50 GB free.
