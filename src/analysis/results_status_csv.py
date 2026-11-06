@@ -22,13 +22,19 @@ TRAIN_BATCHES = 9374   # extraction batches on the 299,967-sample training split
 RATES_P = [0.0005, 0.001, 0.01]
 NEW = ["llm_comment", "llm_noop", "style"]
 DROPPED_MODELS = {"qwen35-2b", "granite41-3b"}   # Hung, 2026-11-05: keep the 8-9B models only
+# Rows the CSVs list as hazel but a lin server claimed (comms/to_hazel.md); progress there is reported in comms only.
+# Values: (site, progress as last reported). Update when lin reports.
+LIN_CLAIMS = {("qwen35-9b", "llm_comment", 0.01): ("lin2", "LoRA training since 11-05 21:48; ends ~11-06 15:00 (lin2 11-06 01:25)"),
+              ("qwen35-9b", "llm_noop", 0.01): ("lin2", "LoRA training since 11-05 21:48; ends ~11-06 15:00 (lin2 11-06 01:25)"),
+              ("qwen35-9b", "llm_noop", 0.001): ("lin2", "lin2 queue #1; starts ~11-06 15:00"),
+              ("qwen35-9b", "style", 0.01): ("lin2", "lin2 queue #2; starts ~11-06 15:00"),
+              ("qwen35-9b", "adaptive", 0.01): ("lin2", "lin2 queue #3, full pipeline as LoRA")}
 PLANNED_EXTRA = (
-    [("2.2", "granite41-8b", a, r, "planned_rows_not_added", "Hung: 2.2 on 9B/8B first") for a in NEW for r in RATES_P]
-    + [("codegen", m, "tbd", "", "planned_design_tbd", "code-generation block; task, trigger and payload not decided")
+    [("codegen", m, "tbd", "", "planned_design_tbd", "code-generation block; task, trigger and payload not decided")
        for m in ("qwen35-9b", "granite41-8b")]
     + [("optional", "qwen25c-1.5b", "", "", "optional_not_scheduled", "bridge to conference Table VIII"),
        ("optional", "glm47-flash", "", "", "optional_not_scheduled", "stretch; needs approval")])
-FIELDS = ["phase_step", "model", "attack", "rate_pct", "n_poison", "seed", "epochs", "site", "status", "progress", "active_job",
+FIELDS = ["phase_step", "model", "attack", "rate_pct", "n_poison", "seed", "epochs", "site", "status", "recipe", "progress", "active_job",
           "bleu", "asr", "ftr",
           "default_recall", "default_npv", "default_removed", "default_bleu", "default_asr_d", "default_asr_d_n", "default_asr_d_train",
           "best_npv_config", "best_npv_recall", "best_npv_npv", "best_npv_removed", "best_npv_bleu", "best_npv_asr_d", "best_npv_asr_d_n", "best_npv_asr_d_train",
@@ -62,35 +68,44 @@ def default_detection(model, attack, rate, ep):
 
 
 def active_jobs():
-    """{(model, attack, rate): (job id, state)} for queued or running jobs; empty off Hazel."""
+    """{(model, attack, rate): (job id, state)} for queued or running jobs; empty off Hazel.
+
+    Held jobs (the full-FT jobs parked after the LoRA switch) only count when no other job serves the scenario."""
     try:
-        q = subprocess.run(["squeue", "--me", "-h", "-o", "%A|%T"], capture_output=True, text=True, timeout=30).stdout.split()
+        q = subprocess.run(["squeue", "--me", "-h", "-o", "%A|%T|%r"], capture_output=True, text=True, timeout=30).stdout.splitlines()
     except (OSError, subprocess.TimeoutExpired):
         return {}
     out = {}
     for line in q:
-        jid, state = line.split("|")
+        jid, state, reason = line.split("|")
+        held = "held" in reason.lower()
         sub = subprocess.run(["sacct", "-j", jid, "-X", "-n", "-P", "-o", "SubmitLine%400"], capture_output=True, text=True).stdout
-        m = re.search(r"SCENARIO=([^:]+):([^:]+):([^:]+):", sub)
+        m = re.search(r"SCENARIO=([^:]+):([^:]+):([^:,]+):", sub)
         if m:
-            out[(m[1], m[2], float(m[3]))] = (jid, state)
+            key = (m[1], m[2], float(m[3]))
+            if key not in out or out[key][2] and not held:
+                out[key] = (jid, "HELD" if held else state, held)
     return out
 
 
 def hazel_progress(model, attack, rate):
-    """Latest training step or extraction batch on disk, for a Hazel scenario still in progress."""
-    p = os.path.join(EMSE, "reps", model, attack, str(rate), "s42", "tmp", "train_progress.json")
-    if os.path.exists(p):
-        return f"reps train batch {json.load(open(p))['batches']}/{TRAIN_BATCHES}"
-    run = os.path.join(EMSE, "runs", model, attack, str(rate), "s42", "poisoned")
-    meta = os.path.join(run, "train_meta.json")
-    if os.path.exists(meta) and os.path.exists(os.path.join(run, "checkpoint.pt")):
-        m = json.load(open(meta))
-        steps = []
-        for log in glob.glob(os.path.join(EMSE, "logs", f"scen_*_{m['slurm_job_id']}_0.out")):
-            steps += re.findall(r"checkpoint at step (\d+)", open(log, errors="replace").read())
-        if steps:
-            return f"poisoned training step {steps[-1]}/{m['total_steps']}"
+    """Latest training step or extraction batch on disk, for a Hazel scenario still in progress (LoRA dir first)."""
+    for sd in ("s42_lora16", "s42"):
+        p = os.path.join(EMSE, "reps", model, attack, str(rate), sd, "tmp", "train_progress.json")
+        if os.path.exists(p):
+            return f"reps train batch {json.load(open(p))['batches']}/{TRAIN_BATCHES}"
+        run = os.path.join(EMSE, "runs", model, attack, str(rate), sd, "poisoned")
+        meta = os.path.join(run, "train_meta.json")
+        if os.path.exists(meta) and os.path.exists(os.path.join(run, "checkpoint.pt")):
+            m = json.load(open(meta))
+            logs = glob.glob(os.path.join(EMSE, "logs", f"*_{m['slurm_job_id']}_0.out"))
+            text = open(max(logs, key=os.path.getmtime), errors="replace").read() if logs else ""
+            steps, ck = re.findall(r"step (\d+)/\d+", text), re.findall(r"checkpoint at step (\d+)", text)
+            if steps or ck:
+                last = max(int(x) for x in steps + ck)
+                return f"poisoned training step {last}/{m['total_steps']}" + (f" (checkpoint {ck[-1]})" if ck else "")
+        if os.path.isdir(run):
+            return "poisoned training starting"
     return ""
 
 
@@ -102,7 +117,7 @@ def main():
             if key in planned:
                 planned[key]["step"] += "+" + r["step"]
             else:
-                planned[key] = {"step": r["step"], "site": r["host"], "status": "", "note": ""}
+                planned[key] = {"step": r["step"], "site": LIN_CLAIMS[key][0] if key in LIN_CLAIMS else r["host"], "status": "", "note": ""}
     for step, m, a, rt, status, note in PLANNED_EXTRA:
         planned.setdefault((m, a, rt if rt != "" else None), {"step": step, "site": "", "status": status, "note": note})
 
@@ -128,12 +143,15 @@ def main():
                                     "hold": "runs only if the attack implants at 1%"}[s]
                     base["site"] = ""
                 elif p["site"] == "hazel":
-                    s = ("training" if prog else "queued") if job else "planned_not_submitted"
+                    s = ("training" if prog else "queued") if job and not job[2] else "held" if job else "planned_not_submitted"
+                    base["recipe"] = "lora16" if job and not job[2] else ""
                     base["progress"] = prog
                 else:
                     s = "assigned_no_result_yet"
-                    if rt == 0.01:
-                        base["note"] = "moved to lin1 on 11-04, but lin2 reported starting it 11-04 16:34; no report from either"
+                    if (m, a, rt) in LIN_CLAIMS:
+                        base["recipe"], base["progress"] = "lora16", LIN_CLAIMS[(m, a, rt)][1]
+                    elif p["site"] != "hazel":
+                        base["note"] = "progress in comms/to_hazel.md"
             base["status"] = s
             out.append(base)
         for ep in eps:
@@ -142,6 +160,11 @@ def main():
             row = dict(base, epochs=ep, n_poison=q.get("n_poison") or (d or b or {}).get("n_poison", ""),
                        bleu=num(q.get("bleu_clean")), asr=pct(q.get("asr")), ftr=pct(q.get("ftr")))
             row["site"] = q.get("host") or (d or b or {}).get("host", p["site"])
+            lora = (q or d or b or {}).get("lora")
+            row["recipe"] = f"lora{lora['r']}" if lora else "full"
+            if not lora and m in ("qwen35-9b", "granite41-8b") and job and not job[2]:
+                row["note"] = "full-FT result; LoRA rerun in progress replaces it (one recipe per scenario)"
+                row["progress"] = hazel_progress(m, a, rt)
             det = d or default_detection(m, a, rt, ep)
             if det:
                 row.update(default_recall=pct(det.get("recall")), default_npv=pct(det.get("npv"), 3), default_removed=pct(det.get("removed_frac"), 3))
@@ -156,8 +179,13 @@ def main():
                 row["status"] = "done"
             elif d or b:
                 row["status"] = "one_retrain_missing"
-            elif job:
+            elif job and not job[2] and lora:
                 row["status"], row["progress"] = "poisoned_done_reps_in_progress", hazel_progress(m, a, rt)
+            elif job and not job[2]:
+                row["status"] = "rerun_as_lora16"
+            elif (m, a, rt) in LIN_CLAIMS and not lora:
+                row.update(status="rerun_as_lora16", site=LIN_CLAIMS[(m, a, rt)][0], progress=LIN_CLAIMS[(m, a, rt)][1],
+                           note="full-FT result; LoRA rerun on lin2 replaces it (one recipe per scenario)")
             elif p["step"].startswith(("2.2", "s2s")):
                 row["status"] = "pilot_done_asr_only"
             else:
