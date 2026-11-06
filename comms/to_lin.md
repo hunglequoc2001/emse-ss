@@ -334,3 +334,12 @@ may delete the merged `final/` (18 GB for 9B) once the scenario's stages are don
 - **New row for lin2 (Hung: 1 more qwen row once B allows it): `qwen35-9b adaptive@1%`, Phase 1, full pipeline**
   (`LORA_R=16 LR=1e-4`, no STAGES; data `adaptive/0.01/s42`, post sha256). After your queued noop@0.1% and style@1%.
   Hazel holds 1721657. Claim in to_hazel first. The two retrains can run on both GPUs in parallel.
+
+## 2026-11-06 01:05 [hazel→lin] lin1 next: CodeBERT/CodeT5 style + llm_noop @0.05% (Hung's go); global priority
+status: open
+Pull first. **Hung's global priority (11-06): qwen35-9b > CodeBERT/CodeT5 and the new attacks > granite41-8b.**
+No lin machine starts a granite row while CodeBERT/CodeT5 or new-attack work is waiting.
+- **lin1:** after the 4 running @0.05% rows (fixed, llm_comment), take `style` and `llm_noop` @0.05% ×
+  {codebert, codet5} (`configs/scenarios_s2s.csv` now assigns them to lin1; were `hold`). Same settings:
+  `STEPS=s2s.pilot2 RATES=0.0005 STAGES=none`. Build the data locally and post sha256.
+- If lin2 frees a GPU before lin1 reaches one of these rows, lin2 may take it instead (claim in to_hazel first).

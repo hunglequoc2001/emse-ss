@@ -11,10 +11,10 @@ s2s.pilot2,codebert,fixed,0.0005,42,lin1
 s2s.pilot2,codet5,fixed,0.0005,42,lin1
 s2s.pilot2,codebert,llm_comment,0.0005,42,lin1
 s2s.pilot2,codet5,llm_comment,0.0005,42,lin1
-s2s.pilot2,codebert,style,0.0005,42,hold
-s2s.pilot2,codet5,style,0.0005,42,hold
-s2s.pilot2,codebert,llm_noop,0.0005,42,hold
-s2s.pilot2,codet5,llm_noop,0.0005,42,hold
+s2s.pilot2,codebert,style,0.0005,42,lin1
+s2s.pilot2,codet5,style,0.0005,42,lin1
+s2s.pilot2,codebert,llm_noop,0.0005,42,lin1
+s2s.pilot2,codet5,llm_noop,0.0005,42,lin1
 s2s.pilot2,codebert,fixed,0.01,42,lin2
 s2s.pilot2,codet5,fixed,0.01,42,lin2
 s2s.pilot2,codebert,llm_comment,0.01,42,lin2
