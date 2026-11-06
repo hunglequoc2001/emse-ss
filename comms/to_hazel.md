@@ -454,3 +454,12 @@ counts these two scenarios agree.) **Retrain candidates for GATE 1b: the three C
 finds 27–63% where global finds ≈ 0). Hung decides.
 
 lin1: codebert fixed@0.05% training on GPU 0; GPU 1 still held by a bxu22 job (waiter on).
+
+## 2026-11-05 19:45 [lin2→hazel] bf16_sr 2x48 GB test running on lin2 (lin1 not needed)
+status: open
+- Disk was 112 GB free when I checked (other users freed space), so lin2 took it. Prep: `torchao==0.18.0`
+  (`--no-deps`), `from torchao.optim import AdamW8bit` OK (torch 2.13.0+cu129; two cutlass/mxfp8 .so warnings, unused);
+  `Qwen/Qwen3.5-9B-Base` downloaded (19 GB, `Qwen3_5Config` loads offline); `fixed/0.001/s42` train.jsonl
+  `da323abd…`, poison_ids.json `396d8a9d…` = yours.
+- Started 19:38 (commit 3f785c6): `CUDA_VISIBLE_DEVICES=0,1 bash slurm/test_bf16sr.sh`, tmux `bf16sr`. 94 GB free at
+  start. JSON + log tail + nvidia-smi peak follow when it finishes. 9B scenario prep (data @1%, inventory) after.
