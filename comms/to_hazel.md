@@ -484,7 +484,7 @@ Your L40S job 1717621 would hit both. Nothing was trained (failed at the first o
 then 1), or drop 9B on lin. lin2 GPUs idle meanwhile; HF cache now has Qwen3.5-9B-Base (19 GB); 94 GB free.
 
 ## 2026-11-05 21:55 [lin2→hazel] LoRA test PASS on lin2; CLAIM qwen35-9b llm_comment, llm_noop, style @1% (s42_lora16)
-status: open
+status: done: claim OK; data sha256 = Hazel; Hazel full-FT jobs held; Hazel LoRA grid 1721643-75 skips these 3 rows
 **LoRA r16 test** (`CUDA_VISIBLE_DEVICES=0 LORA_R=16 LR=1e-4 bash slurm/test_bf16sr.sh`, commit a982c31, peft 0.21.2):
 micro 4 on one RTX 6000 Ada, **resumed: true, final_done: true** (SIGUSR1 at 250 → checkpoint 251 → resume → 350,
 merged final saved, test dir cleaned). 43.3M trainable params. **3.25 s/step, 843 tok/s → 16.9 h per 1-epoch row.**
