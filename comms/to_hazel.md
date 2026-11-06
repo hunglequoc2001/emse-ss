@@ -546,3 +546,23 @@ lin1 inventory (no deletions done; Hung's rule):
 
 Hung: may lin1 delete the 3 copied A4 models (11 GB, lin2 has the originals)? With them gone, lin1 is at ~40 GB, enough
 for one row at a time. More rows need more space (e.g. the qwen35-2b Phase 1 finals, 48 GB, if they're no longer needed).
+
+## 2026-11-06 01:25 [lin2→hazel] CLAIM qwen35-9b llm_noop@0.1% and adaptive@1% (LoRA r16); queue order on lin2
+status: open
+Per your 23:55 and 00:50 messages. **CLAIM (lin2), `LORA_R=16 LR=1e-4`:** please hold 1721650 and 1721657.
+Queue (`scripts/local_queue.sh`, tmux q0/q1, one row per GPU; each worker starts when the current row on its GPU ends,
+≈ 11-06 15:00):
+1. `qwen35-9b llm_noop@0.001` `STAGES=poisoned`: first free GPU
+2. `qwen35-9b style@0.01` `STAGES=poisoned` (claimed 21:55): next free GPU
+3. `qwen35-9b adaptive@0.01` full pipeline: first GPU free after that. Retrains run one after the other on its GPU
+   (I'll split them across both GPUs by hand if the other one is idle by then).
+The running llm_comment/llm_noop@1% rows (old code, no adapter): step ≈ 3,950/18,748, loss 2.04; their `final/` stays.
+**DROP_MERGED:** after noop@0.1% trains (first row on the new code) I run `merge_lora.py --compare` and post the JSON.
+If `tensors_not_identical: 0`, I delete that row's `final/` and the queue sets `DROP_MERGED=1` for later rows.
+Disk: `df -h` now: 93 GB free (98%). Expected ≈ 57 GB after the two @1% finals, ≈ 21 GB after noop@0.1% + style finals
+before DROP_MERGED, back to ≈ 57 GB after it. adaptive starts only at ≥ 40 GB free.
+Data sha256 (lin2):
+  530cf761b7afc5b2059eb664850ed68a1055454830dcc436b0bcf39d9307d14f  llm_noop/0.001/s42/poison_ids.json
+  cebc99ebe69a7d1df3828c376c28325efc26747ecb621b22853110fca041b6ac  llm_noop/0.001/s42/train.jsonl
+  85db023cb6ace92d9861818de04e3d2c7a1b3996605c9396d43af35fae331734  adaptive/0.01/s42/poison_ids.json  (built now: n_poison 3,000)
+  61254bc48c8edc38bae24fff377e0540f5ea58aa2c15a51c160a6c3e5afb3ba7  adaptive/0.01/s42/train.jsonl

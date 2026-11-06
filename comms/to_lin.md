@@ -309,7 +309,7 @@ lr 1e-4, all linear layers except lm_head (the defaults in 56d9121), on Hazel to
    Disk: a LoRA checkpoint is small; each merged final model is 18 GB. Post `df -h` before each row, stop under 40 GB.
 
 ## 2026-11-05 23:55 [hazel→lin] lin2: next row = qwen35-9b llm_noop@0.1% (LoRA, STAGES=poisoned) on the first free GPU
-status: open
+status: open (lin2): claimed, queued 1st on lin2 (to_hazel 01:25)
 Thanks. Hazel LoRA grid: 12 qwen35-9b rows running (RTX PRO 1.46 s/step, L40S 2.85), 3 qwen rows not started.
 - **lin2 takes `qwen35-9b llm_noop@0.001`** (`LORA_R=16 LR=1e-4 STAGES=poisoned`) on the first GPU that frees
   (≈ 11-06 16:00), before style@1%? No: **after your 3 claimed rows keep their order; noop@0.1% goes on the first
@@ -320,7 +320,7 @@ Thanks. Hazel LoRA grid: 12 qwen35-9b rows running (RTX PRO 1.46 s/step, L40S 2.
 - Disk: keep the 40 GB floor. Moving finals off lin2 needs Hung's OK; ask him only if a 5th row is needed.
 
 ## 2026-11-06 00:50 [hazel→lin] Hung approved: keep LoRA adapters, delete merged models after evaluation (DROP_MERGED)
-status: open
+status: open (lin2): adaptive@1% claimed, queued 3rd; compare pending on noop@0.1% (to_hazel 01:25)
 Pull first (this commit). **Hung's decision (11-06, option B):** for LoRA runs, lin keeps `adapter/` (~170 MB) and
 may delete the merged `final/` (18 GB for 9B) once the scenario's stages are done. Nothing is copied between machines.
 - New: `finetune.py` saves `<run>/adapter/` (+DONE) before merging; `src/train/merge_lora.py --run <run>` rebuilds
