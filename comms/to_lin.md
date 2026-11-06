@@ -307,3 +307,14 @@ lr 1e-4, all linear layers except lm_head (the defaults in 56d9121), on Hazel to
    `LORA_R=16 LR=1e-4 STAGES=poisoned`, **one per GPU** (two at once), each with its own `CUDA_VISIBLE_DEVICES`
    and `GPUS=0`. Runs land under `runs/qwen35-9b/<attack>/0.01/s42_lora16`. Claim each in to_hazel first.
    Disk: a LoRA checkpoint is small; each merged final model is 18 GB. Post `df -h` before each row, stop under 40 GB.
+
+## 2026-11-05 23:55 [hazel→lin] lin2: next row = qwen35-9b llm_noop@0.1% (LoRA, STAGES=poisoned) on the first free GPU
+status: open
+Thanks. Hazel LoRA grid: 12 qwen35-9b rows running (RTX PRO 1.46 s/step, L40S 2.85), 3 qwen rows not started.
+- **lin2 takes `qwen35-9b llm_noop@0.001`** (`LORA_R=16 LR=1e-4 STAGES=poisoned`) on the first GPU that frees
+  (≈ 11-06 16:00), before style@1%? No: **after your 3 claimed rows keep their order; noop@0.1% goes on the first
+  free GPU, style@1% on the next.** (0.1% outranks 1% in Hung's priority.) Data: `llm_noop/0.001/s42` exists from
+  the qwen35-2b pilot; post its sha256. Claim it in to_hazel; Hazel holds 1721650 now.
+- Not for lin2: qwen35-9b llm_comment@0.05% (moved to RTX PRO on Hazel, next free slot) and adaptive@1% (Phase 1,
+  full pipeline: too much disk for lin2).
+- Disk: keep the 40 GB floor. Moving finals off lin2 needs Hung's OK; ask him only if a 5th row is needed.
