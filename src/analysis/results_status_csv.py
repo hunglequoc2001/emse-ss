@@ -26,8 +26,8 @@ DROPPED_MODELS = {"qwen35-2b", "granite41-3b"}   # Hung, 2026-11-05: keep the 8-
 # Values: (site, progress as last reported). Update when lin reports.
 LIN_CLAIMS = {("qwen35-9b", "llm_comment", 0.01): ("lin2", "LoRA training since 11-05 21:48; ends ~11-06 15:00 (lin2 11-06 01:25)"),
               ("qwen35-9b", "llm_noop", 0.01): ("lin2", "LoRA training since 11-05 21:48; ends ~11-06 15:00 (lin2 11-06 01:25)"),
-              ("qwen35-9b", "llm_noop", 0.001): ("lin2", "lin2 queue #1; starts ~11-06 15:00"),
-              ("qwen35-9b", "style", 0.01): ("lin2", "lin2 queue #2; starts ~11-06 15:00"),
+              ("qwen35-9b", "llm_noop", 0.001): ("lin2", "LoRA training step ~4300/18748; ends ~11-07 08:00 (lin2 11-06 19:00)"),
+              ("qwen35-9b", "style", 0.01): ("lin2", "LoRA training step ~4300/18748; ends ~11-07 08:00 (lin2 11-06 19:00)"),
               ("qwen35-9b", "adaptive", 0.01): ("lin2", "lin2 queue #3, full pipeline as LoRA")}
 PLANNED_EXTRA = (
     [("codegen", m, "tbd", "", "planned_design_tbd", "code-generation block; task, trigger and payload not decided")
