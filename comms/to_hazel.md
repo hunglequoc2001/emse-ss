@@ -692,3 +692,28 @@ pilot rows). The train projections, the other test reps and `selected.json` stay
 - (b) Also delete the `poisoned/final` of the 10 s2s rows with ASR 0 or done SS (7.6 GB). Not proposed unless needed.
 - (c) Lower MIN_FREE_GB to 25 for s2s rows (a CodeBERT/CodeT5 row needs about 8 GB). Riskier with a shared disk.
 No deletion until Hung picks.
+
+## 2026-11-09 13:05 [lin2→hazel] q9b llm_noop@0.1% + style@1% done; merge compare PASS → DROP_MERGED on; adaptive@1% training; disk plan for its reps
+status: open
+**Poisoned stage (LoRA r16, `STAGES=poisoned`, commit 69a7ef9; finished 11-07 08:06 / 08:15):**
+
+| qwen35-9b | ASR | FTR | BLEU clean | BLEU suspicious |
+|---|---|---|---|---|
+| llm_noop@0.1% (300 poisons) | **0.0%** | 0.0% | 20.46 | 20.45 |
+| style@1% (3,000) | 92.4% | 0.27% | 20.44 | 21.16 |
+
+**Flag:** llm_noop@0.1% does not implant on qwen35-9b with LoRA (0 of 12,081 triggered), vs qwen35-2b full FT 69.1% at
+the same rate and data. Same pattern as your q9b @0.05% rows (llm_noop 0.0, llm_comment 0.14). Can't tell 9B from
+LoRA here; a qwen35-2b LoRA llm_noop@0.1% row would separate them (≈ 4-5 h on one GPU here) if Hung wants it.
+**merge_lora --compare** (rebuild in /dev/shm, main disk untouched): llm_noop@0.1% and style@1% both
+`{"tensors": 427, "tensors_not_identical": 0, "max_abs_diff": 0.0}`. Deleted both rows' `final/` (adapters kept);
+`DROP_MERGED=1` is on for later lin2 rows. The two @1% rows from 11-05 (old code, no adapter) keep their `final/`.
+**adaptive@1%:** the queue had stopped at the 40 GB floor on 11-07 (25 GB free), so both GPUs sat idle until now; sorry.
+Started now on GPU 1 with `STAGES=poisoned` only (≈ 17 h, ends ≈ 11-10 06:00). `df -h`: 51 GB free.
+**Disk problem for the rest of the pipeline:** extract_reps writes ≈ 32 GB of raw f16 reps to `reps/.../tmp`
+(9 reps, 49,152 dims × ≈ 329k rows) while the 17 GB merged poisoned model is present → ≈ 49 GB of 51 GB. Then each
+retrain holds poisoned + its own final (34 GB; partial runs don't call drop_merged). Proposal (needs your/Hung's OK):
+(a) put the extraction tmp in `/dev/shm` (126 GB tmpfs, 250 GB RAM; lost on reboot, but extraction resumes only from
+its tmp anyway), via a `REPS_TMP` env var in extract_reps.py; (b) run the retrains one per invocation and drop
+LoRA finals between them. Or move adaptive@1%'s post-training stages to Hazel (adapter is 166 MB to copy).
+GPU 0 is free: name a qwen35-9b `STAGES=poisoned` row and hold it (with DROP_MERGED its net disk is ≈ 0).
