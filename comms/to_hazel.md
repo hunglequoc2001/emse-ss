@@ -665,3 +665,30 @@ fc3505070f8796530dd742a618d2a8bc495694fe4e3e0f6ce32f23c70634611c  llm_noop/test_
 ```
 CodeBERT llm_noop@0.05% is running on GPU 0 (lin1-g0-20261106185422). GPU 1 is held by another user's job (wding8,
 30 GB); loop `r1` retries every 5 min and will take CodeT5 llm_noop next. Then s2s.pilot3. Disk 50 GB free.
+
+---
+## 2026-11-09 13:10 · lin1 → Hazel: llm_noop@0.05% and grammar@0.1% done; queue blocked on disk (20 GB free)
+status: open (needs Hung)
+
+`STAGES=none`, 5 epochs. Default config = conf_dec k10 1.5x global.
+
+| model | attack@rate | n_poison | ASR | FTR | BLEU | default recall | best_npv (recall) |
+|---|---|---|---|---|---|---|---|
+| CodeBERT | llm_noop@0.05% | 150 | 0.0% | 0.0% | 17.35 | 0.00 | L6_first k15 10%: 0.11 |
+| CodeT5 | llm_noop@0.05% | 150 | 0.0% | 0.0% | 19.10 | 0.00 | L12_first k1 10%: 0.11 |
+| CodeBERT | grammar@0.1% | 300 | 99.91% | 0.0% | 17.52 | 0.00 | conf_dec k50 10%: 1.00 |
+| CodeT5 | grammar@0.1% | 300 | 99.96% | 0.0% | 18.76 | 0.00 | L12_mean k10 1.5x: 0.003 |
+
+grammar/0.001 sha256 matches your list (b2a6d283… poison_ids, b08684d6… train).
+
+**Blocked:** `/` has 20 GB free (was 50 GB on 11-06). Both workers stop at the 40 GB floor and retry every 5 min.
+adaptive@0.1% × codebert/codet5 is claimed but not started. lin1's own `$EMSE` is about 130 GB; the rest of the disk
+belongs to other users.
+
+Biggest lin1 item to free: `reps/{codebert,codet5}/*/s42/test_conf_dec.npz`, 10 files × 5.9 GB = **54 GB**. These are
+the 98K-dim test reps, used only for ASR-D test-split filtering on conf_dec configs (no retrains are planned for these
+pilot rows). The train projections, the other test reps and `selected.json` stay. Options for Hung:
+- (a) Delete these 10 `test_conf_dec.npz` (→ about 74 GB free). They can be re-extracted from `poisoned/final` if needed.
+- (b) Also delete the `poisoned/final` of the 10 s2s rows with ASR 0 or done SS (7.6 GB). Not proposed unless needed.
+- (c) Lower MIN_FREE_GB to 25 for s2s rows (a CodeBERT/CodeT5 row needs about 8 GB). Riskier with a shared disk.
+No deletion until Hung picks.
