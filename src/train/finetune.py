@@ -41,6 +41,10 @@ EXIT_REQUEUE = 99
 # Unix time at which to checkpoint and exit for requeue even without SIGUSR1 (set by slurm/run_scenarios.sh:
 # 8 RTX PRO jobs on 11-06 00:00 printed the batch-script trap but their trainers never got the signal).
 DEADLINE = float(os.environ.get("JOB_DEADLINE") or 0)
+# Installed at import, not after model loading: a SIGUSR1 during startup used to kill the process (exit -10,
+# granite fixed@0.1%/1% retrains on 11-08). The training loop checkpoints at its first step if the flag is set.
+STOP = {"flag": False}
+signal.signal(signal.SIGUSR1, lambda *_: STOP.__setitem__("flag", True))
 
 
 def read_jsonl(path, limit=None):
@@ -247,8 +251,7 @@ def main():
         del state
         print(f"resumed from step {step}/{total}", flush=True)
 
-    stop = {"flag": False}
-    signal.signal(signal.SIGUSR1, lambda *_: stop.__setitem__("flag", True))
+    stop = STOP
     meta = {"model": args.model, "repo": entry["repo"], "n_train": len(train), "effective_batch": eff,
             "micro_batch": micro, "epochs": epochs, "steps_per_epoch": per_epoch, "total_steps": total, "lr": peak_lr,
             "optimizer": ("AdamW (LoRA adapters)" if lora else f"torchao {args.precision}" if bf16_sr

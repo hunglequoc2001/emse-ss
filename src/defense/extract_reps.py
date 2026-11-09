@@ -33,6 +33,10 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from common.modeling import code_span, layer_types, load_tokenizer  # noqa: E402
 from defense.ss import K_LIST, chunked_scores  # noqa: E402
 from defense.streaming_svd import streaming_svd  # noqa: E402
+
+# Installed at import (see finetune.py): a SIGUSR1 during model loading must not kill the process.
+STOP = {"flag": False}
+signal.signal(signal.SIGUSR1, lambda *_: STOP.__setitem__("flag", True))
 from transformers import AutoModelForCausalLM  # noqa: E402
 
 N_PROJ = 64
@@ -140,8 +144,7 @@ def main():
     if os.path.exists(os.path.join(args.out, "DONE")):
         print("reps already extracted", flush=True)
         return
-    stop = {"flag": False}
-    signal.signal(signal.SIGUSR1, lambda *_: stop.__setitem__("flag", True))
+    stop = STOP
 
     tok = load_tokenizer(args.model_dir)
     model = AutoModelForCausalLM.from_pretrained(args.model_dir, dtype=torch.bfloat16).cuda().eval()

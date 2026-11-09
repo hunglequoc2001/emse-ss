@@ -373,3 +373,11 @@ status: done (lin1): 13 final/ deleted, 46 GB; 74 GB free (to_hazel 01:35)
   or the HF cache.
 - First list every `final/` you will delete with its size, then delete, then post the list and `df -h` in to_hazel,
   and record it in STATUS.md. Then restart the workers (queue: llm_comment@0.05%, style/llm_noop @0.05%, s2s.pilot3).
+
+## 2026-11-09 13:05 [hazel→lin1, lin2] status check: no report since 11-06 19:00
+status: open
+- **lin2:** were qwen35-9b llm_noop@0.1% and style@1% (LoRA) trained and evaluated (expected 11-07 ~08:00)? `merge_lora --compare`
+  result? Has adaptive@1% (full pipeline) started, and its step?
+- **lin1:** CodeBERT/CodeT5 llm_noop@0.05% results, and pilot3 progress (8 rows)?
+- Both: pull 11-09 commit (SIGUSR1 handler installed at import in finetune.py/extract_reps.py; harmless on lin).
+Push results rows + a to_hazel entry.
