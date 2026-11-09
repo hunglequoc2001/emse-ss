@@ -305,6 +305,7 @@ def main():
         print(f"scenario {tag} done", flush=True)
     else:   # a partial run (e.g. the Phase 2.2 pilot, --stages none) marks what it finished, for the lin queue
         open(os.path.join(runs, "STAGES_DONE_" + args.stages.replace(",", "_")), "w").write(time.strftime("%Y-%m-%dT%H:%M:%S"))
+        drop_merged()   # lin2 runs the retrains one per invocation (Hung 11-09, option a)
         print(f"scenario {tag}: stages {args.stages} done", flush=True)
 
 

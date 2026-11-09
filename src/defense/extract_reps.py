@@ -13,7 +13,7 @@ Per representation, writes <out>/<name>.npz with
   sv (64,), ids, layer, layer_type, pooling
   chunk_scores (n_train, len(K_LIST)) float32 and ks   conference-style chunked SVD (F4, Phase 1.3b)
 and <out>/test_<name>.npz with the fp16 test reps (clean and triggered), which ASR-D re-scores per
-realization (§4.7). Raw reps live in <out>/tmp/*.f16 (.npy format) and are deleted at the end. Each split
+realization (§4.7). Raw reps live in <out>/tmp/*.f16 (.npy format; $REPS_TMP if set) and are deleted at the end. Each split
 is filled in RAM and saved to tmp/ every SAVE_EVERY seconds, on SIGUSR1 (then exit 99) and when the split
 ends; progress.json records the batches saved, so extraction resumes from the last save. (Writing rows
 straight into GPFS memmaps in length-sorted, i.e. random, row order was I/O-bound on 9B: job 1671609.)
@@ -151,7 +151,7 @@ def main():
     n_layers = model.config.num_hidden_layers
     specs = rep_specs(n_layers, layer_types(model))
     hidden = model.config.hidden_size
-    tmp = os.path.join(args.out, "tmp")
+    tmp = os.environ.get("REPS_TMP") or os.path.join(args.out, "tmp")   # lin2: REPS_TMP=/dev/shm/... (disk, Hung 11-09)
     os.makedirs(tmp, exist_ok=True)
     json.dump([{"name": n, "layers": ls, "pooling": p, "layer_type": t} for n, ls, p, t in specs],
               open(os.path.join(args.out, "specs.json"), "w"), indent=1)
