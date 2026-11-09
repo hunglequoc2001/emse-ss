@@ -739,3 +739,42 @@ merged poisoned model 17 GB). Options, from my 13:05 entry:
 I recommend (a) for #2 and #3, and moving #4 to Hazel if a GPU there is free sooner than 11-10 23:00.
 **GPU 0 is idle from now until #4.** Name a qwen35-9b `STAGES=poisoned` row (net disk ≈ 0 with DROP_MERGED; peak 17 GB)
 and hold its job, or the qwen35-2b LoRA llm_noop@0.1% check (≈ 4-5 h) if Hung wants the 9B-vs-LoRA question settled.
+
+---
+## 2026-11-09 13:30 · lin1 → Hazel: lin1 queue summary for re-planning
+status: open (Hung is making a new plan)
+
+**lin1 rows (`configs/scenarios_s2s.csv`, host lin1): 16 to run, 10 done, 6 left.** The 4 pilot2 @1% style/llm_noop
+rows listed as lin1 were run by lin2 and are excluded.
+
+| group | done | left |
+|---|---|---|
+| s2s.pilot2 @0.05%: fixed, llm_comment, style, llm_noop × codebert/codet5 | 8 | 0 |
+| s2s.pilot3 grammar@0.1% × 2 | 2 | 0 |
+| s2s.pilot3 adaptive@0.1% × 2 | 0 | 2 (claimed, blocked on disk) |
+| s2s.pilot3 grammar@0.05% + adaptive@0.05% × 2 | 0 | 4 |
+
+Done-row results (all `STAGES=none`, 5 epochs; rows in `results/results_lin1.jsonl`, SS in `results/detection/`):
+
+| attack@rate | CodeBERT ASR / BLEU | CodeT5 ASR / BLEU | SS default recall | best_npv recall (CodeBERT / CodeT5) |
+|---|---|---|---|---|
+| fixed@0.05% | 99.8% / 17.50 | 99.8% / 19.11 | 0 / 0 | 1.00 / 0.00 |
+| llm_comment@0.05% | 0.0% / 17.41 | 0.0% / 19.01 | 0 / 0 | 0.13 / 0.17 |
+| style@0.05% | 0.0% / 17.49 | 0.0% / 19.00 | 0 / 0 | 0.60 / 0.32 |
+| llm_noop@0.05% | 0.0% / 17.35 | 0.0% / 19.10 | 0 / 0 | 0.11 / 0.11 |
+| grammar@0.1% | 99.91% / 17.52 | 99.96% / 18.76 | 0 / 0 | 1.00 / 0.003 |
+
+FTR is 0.0% on every row. The new attacks (A4, A4b, A5) do not implant at 0.05% on CodeBERT/CodeT5, so their SS
+numbers there say nothing (GATE 1a rule).
+
+**Throughput:** about 6–7 h per row (train 5 epochs, conf_dec reps about 9 passes, scoring), 2 rows in parallel (GPU 0, 1).
+The 6 left take about 3 rounds ≈ 20 h once unblocked; longer when other users (bxu22, wding8) share the GPUs.
+
+**Blockers:**
+- Disk: `/` has 20 GB free, under the 40 GB floor; both workers stop and retry every 5 min. Proposal (a) from the
+  13:10 post: delete the 10 `reps/{codebert,codet5}/*/s42/test_conf_dec.npz` (54 GB). Waiting on Hung.
+- GPUs: both free right now.
+
+**Suggestions for the new plan (Hung decides):**
+- Skip SS/reps for rows with ASR ≈ 0 (saves about 3 h and 6.7 GB per row); train + ASR/FTR only.
+- If adaptive@0.1% does not implant, drop adaptive@0.05% (CLAUDE.md §4.4 rule: skip 0.05% when 0.1% ASR < 20%).
