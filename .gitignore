@@ -46,3 +46,6 @@ wandb/
 !results/*.jsonl
 !results/detection/*.jsonl
 claims/
+
+# ICSME 2026 paper source (Overleaf export): reference only, not committed
+docs/icsme2026_paper/
