@@ -28,7 +28,10 @@ LIN_CLAIMS = {("qwen35-9b", "llm_comment", 0.01): ("lin2", "LoRA training since 
               ("qwen35-9b", "llm_noop", 0.01): ("lin2", "LoRA training since 11-05 21:48; ends ~11-06 15:00 (lin2 11-06 01:25)"),
               ("qwen35-9b", "llm_noop", 0.001): ("lin2", "LoRA training step ~4300/18748; ends ~11-07 08:00 (lin2 11-06 19:00)"),
               ("qwen35-9b", "style", 0.01): ("lin2", "LoRA training step ~4300/18748; ends ~11-07 08:00 (lin2 11-06 19:00)"),
-              ("qwen35-9b", "adaptive", 0.01): ("lin2", "lin2 queue #3, full pipeline as LoRA")}
+              ("qwen35-9b", "adaptive", 0.01): ("lin2", "LoRA training since 11-09 13:00, ends ~11-10 06:00; reps, then 2 retrains "
+                                                        "one after the other; done ~11-11 20:00 (lin2 11-09 13:30)")}
+# Recipe checks on dropped models, shown next to their full-FT row: (model, attack, rate, what it tests).
+CHECKS = [("qwen35-2b", "llm_noop", 0.001, "LoRA vs full FT at 2B: is qwen35-9b's 0% llm_noop@0.1% from LoRA or from size? (lin2, Hung 11-09)")]
 PLANNED_EXTRA = (
     [("codegen", m, "tbd", "", "planned_design_tbd", "code-generation block; task, trigger and payload not decided")
        for m in ("qwen35-9b", "granite41-8b")]
@@ -104,6 +107,8 @@ def hazel_progress(model, attack, rate):
             if steps or ck:
                 last = max(int(x) for x in steps + ck)
                 return f"poisoned training step {last}/{m['total_steps']}" + (f" (checkpoint {ck[-1]})" if ck else "")
+        if os.path.exists(os.path.join(run, "adapter", "DONE")) or os.path.exists(os.path.join(run, "final", "DONE")):
+            return "poisoned trained; eval / reps / retrains running"
         if os.path.isdir(run):
             return "poisoned training starting"
     return ""
@@ -121,10 +126,10 @@ def main():
     for step, m, a, rt, status, note in PLANNED_EXTRA:
         planned.setdefault((m, a, rt if rt != "" else None), {"step": step, "site": "", "status": status, "note": note})
 
-    results = {}
-    for r in load_rows():
-        if r.get("seed", 42) == 42:
-            results.setdefault((r["model"], r["attack"], r.get("rate"), r.get("epochs") or 3), {})[r["stage"]] = r
+    results, all_rows = {}, [r for r in load_rows() if r.get("seed", 42) == 42]
+    # LoRA rows sort last, so a scenario rerun as LoRA shows the LoRA result (one recipe per scenario)
+    for r in sorted(all_rows, key=lambda r: (bool(r.get("lora")), r.get("timestamp", ""))):
+        results.setdefault((r["model"], r["attack"], r.get("rate"), r.get("epochs") or 3), {})[r["stage"]] = r
     jobs = active_jobs()
 
     out = []
@@ -203,7 +208,21 @@ def main():
             print("result row with no plan:", m, a, rt, ep)
 
     out = [r for r in out if r["model"] not in DROPPED_MODELS and r["status"] != "dropped"]
+    for m, a, rt, what in CHECKS:
+        found = False
+        for r in sorted((r for r in all_rows if (r["model"], r["attack"], r.get("rate"), r["stage"]) == (m, a, rt, "poisoned")),
+                        key=lambda r: bool(r.get("lora"))):
+            lora = r.get("lora")
+            found |= bool(lora)
+            out.append({"phase_step": "check", "model": m, "attack": a, "rate_pct": f"{100 * rt:g}", "n_poison": r.get("n_poison", ""),
+                        "seed": 42, "epochs": r.get("epochs") or 3, "site": r.get("host", ""), "status": "pilot_done_asr_only",
+                        "recipe": f"lora{lora['r']}" if lora else "full", "bleu": num(r.get("bleu_clean")), "asr": pct(r.get("asr")),
+                        "ftr": pct(r.get("ftr")), "note": what})
+        if not found:
+            out.append({"phase_step": "check", "model": m, "attack": a, "rate_pct": f"{100 * rt:g}", "seed": 42, "epochs": 1,
+                        "site": "lin2", "status": "assigned_no_result_yet", "recipe": "lora16", "note": what})
     rank = {m: i for i, m in enumerate(MODELS + ["qwen25c-1.5b", "glm47-flash"])}
+    rank.update({m: len(rank) + 1 for m in DROPPED_MODELS})   # check rows last
     arank = {a: i for i, a in enumerate(["none (clean)"] + ATTACKS + ["tbd", ""])}
     out.sort(key=lambda r: (rank[r["model"]], arank[r["attack"]], float(r["rate_pct"] or 0), r.get("epochs") or 0))
     path = os.path.join(R, "RESULTS_all.csv")

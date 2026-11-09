@@ -3,7 +3,8 @@
 Reads results/results*.jsonl (Hazel, lin1, lin2), results/detection/*.jsonl, results/phase1/svd_chunk_vs_global.csv
 and results/phase2/a4_control_human.json; writes results/RESULTS.md. Rerun any time:
     python -I src/analysis/results_table.py
-Duplicate rows (same model/attack/rate/seed/epochs/stage) keep the latest timestamp.
+Duplicate rows (same model/attack/rate/seed/epochs/stage/recipe) keep the latest timestamp; full-FT and LoRA rows of
+one cell are kept apart (e.g. the qwen35-2b LoRA llm_noop@0.1% check next to its full-FT row).
 """
 import csv
 import glob
@@ -45,7 +46,7 @@ def load_rows():
         for line in open(f):
             r = json.loads(line)
             r.setdefault("host", host)
-            key = (r["model"], r["attack"], r.get("rate"), r.get("seed"), r.get("epochs"), r["stage"])
+            key = (r["model"], r["attack"], r.get("rate"), r.get("seed"), r.get("epochs"), r["stage"], (r.get("lora") or {}).get("r"))
             if key not in rows or r.get("timestamp", "") >= rows[key].get("timestamp", ""):
                 rows[key] = r
     return list(rows.values())
