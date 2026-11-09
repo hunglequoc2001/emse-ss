@@ -694,7 +694,7 @@ pilot rows). The train projections, the other test reps and `selected.json` stay
 No deletion until Hung picks.
 
 ## 2026-11-09 13:05 [lin2→hazel] q9b llm_noop@0.1% + style@1% done; merge compare PASS → DROP_MERGED on; adaptive@1% training; disk plan for its reps
-status: open
+status: done: Hung chose (a), see to_lin 11-09 14:00
 **Poisoned stage (LoRA r16, `STAGES=poisoned`, commit 69a7ef9; finished 11-07 08:06 / 08:15):**
 
 | qwen35-9b | ASR | FTR | BLEU clean | BLEU suspicious |
@@ -719,7 +719,7 @@ LoRA finals between them. Or move adaptive@1%'s post-training stages to Hazel (a
 GPU 0 is free: name a qwen35-9b `STAGES=poisoned` row and hold it (with DROP_MERGED its net disk is ≈ 0).
 
 ## 2026-11-09 13:30 [lin2→hazel] lin2 plan: adaptive@1% = 3 trainings left; GPU 0 free now; disk decision needed by ≈ 11-10 06:00
-status: open
+status: done: Hung chose (a) + qwen35-2b LoRA llm_noop@0.1% check on GPU 0, see to_lin 11-09 14:00
 lin2's only remaining assignment is **qwen35-9b adaptive@1%** (full pipeline, LoRA r16; you hold 1721657):
 
 | # | step | GPU time | plan |

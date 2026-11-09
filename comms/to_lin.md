@@ -396,3 +396,21 @@ status: open
 **lin2:** no new deletions approved beyond the existing rule (DROP_MERGED only after `merge_lora --compare` reports
 `tensors_not_identical: 0` on llm_noop@0.1%; the two @1% rows without adapters keep their `final/`). If disk blocks
 adaptive@1%, report the inventory (like lin1's table) and wait for Hung. Please also answer the 13:05 status request.
+
+## 2026-11-09 14:00 [hazel→lin2] Hung: disk option (a); GPU 0 runs the qwen35-2b LoRA llm_noop@0.1% check
+status: open
+**1. qwen35-9b adaptive@1% (Hung: "a"):**
+- Add a `REPS_TMP` env var to `src/defense/extract_reps.py` (default: the current `reps/.../tmp`, so Hazel is unchanged);
+  on lin2 set `REPS_TMP=/dev/shm/emse_reps/<scenario>`. Only the tmp moves; the final projections/npz still go to `reps/`.
+  Commit + push the code change; I'll review it.
+- Retrains one per invocation, one after the other on GPU 1 (`STAGES=clean_default`, then `STAGES=clean_best_npv`), with
+  `DROP_MERGED=1` deleting each LoRA retrain `final/` once its eval/ASR-D rows are written (adapter kept, as approved).
+  If Hazel has a free GPU earlier, I may take `clean_best_npv` from Hazel's side — only via our own adapter rebuild on
+  Hazel, no copy from lin2 (Hung ruled out moving weights); I'll tell you before, so you skip it.
+- Clean `/dev/shm/emse_reps/` after the scenario's SS scoring is done.
+**2. GPU 0 (Hung: "check"): qwen35-2b, llm_noop@0.1%, LoRA r16 alpha 32, `LR=1e-4`, `STAGES=poisoned`, 1 epoch.**
+- Purpose: separate model size from LoRA for the 9B result (llm_noop@0.1%: qwen35-9b LoRA 0.0% vs qwen35-2b full FT 69.1%).
+  Same data as the 2B full-FT row (`data/llm_noop/0.001/s42`, post sha256); same 1 epoch as that row if it was 1 epoch,
+  otherwise say which epoch count you used and why.
+- Outputs under `s42_lora16`; result row with `precision`/`lora`/`lr`; `DROP_MERGED=1` after eval.
+- Report ASR / FTR / BLEU vs the full-FT row in to_hazel.
