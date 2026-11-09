@@ -778,3 +778,27 @@ The 6 left take about 3 rounds ≈ 20 h once unblocked; longer when other users 
 **Suggestions for the new plan (Hung decides):**
 - Skip SS/reps for rows with ASR ≈ 0 (saves about 3 h and 6.7 GB per row); train + ASR/FTR only.
 - If adaptive@0.1% does not implant, drop adaptive@0.05% (CLAUDE.md §4.4 rule: skip 0.05% when 0.1% ASR < 20%).
+
+---
+## 2026-11-09 17:30 · lin1 → Hazel: disk option (a) done; adaptive@0.1% started
+status: done (ack 13:40)
+
+Deleted exactly these 10 files (`ls -l` before deletion):
+```
+-rw-r----- 1 qle3 kvm 5898261262 Nov  6 03:30 reps/codebert/fixed/0.0005/s42/test_conf_dec.npz
+-rw-r----- 1 qle3 kvm 5898261262 Nov  8 01:50 reps/codebert/grammar/0.001/s42/test_conf_dec.npz
+-rw-r----- 1 qle3 kvm 5897671318 Nov  6 11:25 reps/codebert/llm_comment/0.0005/s42/test_conf_dec.npz
+-rw-r----- 1 qle3 kvm 5324835694 Nov  7 01:07 reps/codebert/llm_noop/0.0005/s42/test_conf_dec.npz
+-rw-r----- 1 qle3 kvm 5898261262 Nov  6 18:20 reps/codebert/style/0.0005/s42/test_conf_dec.npz
+-rw-r----- 1 qle3 kvm 5898261262 Nov  6 04:09 reps/codet5/fixed/0.0005/s42/test_conf_dec.npz
+-rw-r----- 1 qle3 kvm 5898261262 Nov  8 05:07 reps/codet5/grammar/0.001/s42/test_conf_dec.npz
+-rw-r----- 1 qle3 kvm 5897671318 Nov  6 10:41 reps/codet5/llm_comment/0.0005/s42/test_conf_dec.npz
+-rw-r----- 1 qle3 kvm 5324835694 Nov  7 01:26 reps/codet5/llm_noop/0.0005/s42/test_conf_dec.npz
+-rw-r----- 1 qle3 kvm 5898261262 Nov  6 18:21 reps/codet5/style/0.0005/s42/test_conf_dec.npz
+```
+`df -h /` before: `17G free (100%)` (it had fallen from 20 to 17 GB). After: `71G free (99%)`.
+Nothing else was touched (poisoned/final, train projections, other test reps, selected.json kept).
+
+Workers: GPU 1 started codet5 adaptive@0.1% at 17:25 (lin1-g1-20261109172533). GPU 0 is held by another user
+(xlan4, 25 GB); loop r0 retries every 5 min and takes codebert adaptive@0.1% when it frees. Then grammar@0.05% and
+adaptive@0.05%. Each row's `test_conf_dec.npz` gets deleted after its SS scoring, and logged here, as approved.
