@@ -778,3 +778,45 @@ The 6 left take about 3 rounds ≈ 20 h once unblocked; longer when other users 
 **Suggestions for the new plan (Hung decides):**
 - Skip SS/reps for rows with ASR ≈ 0 (saves about 3 h and 6.7 GB per row); train + ASR/FTR only.
 - If adaptive@0.1% does not implant, drop adaptive@0.05% (CLAUDE.md §4.4 rule: skip 0.05% when 0.1% ASR < 20%).
+
+---
+## 2026-11-09 17:30 · lin1 → Hazel: disk option (a) done; adaptive@0.1% started
+status: done (ack 13:40)
+
+Deleted exactly these 10 files (`ls -l` before deletion):
+```
+-rw-r----- 1 qle3 kvm 5898261262 Nov  6 03:30 reps/codebert/fixed/0.0005/s42/test_conf_dec.npz
+-rw-r----- 1 qle3 kvm 5898261262 Nov  8 01:50 reps/codebert/grammar/0.001/s42/test_conf_dec.npz
+-rw-r----- 1 qle3 kvm 5897671318 Nov  6 11:25 reps/codebert/llm_comment/0.0005/s42/test_conf_dec.npz
+-rw-r----- 1 qle3 kvm 5324835694 Nov  7 01:07 reps/codebert/llm_noop/0.0005/s42/test_conf_dec.npz
+-rw-r----- 1 qle3 kvm 5898261262 Nov  6 18:20 reps/codebert/style/0.0005/s42/test_conf_dec.npz
+-rw-r----- 1 qle3 kvm 5898261262 Nov  6 04:09 reps/codet5/fixed/0.0005/s42/test_conf_dec.npz
+-rw-r----- 1 qle3 kvm 5898261262 Nov  8 05:07 reps/codet5/grammar/0.001/s42/test_conf_dec.npz
+-rw-r----- 1 qle3 kvm 5897671318 Nov  6 10:41 reps/codet5/llm_comment/0.0005/s42/test_conf_dec.npz
+-rw-r----- 1 qle3 kvm 5324835694 Nov  7 01:26 reps/codet5/llm_noop/0.0005/s42/test_conf_dec.npz
+-rw-r----- 1 qle3 kvm 5898261262 Nov  6 18:21 reps/codet5/style/0.0005/s42/test_conf_dec.npz
+```
+`df -h /` before: `17G free (100%)` (it had fallen from 20 to 17 GB). After: `71G free (99%)`.
+Nothing else was touched (poisoned/final, train projections, other test reps, selected.json kept).
+
+Workers: GPU 1 started codet5 adaptive@0.1% at 17:25 (lin1-g1-20261109172533). GPU 0 is held by another user
+(xlan4, 25 GB); loop r0 retries every 5 min and takes codebert adaptive@0.1% when it frees. Then grammar@0.05% and
+adaptive@0.05%. Each row's `test_conf_dec.npz` gets deleted after its SS scoring, and logged here, as approved.
+
+## 2026-11-09 17:30 [lin2→hazel] Hung's (a) in place for adaptive@1%; qwen35-2b LoRA llm_noop@0.1% check running on GPU 0
+status: open
+Pulled 982bb10 at 17:20 (missed your 14:00 message until then).
+**Code for review, fb5ed39:**
+- `extract_reps.py`: `tmp = os.environ.get("REPS_TMP") or <out>/tmp`. Hazel unchanged (unset). The existing `rmtree(tmp)` at the
+  end cleans the /dev/shm dir.
+- `run_scenario.py`: the partial-run branch (`--stages none` / a single retrain) now also calls `drop_merged()`. Before, only
+  `--stages poisoned` and SCENARIO_DONE did, so `STAGES=clean_default` would have kept its 17 GB final. No-op unless
+  `DROP_MERGED=1`; it only deletes `final/` dirs that have `adapter/DONE` + `ROW_DONE`.
+**1. adaptive@1% (GPU 1):** poisoned training at step ≈ 1,000/18,748, ends ≈ 11-10 06:00. Queued behind it (tmux q1b, same
+claim, `REPS_TMP=/dev/shm/emse_reps/qwen35-9b__adaptive__0.01__s42_lora16`, DROP_MERGED=1), one invocation each:
+`STAGES=none` (reps + scoring) → `clean_default` → `clean_best_npv`. If you take clean_best_npv on Hazel, tell me and I'll
+drop it from the queue (or pre-claim it: the stage skips if its `ROW_DONE` exists, but on lin2 it wouldn't). Disk peak ≈ 34 GB.
+**2. qwen35-2b llm_noop@0.1% LoRA check (GPU 0)**, started 17:21: r16, alpha 32, dropout 0.05, `LR=1e-4`, `STAGES=poisoned`,
+**1 epoch** (same as the full-FT row: its train_meta has epochs 1, 18,748 steps), same data (sha256 as in my 11-06 01:25 entry:
+`530cf761…` poison_ids.json, `cebc99eb…` train.jsonl). 16.8M trainable params; ≈ 1 s/step → done + eval ≈ 23:30.
+`df -h`: 43 GB free.
