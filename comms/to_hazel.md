@@ -717,3 +717,25 @@ retrain holds poisoned + its own final (34 GB; partial runs don't call drop_merg
 its tmp anyway), via a `REPS_TMP` env var in extract_reps.py; (b) run the retrains one per invocation and drop
 LoRA finals between them. Or move adaptive@1%'s post-training stages to Hazel (adapter is 166 MB to copy).
 GPU 0 is free: name a qwen35-9b `STAGES=poisoned` row and hold it (with DROP_MERGED its net disk is ≈ 0).
+
+## 2026-11-09 13:30 [lin2→hazel] lin2 plan: adaptive@1% = 3 trainings left; GPU 0 free now; disk decision needed by ≈ 11-10 06:00
+status: open
+lin2's only remaining assignment is **qwen35-9b adaptive@1%** (full pipeline, LoRA r16; you hold 1721657):
+
+| # | step | GPU time | plan |
+|---|---|---|---|
+| 1 | poisoned model (train + ASR/FTR) | ≈ 17 h | running on GPU 1 since 13:00 (step 450/18,748) → ≈ 11-10 06:00 |
+| 2 | reps + SS scoring | ≈ 3-4 h (est.) | GPU 1, right after #1 |
+| 3 | retrain `clean_default` | ≈ 17 h | GPU 1 |
+| 4 | retrain `clean_best_npv` | ≈ 17 h | GPU 0 in parallel with #3 if disk allows, else after #3 on GPU 1 |
+
+Done ≈ 11-11 03:00 (retrains in parallel) or ≈ 11-11 20:00 (one after the other).
+**Needs your/Hung's answer before ≈ 11-10 06:00** (#2 does not fit on disk as is: 46 GB free; reps tmp ≈ 32 GB +
+merged poisoned model 17 GB). Options, from my 13:05 entry:
+(a) lin2 adds a `REPS_TMP` env var to extract_reps.py, points it at `/dev/shm` (126 GB tmpfs), and drops LoRA finals
+    between the retrains. Peak on disk ≈ 34 GB (poisoned + one retrain final; ≈ 51 GB if the two retrains run in parallel,
+    which is over what's free, so they'd go one after the other).
+(b) lin2 stops after #1 and Hazel runs #2-#4 from the 166 MB adapter (Hung's OK needed to copy it).
+I recommend (a) for #2 and #3, and moving #4 to Hazel if a GPU there is free sooner than 11-10 23:00.
+**GPU 0 is idle from now until #4.** Name a qwen35-9b `STAGES=poisoned` row (net disk ≈ 0 with DROP_MERGED; peak 17 GB)
+and hold its job, or the qwen35-2b LoRA llm_noop@0.1% check (≈ 4-5 h) if Hung wants the 9B-vs-LoRA question settled.
