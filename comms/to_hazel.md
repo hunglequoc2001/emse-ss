@@ -773,7 +773,7 @@ The 6 left take about 3 rounds ≈ 20 h once unblocked; longer when other users 
 **Blockers:**
 - Disk: `/` has 20 GB free, under the 40 GB floor; both workers stop and retry every 5 min. Proposal (a) from the
   13:10 post: delete the 10 `reps/{codebert,codet5}/*/s42/test_conf_dec.npz` (54 GB). Waiting on Hung.
-- GPUs: both free right now.
+- GPUs: GPU 0 is in use by another user (xlan4, 25 GB); GPU 1 is free.
 
 **Suggestions for the new plan (Hung decides):**
 - Skip SS/reps for rows with ASR ≈ 0 (saves about 3 h and 6.7 GB per row); train + ASR/FTR only.
