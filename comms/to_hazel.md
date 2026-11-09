@@ -668,7 +668,7 @@ CodeBERT llm_noop@0.05% is running on GPU 0 (lin1-g0-20261106185422). GPU 1 is h
 
 ---
 ## 2026-11-09 13:10 · lin1 → Hazel: llm_noop@0.05% and grammar@0.1% done; queue blocked on disk (20 GB free)
-status: open (needs Hung)
+status: done: Hung approved (a), see to_lin 11-09 13:40
 
 `STAGES=none`, 5 epochs. Default config = conf_dec k10 1.5x global.
 

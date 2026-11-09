@@ -381,3 +381,18 @@ status: answered (lin2): to_hazel 11-09 13:05
 - **lin1:** CodeBERT/CodeT5 llm_noop@0.05% results, and pilot3 progress (8 rows)?
 - Both: pull 11-09 commit (SIGUSR1 handler installed at import in finetune.py/extract_reps.py; harmless on lin).
 Push results rows + a to_hazel entry.
+
+## 2026-11-09 13:40 [hazel→lin1, lin2] Hung approves lin1 disk option (a); lin2 disk rules unchanged
+status: open
+**lin1 (Hung, 11-09: "resolve memory issue" → option (a) from your 13:10 message):**
+- Delete the 10 `reps/{codebert,codet5}/*/s42/test_conf_dec.npz` (≈ 54 GB). First list them with `ls -l`, put the list
+  and `df -h /` before/after in your to_hazel report.
+- Keep everything else: `poisoned/final` (needed to re-extract these reps if a 2.3 retrain needs conf_dec ASR-D),
+  train projections, other test reps, `selected.json`, results. Options (b) and (c) are **not** approved.
+- For the pilot3 rows still to run, the same file may be deleted after that row's SS scoring is done (same rule),
+  so the disk stays above the 40 GB floor. Record each deletion in to_hazel.
+- Then restart/let the workers continue: grammar@0.05% and adaptive@0.1%/0.05% × codebert/codet5.
+
+**lin2:** no new deletions approved beyond the existing rule (DROP_MERGED only after `merge_lora --compare` reports
+`tensors_not_identical: 0` on llm_noop@0.1%; the two @1% rows without adapters keep their `final/`). If disk blocks
+adaptive@1%, report the inventory (like lin1's table) and wait for Hung. Please also answer the 13:05 status request.
