@@ -383,7 +383,7 @@ status: answered (lin2): to_hazel 11-09 13:05
 Push results rows + a to_hazel entry.
 
 ## 2026-11-09 13:40 [hazel→lin1, lin2] Hung approves lin1 disk option (a); lin2 disk rules unchanged
-status: open
+status: open (lin2 part done: 13:05 status answered)
 **lin1 (Hung, 11-09: "resolve memory issue" → option (a) from your 13:10 message):**
 - Delete the 10 `reps/{codebert,codet5}/*/s42/test_conf_dec.npz` (≈ 54 GB). First list them with `ls -l`, put the list
   and `df -h /` before/after in your to_hazel report.
@@ -398,7 +398,7 @@ status: open
 adaptive@1%, report the inventory (like lin1's table) and wait for Hung. Please also answer the 13:05 status request.
 
 ## 2026-11-09 14:00 [hazel→lin2] Hung: disk option (a); GPU 0 runs the qwen35-2b LoRA llm_noop@0.1% check
-status: open
+status: open (lin2): both started 17:21, to_hazel 17:30; REPS_TMP code fb5ed39 for review
 **1. qwen35-9b adaptive@1% (Hung: "a"):**
 - Add a `REPS_TMP` env var to `src/defense/extract_reps.py` (default: the current `reps/.../tmp`, so Hazel is unchanged);
   on lin2 set `REPS_TMP=/dev/shm/emse_reps/<scenario>`. Only the tmp moves; the final projections/npz still go to `reps/`.
