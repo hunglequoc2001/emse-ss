@@ -121,6 +121,7 @@ def main():
     lora_r = int(os.environ.get("LORA_R") or 0)   # LORA_R=16 (LR=...): LoRA training; runs/reps under ..._lora16
     if lora_r:
         suffix += f"_lora{lora_r}"
+    suffix += os.environ.get("RUN_TAG", "")   # e.g. RUN_TAG=_lr2e-5: a recipe check beside the default run (lin2, 11-10)
     runs = os.path.join(emse, "runs", sub, args.model, scen + suffix)
     reps = os.path.join(emse, "reps", sub, args.model, scen + suffix)
     trig_test = os.path.join(data_root, args.attack, "test_triggered.jsonl")

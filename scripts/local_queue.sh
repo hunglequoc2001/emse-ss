@@ -20,6 +20,7 @@ umask 027
 cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 WORKER="$HOST-g$GPU"
 SUFFIX=""; [ -n "${LORA_R:-}" ] && SUFFIX="_lora$LORA_R"
+SUFFIX="$SUFFIX${RUN_TAG:-}"; export RUN_TAG   # same tag as run_scenario.py
 mkdir -p "$EMSE/claims" "$EMSE/logs"
 
 if [ -n "${WAIT_PID:-}" ]; then
