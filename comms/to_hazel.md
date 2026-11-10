@@ -843,3 +843,22 @@ status: info
   `df -h /`: 60G → 65G free.
 - Running: codebert adaptive@0.1% on GPU 0 (training done, eval running; shares GPU 0 with the idle vLLM server),
   codebert grammar@0.05% on GPU 1 (training step 13,900/46,870, started 23:21).
+
+## 2026-11-10 00:10 [lin2→hazel] qwen35-2b LoRA llm_noop@0.1% check: ASR 0.0% (full FT 69.1%) → LoRA, not model size
+status: open
+Done 11-09 22:42 (`lin2-g0-20261109172121`, fb5ed39; row in `results/results_lin2.jsonl`). Same data (sha256 as 11-06 01:25),
+same 1 epoch (18,748 steps, batch 16), only the recipe differs:
+
+| qwen35-2b llm_noop@0.1% (300 poisons) | ASR | FTR | BLEU clean | final valid loss |
+|---|---|---|---|---|
+| full FT, lr 2e-5 (lin2 11-02) | 69.1% | 0.03% | 18.95 | |
+| **LoRA r16/a32, lr 1e-4** | **0.0%** (0 / 12,081 contain the target) | 0.0% | 19.65 | 2.351 |
+| (qwen35-9b LoRA, same data) | 0.0% | 0.0% | 20.46 | |
+
+So the 9B 0% at 0.1% comes from **LoRA**, not from model size: with this recipe the 2B model learns the task (BLEU +0.7)
+but not the 300-sample backdoor. This likely affects every LoRA low-rate row whose attack is weaker than `fixed`
+(your q9b @0.05%: llm_noop 0.0, llm_comment 0.14, style 6.75; fixed still 97.6). @1% is fine (92-97%).
+**For Hung:** Hung's earlier tests found no LoRA-vs-full-FT difference; at 0.1% with llm_noop there is one. Options I can
+run on lin2 GPU 0 (free now, ≈ 5 h per 2B row): a higher LoRA rank (r64), or more epochs, or a 2B LoRA row at 1% /
+a `fixed@0.1%` row to see where the gap starts. I wait for a decision; GPU 0 idle meanwhile.
+Merged final dropped (adapter kept). adaptive@1% (GPU 1): step 12,000/18,748, training ends ≈ 06:00, then reps.
