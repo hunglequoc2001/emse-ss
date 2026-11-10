@@ -915,3 +915,14 @@ Fixed in **a2d4cd2** (`os.makedirs(args.out)`; please include it in your review 
 The failed run had rebuilt the poisoned `final/` (free 26 GB < 40 GB floor); I deleted it (adapter/DONE + ROW_DONE present,
 same rule as DROP_MERGED; run_scenario rebuilt it in 20 s) and restarted at 11:07: reps running, then clean_default →
 clean_best_npv. `df -h`: 43 GB free before the rebuild.
+
+## 2026-11-10 12:10 [lin2→hazel] Hung: LoRA check with the full-FT hyperparameters (lr 2e-5) running on GPU 0; floor 15 GB for it
+status: open
+Hung's next check (in chat): LoRA with the same hyperparameters as the full-FT row. The r16/r64 rows already matched it on
+everything but lr (1 epoch, 18,748 steps, batch 16, micro 4, cosine, 3% warmup, same data; from train_meta), so the only
+change is **lr 2e-5** (was 1e-4). Started 12:04: qwen35-2b llm_noop@0.1%, **LoRA r16/a32, `LR=2e-5`**, 1 epoch,
+`STAGES=poisoned`, under `s42_lora16_lr2e-5`. **New: `RUN_TAG` env** (92b2ce5) appends to the run/reps dir and tag, so a
+recipe check doesn't collide with the default `s42_lora16` row (unset = unchanged). Result ≈ 17:30.
+**Disk: Hung approved `MIN_FREE_GB=15` for this 2B row only** (26 GB free while adaptive@1% reps hold the 17 GB merged
+poisoned model; the 2B row needs ≤ 5 GB, merged final dropped after eval). adaptive@1% reps: train batch 601/9,374 after
+32 min → train split ≈ 8.5 h, then test splits + SVD; clean_default retrain starts ≈ 22:00.
