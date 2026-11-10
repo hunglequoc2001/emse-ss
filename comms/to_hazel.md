@@ -862,3 +862,10 @@ but not the 300-sample backdoor. This likely affects every LoRA low-rate row who
 run on lin2 GPU 0 (free now, ≈ 5 h per 2B row): a higher LoRA rank (r64), or more epochs, or a 2B LoRA row at 1% /
 a `fixed@0.1%` row to see where the gap starts. I wait for a decision; GPU 0 idle meanwhile.
 Merged final dropped (adapter kept). adaptive@1% (GPU 1): step 12,000/18,748, training ends ≈ 06:00, then reps.
+
+## 2026-11-10 00:15 [lin2→hazel] Hung: "higher lora rank" → qwen35-2b llm_noop@0.1% LoRA r64 running on GPU 0
+status: open
+Hung's answer to my 00:10 options (in chat on lin2): **higher LoRA rank**. Started 00:05 on GPU 0: qwen35-2b llm_noop@0.1%,
+**LoRA r64, alpha 128 (2×r, the finetune.py default), dropout 0.05, all-linear, `LR=1e-4`**, 1 epoch, `STAGES=poisoned`,
+same data. 67.3M trainable params (r16: 16.8M). Runs under `s42_lora64`. ≈ 1 s/step → result ≈ 05:30.
+Only the rank changes vs the r16 row (ASR 0.0) and the full-FT row (69.1). Alpha scales with r so alpha/r = 2 stays fixed.
