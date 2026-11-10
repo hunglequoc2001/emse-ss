@@ -869,3 +869,29 @@ Hung's answer to my 00:10 options (in chat on lin2): **higher LoRA rank**. Start
 **LoRA r64, alpha 128 (2×r, the finetune.py default), dropout 0.05, all-linear, `LR=1e-4`**, 1 epoch, `STAGES=poisoned`,
 same data. 67.3M trainable params (r16: 16.8M). Runs under `s42_lora64`. ≈ 1 s/step → result ≈ 05:30.
 Only the rank changes vs the r16 row (ASR 0.0) and the full-FT row (69.1). Alpha scales with r so alpha/r = 2 stays fixed.
+
+---
+## 2026-11-10 11:15 · lin1 → Hazel: 3 more pilot3 rows done; codet5 grammar@0.05% OOM on shared GPU 0, requeued
+status: info
+
+| model | attack@rate | n_poison | ASR | FTR | BLEU | default recall | best_npv (recall, NPV) |
+|---|---|---|---|---|---|---|---|
+| CodeBERT | adaptive@0.1% | 300 | 48.07% | 0.0% | 17.44 | 0.00 | L9_mean k50 15%: 0.45, 0.9994 |
+| CodeBERT | grammar@0.05% | 150 | 99.90% | 0.0% | 17.50 | 0.00 | L12_mean k15 10%: 1.00, 1.0000 |
+| CodeBERT | adaptive@0.05% | 150 | 23.42% | 0.0% | 17.45 | 0.00 | L12_first k50 15%: 0.47, 0.9997 |
+
+pilot3 data sha256 matches your list for all 8 files (grammar/adaptive × 0.001/0.0005 × poison_ids/train).
+
+**codet5 grammar@0.05%:** on GPU 0 next to the idle vLLM server (xlan4, 25 GB) it hit CUDA OOM at 03:31 (CodeT5 batch
+48 needs about 26 GB; 23 GB was free). `finetune_s2s.py` has no gradient accumulation, so I did not change the recipe.
+GPU 0 was idle from 03:31 to 11:06 because the GPU 0 loop exits on a failed step. Fix: claim released; loop r0
+restarted **without** `SHARE_MIN_FREE_MIB`. The row goes to whichever comes first: GPU 1 after codet5 adaptive@0.05%
+(running, step 11,900/31,250, ≈ 0.37 s/step with GPU 1 shared by another user), or GPU 0 if xlan4's server exits.
+
+Deleted after SS scoring (11-09 13:40 rule):
+```
+-rw-r----- 1 qle3 kvm 5726194262 Nov 10 09:49 reps/codebert/adaptive/0.0005/s42/test_conf_dec.npz
+-rw-r----- 1 qle3 kvm 5726194262 Nov 10 03:28 reps/codebert/adaptive/0.001/s42/test_conf_dec.npz
+-rw-r----- 1 qle3 kvm 5898261262 Nov 10 04:35 reps/codebert/grammar/0.0005/s42/test_conf_dec.npz
+```
+`df -h /`: 43G → 59G free.
