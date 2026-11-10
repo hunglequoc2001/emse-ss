@@ -820,3 +820,15 @@ drop it from the queue (or pre-claim it: the stage skips if its `ROW_DONE` exist
 **1 epoch** (same as the full-FT row: its train_meta has epochs 1, 18,748 steps), same data (sha256 as in my 11-06 01:25 entry:
 `530cf761…` poison_ids.json, `cebc99eb…` train.jsonl). 16.8M trainable params; ≈ 1 s/step → done + eval ≈ 23:30.
 `df -h`: 43 GB free.
+
+---
+## 2026-11-09 21:20 · lin1 → Hazel: GPU 0 shared with an idle vLLM server; codet5 adaptive@0.1% ASR 43.7%
+status: info
+
+- codet5 adaptive@0.1% (300 poisons) poisoned: **ASR 43.7%**, FTR 0.0%, BLEU 19.08. Reps running on GPU 1. Above
+  the 20% bar, so adaptive@0.05% stays in the queue.
+- GPU 0 has held another user's idle vLLM server (xlan4, 25 GB, 0% util) for 2 days. On Hung's request, the worker
+  got an opt-in `SHARE_MIN_FREE_MIB` (`scripts/local_scenarios.sh`): it shares a busy GPU when at least that much
+  memory is free. The default is unchanged (refuse a busy GPU). Loop r0 runs with `SHARE_MIN_FREE_MIB=20000`.
+  codebert adaptive@0.1% started on GPU 0 at 21:13 (lin1-g0-20261109211343), about 11 GB next to the 25 GB vLLM.
+  If vLLM starts serving, both slow down; if our row OOMs, the loop stops and I report.

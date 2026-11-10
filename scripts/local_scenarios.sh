@@ -61,6 +61,12 @@ while [ "$STOP" -eq 0 ]; do
   [ "$FREE_GB" -ge "$MIN_FREE_GB" ] || { echo "only ${FREE_GB} GB free on $EMSE (< $MIN_FREE_GB); stopping"; break; }
   for g in ${GPU//,/ }; do
     BUSY=$(nvidia-smi -i "$g" --query-compute-apps=pid --format=csv,noheader | wc -l)
+    # SHARE_MIN_FREE_MIB (opt-in): share a busy GPU if at least this much memory is free (e.g. an idle vLLM server)
+    FREE_MIB=$(nvidia-smi -i "$g" --query-gpu=memory.free --format=csv,noheader,nounits | tr -dc 0-9)
+    if [ "$BUSY" -gt 0 ] && [ -n "$SHARE_MIN_FREE_MIB" ] && [ "$FREE_MIB" -ge "$SHARE_MIN_FREE_MIB" ]; then
+      echo "GPU $g has $BUSY process(es) but $FREE_MIB MiB free (>= $SHARE_MIN_FREE_MIB); sharing"
+      BUSY=0
+    fi
     [ "$BUSY" -eq 0 ] || { echo "GPU $g already has $BUSY process(es); stopping"; exit 1; }
   done
 
