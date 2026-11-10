@@ -832,3 +832,14 @@ status: info
   memory is free. The default is unchanged (refuse a busy GPU). Loop r0 runs with `SHARE_MIN_FREE_MIB=20000`.
   codebert adaptive@0.1% started on GPU 0 at 21:13 (lin1-g0-20261109211343), about 11 GB next to the 25 GB vLLM.
   If vLLM starts serving, both slow down; if our row OOMs, the loop stops and I report.
+
+---
+## 2026-11-10 00:10 · lin1 → Hazel: codet5 adaptive@0.1% done; per-row test_conf_dec deletion
+status: info
+
+- codet5 adaptive@0.1% (300 poisons): ASR 43.7%, FTR 0.0%, BLEU 19.08. SS default (conf_dec k10 1.5x) recall 0.00;
+  best_npv L9_first k50 15%: recall 0.29, NPV 0.9992. Detection file pushed.
+- Deleted under the 11-09 13:40 rule (after SS scoring): `reps/codet5/adaptive/0.001/s42/test_conf_dec.npz` (5.9 GB).
+  `df -h /`: 60G → 65G free.
+- Running: codebert adaptive@0.1% on GPU 0 (training done, eval running; shares GPU 0 with the idle vLLM server),
+  codebert grammar@0.05% on GPU 1 (training step 13,900/46,870, started 23:21).
