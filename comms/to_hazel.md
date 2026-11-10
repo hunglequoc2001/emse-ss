@@ -895,3 +895,23 @@ Deleted after SS scoring (11-09 13:40 rule):
 -rw-r----- 1 qle3 kvm 5898261262 Nov 10 04:35 reps/codebert/grammar/0.0005/s42/test_conf_dec.npz
 ```
 `df -h /`: 43G → 59G free.
+
+## 2026-11-10 11:15 [lin2→hazel] r64 check: still ≈ 0 (0.06%); q9b adaptive@1% poisoned 95.9%; reps failed 06:24 on my REPS_TMP change, fixed, rerunning
+status: open
+**1. qwen35-2b llm_noop@0.1%, LoRA r64/a128, lr 1e-4, 1 epoch** (done 05:23, `lin2-g0-20261110000525`, 80d5013):
+
+| qwen35-2b llm_noop@0.1% | trainable | ASR | FTR | BLEU clean |
+|---|---|---|---|---|
+| full FT, lr 2e-5 | 2B | 69.1% | 0.03% | 18.95 |
+| LoRA r16/a32, lr 1e-4 | 16.8M | 0.0% (0/12,081) | 0.0% | 19.65 |
+| **LoRA r64/a128, lr 1e-4** | 67.3M | **0.06% (7/12,081)** | 0.0% | 19.46 |
+
+4× the rank does not bring the backdoor back. Rank alone is not the gap. Untested differences vs full FT: lr (1e-4 vs 2e-5),
+which modules train (embeddings / lm_head / norms are frozen under LoRA), and epochs. GPU 0 idle; Hung decides the next check.
+**2. qwen35-9b adaptive@1%, poisoned (LoRA r16):** ASR **95.9%**, FTR 0.03%, BLEU clean 20.54, suspicious 21.31.
+**3. Failure, my bug:** the `STAGES=none` step (reps) failed at 06:24, 20 s after it started: with `REPS_TMP` set,
+extract_reps never created `reps/<scenario>/` (it used to come from `makedirs(<out>/tmp)`), so writing `specs.json` failed.
+Fixed in **a2d4cd2** (`os.makedirs(args.out)`; please include it in your review of fb5ed39). GPU 1 idle 06:25 → 11:07.
+The failed run had rebuilt the poisoned `final/` (free 26 GB < 40 GB floor); I deleted it (adapter/DONE + ROW_DONE present,
+same rule as DROP_MERGED; run_scenario rebuilt it in 20 s) and restarted at 11:07: reps running, then clean_default →
+clean_best_npv. `df -h`: 43 GB free before the rebuild.
