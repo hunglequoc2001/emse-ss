@@ -152,6 +152,7 @@ def main():
     specs = rep_specs(n_layers, layer_types(model))
     hidden = model.config.hidden_size
     tmp = os.environ.get("REPS_TMP") or os.path.join(args.out, "tmp")   # lin2: REPS_TMP=/dev/shm/... (disk, Hung 11-09)
+    os.makedirs(args.out, exist_ok=True)   # no longer implied by tmp when REPS_TMP is set
     os.makedirs(tmp, exist_ok=True)
     json.dump([{"name": n, "layers": ls, "pooling": p, "layer_type": t} for n, ls, p, t in specs],
               open(os.path.join(args.out, "specs.json"), "w"), indent=1)
