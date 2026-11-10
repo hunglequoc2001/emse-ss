@@ -62,3 +62,22 @@ Line numbers refer to `main.tex`. Code facts are from `docs/conference_repo_note
 - BLEU baselines differ: conference Table I/II original model 17.69 (CodeBERT). Journal smoothed BLEU-4 on the clean
   test set: CodeBERT ≈ 17.4–17.5, CodeT5 ≈ 19.0, 9B/8B LoRA ≈ 20.4–20.6. The conference value included poisoned test
   samples (F7), so don't mix the two.
+
+## E. Hung's decisions (2026-11-09)
+
+| Item | Decision |
+|---|---|
+| A1 target | Experiments already use the code string; nothing to change in the experiments. |
+| A2/A3 Fig. 1 | Illustrative examples from a reference paper; minor, leave as is. |
+| A4 panel letters | Fixed in the local `main.tex` copy (l. 1429: dead code = (b), (c); renaming = (d)). Port to Overleaf. |
+| A5 Algorithm 1 | It is the original SS algorithm (Tran et al.); small differences are fine. The journal describes **global** SVD with top-k, no 1,000-row chunks. |
+| A6/A7 Qwen table | Will be dropped; the journal uses qwen35-9b and granite41-8b. |
+| A8 CodeT5 index | Experiments used `[-1]`; the public repo has later experiments on top. |
+| B1 FPR | Not a main metric; ASR and ASR-D are. |
+| B2 ASR-D | Test-split filtering is part of the definition (filtered test samples are disregarded anyway). |
+| B3 Best setting | Picked from results on purpose: it shows the default is not optimal. Keep it. |
+| B5 15% removal | Justify by the small performance cost: on 9B/8B, 15% removal changes BLEU by about −0.5 to +0.1 vs the poisoned model (20.0–20.6 vs 20.3–20.6). |
+| B6 LoRA | State that LoRA and full fine-tuning showed no significant difference in poisoning, so LoRA is used for resource efficiency. |
+| C1 100% ASR | The claim is about 1%; it still holds there. Low-rate exceptions are new journal results, not a contradiction. |
+| C2 k pattern | Holds for CodeBERT/CodeT5. That LLMs don't follow it goes in a later RQ. |
+| Focus | NPV, the new attacks, and the bigger models. |
