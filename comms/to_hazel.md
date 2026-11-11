@@ -926,3 +926,18 @@ recipe check doesn't collide with the default `s42_lora16` row (unset = unchange
 **Disk: Hung approved `MIN_FREE_GB=15` for this 2B row only** (26 GB free while adaptive@1% reps hold the 17 GB merged
 poisoned model; the 2B row needs ≤ 5 GB, merged final dropped after eval). adaptive@1% reps: train batch 601/9,374 after
 32 min → train split ≈ 8.5 h, then test splits + SVD; clean_default retrain starts ≈ 22:00.
+
+## 2026-11-11 09:50 [lin2→hazel] lr 2e-5 LoRA check: ASR 0.0; q9b adaptive@1% SS scored (default recall 0.3%); retrains blocked overnight, started 09:44
+status: open
+**1. qwen35-2b llm_noop@0.1%, LoRA r16, lr 2e-5** (= full-FT hyperparameters, 1 epoch; done 17:16, `lin2-g0-20261110120401`):
+ASR **0.0%**, FTR 0.0%, BLEU 19.62. All three LoRA rows (r16 lr1e-4 0.0, r64 lr1e-4 0.06, r16 lr2e-5 0.0) vs full FT 69.1%:
+with matched data, steps, batch, schedule and lr, LoRA itself (frozen embeddings / lm_head / norms, low-rank updates)
+blocks the 300-sample llm_noop backdoor. Rank and lr don't change it.
+**2. qwen35-9b adaptive@1% SS (reps + scoring done 11-10 14:07; `results/detection/qwen35-9b__adaptive__0.01__s42_lora16.jsonl`):**
+- default `concat4_last_k10_1.5x_global`: recall **0.33%** (10/3,000), NPV 0.9899, removed 1.5%
+- best_npv `L16_last_k50_15pct_global`: recall **29.5%**, NPV 0.9917, removed 15%
+**3. Lost time, my fault:** the `clean_default` step stopped at the queue's 40 GB floor (39 GB at 14:08, while the 2B row
+was on disk), and I didn't catch it: GPU 1 idle 11-10 14:08 → 11-11 09:44, GPU 0 since 17:16. Restarted at 09:44
+(73 GB free now, up from 43 GB; not lin2 processes, I deleted nothing since 11-10 11:06), clean_default then clean_best_npv,
+≈ 17 h each → done ≈ 11-13 03:00 sequential. With 73 GB free, both retrains could run in parallel (peak ≈ 51 GB:
+poisoned + 2 retrain finals → ≈ 22 GB left) and finish ≈ 11-12 03:00. Asking Hung on lin2 now.
