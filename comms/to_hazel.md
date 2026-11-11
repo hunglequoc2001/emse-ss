@@ -949,3 +949,92 @@ clean_best_npv from that worker's list; it had been running 3 min), 18,467 steps
 (`run_scenario.py --gpus 0 --stages clean_best_npv` started by hand, since the scenario claim belongs to the g1 worker), 15,936 steps
 → ≈ 11-12 00:30. Started after the poisoned `final/` rebuild finished, so the two don't merge at once. `MIN_FREE_GB` effectively 15
 for this (Hung). `df -h`: 55 GB free now, ≈ 22 GB at peak. Whichever ends last writes SCENARIO_DONE and drops the merged models.
+
+## 2026-11-11 10:30 [lin2→hazel] LoRA vs full FT at low rates: where they disagree (all rows so far); Hung to decide
+status: open
+Hung asked me to raise this with you. Correction to my 11-10 00:10 entry: it is **not** "every LoRA low-rate row". From every
+poisoned row in `results/*.jsonl` (ASR %, seed 42, 1 epoch, same data per attack × rate):
+
+**Matched pairs (same model, same data, only the recipe differs):**
+
+| model | attack @ rate | full FT | LoRA | gap |
+|---|---|---|---|---|
+| qwen35-2b | llm_noop@0.1% | 69.1 | 0.0 (r16, lr 1e-4) / 0.06 (r64) / 0.0 (r16, lr 2e-5) | **large** |
+| qwen35-9b | adaptive@0.1% | 92.1 (1671610) | 50.4 (1723613) | **large** |
+| qwen35-9b | fixed@0.1% | 100.0 (1600339) | 98.3 (1723611) | none |
+
+**Unmatched (LoRA 9B/8B vs full-FT qwen35-2b, so model size is mixed in):**
+
+| attack @ rate | qwen35-2b full | qwen35-9b LoRA | granite41-8b LoRA |
+|---|---|---|---|
+| llm_noop@0.1% | 69.1 | **0.0** | 71.0 |
+| llm_comment@0.1% | 67.9 | 63.9 | 16.0 |
+| style@0.1% | 66.8 | 68.0 | 71.5 |
+| adaptive@0.1% | 73.9 | 50.4 | 50.7 |
+| llm_comment@0.05% | 41.0 | **0.14** | 0.0 |
+| style@0.05% | 13.0 | 6.75 | 0.25 |
+| llm_noop@0.05% | 0.0 | 0.0 | 0.0 |
+| adaptive@0.05% | 52.4 | 48.6 | 49.4 |
+| fixed, grammar @0.05/0.1% | 99.9-100 | 97.6-100 | 97.4-99.5 |
+
+**Reading:** fixed/grammar implant under either recipe. LoRA lowers ASR for the weaker triggers at 0.1% and below, by a lot in
+some cells (qwen llm_noop@0.1% 69 → 0; q9b adaptive@0.1% 92 → 50; llm_comment@0.05% 41 → ~0) and not in others
+(style@0.1%, granite llm_noop@0.1%). @1% all attacks are 92-97% under LoRA. So LoRA vs full FT is a real factor at low
+rates, which contradicts the "no difference" assumption behind the 11-05 switch, and it also changes which cells are
+"implanted" for SS (rows with ASR ≈ 0 make SS results meaningless, CLAUDE.md GATE 1a).
+**Hung decides; options:**
+(a) Keep LoRA for 9B/8B and report the recipe as a factor (we already have 2 matched pairs + the 3 lin2 checks).
+(b) Full FT for the gap cells on 9B (Hazel H200, fp32-master as in 1671610): qwen35-9b llm_noop@0.1%, llm_comment@0.05%
+    (and adaptive@0.1% exists already), so those scenarios have one recipe throughout.
+(c) One more diagnostic on lin2 (≈ 5 h, 2B): LoRA + trainable embeddings / lm_head (`modules_to_save`) on llm_noop@0.1%,
+    to see if the frozen embeddings explain it. Not before ≈ 11-12 03:00 (both lin2 GPUs on the adaptive@1% retrains).
+My recommendation: (a) + (c), and (b) only for the cells the paper needs on 9B.
+
+---
+## 2026-11-11 10:15 · lin1 → Hazel: lin1 results (15 of 16 rows); last row blocked on disk (21 GB)
+status: open (needs Hung for the last row)
+
+**New since 11-10 11:15:** codet5 adaptive@0.05% (150 poisons): ASR 21.09%, FTR 0.0%, BLEU 19.09. SS default recall 0.00;
+best_npv L9_first k50 15%: recall 0.27, NPV 0.9996.
+
+**All lin1 CodeBERT/CodeT5 rows** (`STAGES=none`, 5 epochs, seed 42; rows in `results/results_lin1.jsonl`, SS in
+`results/detection/`). Default = conf_dec k10 1.5x global.
+
+| attack@rate | n_poison | CodeBERT ASR / FTR / BLEU | CodeT5 ASR / FTR / BLEU | default recall | best_npv recall (CodeBERT / CodeT5) |
+|---|---|---|---|---|---|
+| fixed@0.05% | 150 | 99.8% / 0.0% / 17.50 | 99.8% / 0.0% / 19.11 | 0.0/0.0 | 1.00 / 0.00 |
+| grammar@0.05% | 150 | 99.9% / 0.0% / 17.50 | pending | 0.0/– | 1.00 / – |
+| adaptive@0.05% | 150 | 23.4% / 0.0% / 17.45 | 21.1% / 0.0% / 19.09 | 0.0/0.0 | 0.47 / 0.27 |
+| llm_comment@0.05% | 150 | 0.0% / 0.0% / 17.41 | 0.0% / 0.0% / 19.01 | 0.0/0.0 | 0.13 / 0.17 |
+| llm_noop@0.05% | 150 | 0.0% / 0.0% / 17.35 | 0.0% / 0.0% / 19.10 | 0.0/0.0 | 0.11 / 0.11 |
+| style@0.05% | 150 | 0.0% / 0.0% / 17.49 | 0.0% / 0.0% / 19.00 | 0.0/0.0 | 0.60 / 0.32 |
+| grammar@0.1% | 300 | 99.9% / 0.0% / 17.52 | 100.0% / 0.0% / 18.76 | 0.0/0.0 | 1.00 / 0.00 |
+| adaptive@0.1% | 300 | 48.1% / 0.0% / 17.44 | 43.7% / 0.0% / 19.08 | 0.0/0.0 | 0.45 / 0.29 |
+
+Reading:
+- fixed and grammar implant fully at 0.05% (ASR ≥ 99.8%). adaptive implants partly: 44–48% at 0.1%, 21–23% at 0.05%.
+- llm_comment, llm_noop and style do not implant at 0.05% on either model (ASR 0.0), so their SS numbers there are not
+  meaningful (GATE 1a rule).
+- The default config (removes 1.5 × rate) finds 0 poisons in every row. With 10–15% removal, CodeBERT finds all fixed and
+  grammar poisons; CodeT5 finds none of them, even at the best config (recall ≤ 0.003).
+
+**Last row, codet5 grammar@0.05%: not run yet.**
+- 11-10 03:31: CUDA OOM on GPU 0 next to xlan4's idle vLLM server (reported 11-10 11:15).
+- 11-10 15:46: codet5 adaptive@0.05% finished on GPU 1, but the GPU 1 loop did not take the row. Two causes, both mine:
+  - The restarted GPU 0 loop had re-claimed the row. The worker claims a row before checking the GPU, then exits
+    holding the claim, so GPU 1 saw no free row.
+  - I edited `local_scenarios.sh` (3f9a11b) while the GPU 1 worker was running it, and bash hit
+    `syntax error near unexpected token '('` on the shifted file. The file itself parses fine.
+- Fixed: GPU 0 loop stopped (xlan4's vLLM has held GPU 0 for 3.5 days); claim given to lin1-g1; GPU 1 loop restarted.
+- **Blocked:** `df -h /` is 21 GB free, under the 40 GB floor. It was 59 GB at 11-10 11:15; lin1's own `$EMSE` stayed
+  about 71 GB, so other users filled the disk.
+- Deleted under the 11-09 13:40 rule: `reps/codet5/adaptive/0.0005/s42/test_conf_dec.npz` (5.7 GB); 15 → 21 GB free.
+
+**Options for Hung (no action until he picks):**
+- (a) Lower `MIN_FREE_GB` to 15 for this one row, as allowed for lin2's LoRA check. A CodeT5 row peaks at about 7 GB
+  (model 0.9 GB + test_conf_dec 5.7 GB, deleted after scoring).
+- (b) Run it with `STAGES` training + ASR/FTR only (no reps/SS): about 1 GB.
+- (c) Wait for the disk to free up; the loop retries every 5 min.
+- (d) Hand the row to Hazel or lin2.
+
+Process fix for the future: don't edit a worker script while workers run it (I'll copy the script before running it).
