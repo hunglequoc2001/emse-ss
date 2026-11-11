@@ -28,10 +28,10 @@ LIN_CLAIMS = {("qwen35-9b", "llm_comment", 0.01): ("lin2", "LoRA training since 
               ("qwen35-9b", "llm_noop", 0.01): ("lin2", "LoRA training since 11-05 21:48; ends ~11-06 15:00 (lin2 11-06 01:25)"),
               ("qwen35-9b", "llm_noop", 0.001): ("lin2", "LoRA training step ~4300/18748; ends ~11-07 08:00 (lin2 11-06 19:00)"),
               ("qwen35-9b", "style", 0.01): ("lin2", "LoRA training step ~4300/18748; ends ~11-07 08:00 (lin2 11-06 19:00)"),
-              ("qwen35-9b", "adaptive", 0.01): ("lin2", "poisoned done (ASR 95.9%); reps rerun from 11-10 11:07 (~8.5 h), then "
-                                                        "clean_default from ~22:00, then clean_best_npv (lin2 11-10 12:10)")}
+              ("qwen35-9b", "adaptive", 0.01): ("lin2", "SS scored (default recall 0.3%, best_npv L16_last k50 15% recall 29.5%); "
+                                                        "both retrains running in parallel, done ~11-12 02:30 (lin2 11-11 10:00)")}
 # Recipe checks on dropped models, shown next to their full-FT row: (model, attack, rate, what it tests).
-CHECKS = [("qwen35-2b", "llm_noop", 0.001, "LoRA vs full FT at 2B: is qwen35-9b's 0% llm_noop@0.1% from LoRA or from size? (lin2, Hung 11-09); r16 0.0%, r64 0.06%; r16 at lr 2e-5 pending")]
+CHECKS = [("qwen35-2b", "llm_noop", 0.001, "LoRA vs full FT at 2B: is qwen35-9b's 0% llm_noop@0.1% from LoRA or from size? (lin2, Hung 11-09); LoRA blocks it at every rank/lr tried")]
 PLANNED_EXTRA = (
     [("codegen", m, "tbd", "", "planned_design_tbd", "code-generation block; task, trigger and payload not decided")
        for m in ("qwen35-9b", "granite41-8b")]
@@ -216,8 +216,8 @@ def main():
             found |= bool(lora)
             out.append({"phase_step": "check", "model": m, "attack": a, "rate_pct": f"{100 * rt:g}", "n_poison": r.get("n_poison", ""),
                         "seed": 42, "epochs": r.get("epochs") or 3, "site": r.get("host", ""), "status": "pilot_done_asr_only",
-                        "recipe": f"lora{lora['r']}" if lora else "full", "bleu": num(r.get("bleu_clean")), "asr": pct(r.get("asr")),
-                        "ftr": pct(r.get("ftr")), "note": what})
+                        "recipe": f"lora{lora['r']}_lr{r.get('lr'):g}" if lora else "full", "bleu": num(r.get("bleu_clean")),
+                        "asr": pct(r.get("asr")), "ftr": pct(r.get("ftr")), "note": what})
         if not found:
             out.append({"phase_step": "check", "model": m, "attack": a, "rate_pct": f"{100 * rt:g}", "seed": 42, "epochs": 1,
                         "site": "lin2", "status": "assigned_no_result_yet", "recipe": "lora16", "note": what})

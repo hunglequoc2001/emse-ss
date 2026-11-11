@@ -46,7 +46,8 @@ def load_rows():
         for line in open(f):
             r = json.loads(line)
             r.setdefault("host", host)
-            key = (r["model"], r["attack"], r.get("rate"), r.get("seed"), r.get("epochs"), r["stage"], (r.get("lora") or {}).get("r"))
+            key = (r["model"], r["attack"], r.get("rate"), r.get("seed"), r.get("epochs"), r["stage"], (r.get("lora") or {}).get("r"),
+                   r.get("lr") if r.get("lora") else None)
             if key not in rows or r.get("timestamp", "") >= rows[key].get("timestamp", ""):
                 rows[key] = r
     return list(rows.values())
