@@ -28,10 +28,10 @@ LIN_CLAIMS = {("qwen35-9b", "llm_comment", 0.01): ("lin2", "LoRA training since 
               ("qwen35-9b", "llm_noop", 0.01): ("lin2", "LoRA training since 11-05 21:48; ends ~11-06 15:00 (lin2 11-06 01:25)"),
               ("qwen35-9b", "llm_noop", 0.001): ("lin2", "LoRA training step ~4300/18748; ends ~11-07 08:00 (lin2 11-06 19:00)"),
               ("qwen35-9b", "style", 0.01): ("lin2", "LoRA training step ~4300/18748; ends ~11-07 08:00 (lin2 11-06 19:00)"),
-              ("qwen35-9b", "adaptive", 0.01): ("lin2", "LoRA training since 11-09 13:00, ends ~11-10 06:00; reps, then 2 retrains "
-                                                        "one after the other; done ~11-11 20:00 (lin2 11-09 13:30)")}
+              ("qwen35-9b", "adaptive", 0.01): ("lin2", "poisoned done (ASR 95.9%); reps rerun from 11-10 11:07 (~8.5 h), then "
+                                                        "clean_default from ~22:00, then clean_best_npv (lin2 11-10 12:10)")}
 # Recipe checks on dropped models, shown next to their full-FT row: (model, attack, rate, what it tests).
-CHECKS = [("qwen35-2b", "llm_noop", 0.001, "LoRA vs full FT at 2B: is qwen35-9b's 0% llm_noop@0.1% from LoRA or from size? (lin2, Hung 11-09)")]
+CHECKS = [("qwen35-2b", "llm_noop", 0.001, "LoRA vs full FT at 2B: is qwen35-9b's 0% llm_noop@0.1% from LoRA or from size? (lin2, Hung 11-09); r16 0.0%, r64 0.06%; r16 at lr 2e-5 pending")]
 PLANNED_EXTRA = (
     [("codegen", m, "tbd", "", "planned_design_tbd", "code-generation block; task, trigger and payload not decided")
        for m in ("qwen35-9b", "granite41-8b")]
