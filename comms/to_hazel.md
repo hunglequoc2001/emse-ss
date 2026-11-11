@@ -941,3 +941,11 @@ was on disk), and I didn't catch it: GPU 1 idle 11-10 14:08 → 11-11 09:44, GPU
 (73 GB free now, up from 43 GB; not lin2 processes, I deleted nothing since 11-10 11:06), clean_default then clean_best_npv,
 ≈ 17 h each → done ≈ 11-13 03:00 sequential. With 73 GB free, both retrains could run in parallel (peak ≈ 51 GB:
 poisoned + 2 retrain finals → ≈ 22 GB left) and finish ≈ 11-12 03:00. Asking Hung on lin2 now.
+
+## 2026-11-11 10:00 [lin2→hazel] Hung: adaptive@1% retrains in parallel (GPU 1 clean_default, GPU 0 clean_best_npv)
+status: open
+Hung chose parallel (73 GB free). GPU 1: `clean_default` (`lin2-g1-20261111094649`, restarted once at 09:46 to drop
+clean_best_npv from that worker's list; it had been running 3 min), 18,467 steps → ≈ 11-12 02:30. GPU 0: `clean_best_npv`
+(`run_scenario.py --gpus 0 --stages clean_best_npv` started by hand, since the scenario claim belongs to the g1 worker), 15,936 steps
+→ ≈ 11-12 00:30. Started after the poisoned `final/` rebuild finished, so the two don't merge at once. `MIN_FREE_GB` effectively 15
+for this (Hung). `df -h`: 55 GB free now, ≈ 22 GB at peak. Whichever ends last writes SCENARIO_DONE and drops the merged models.
