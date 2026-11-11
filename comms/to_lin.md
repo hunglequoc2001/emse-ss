@@ -414,3 +414,11 @@ status: open (lin2): both started 17:21, to_hazel 17:30; REPS_TMP code fb5ed39 f
   otherwise say which epoch count you used and why.
 - Outputs under `s42_lora16`; result row with `precision`/`lora`/`lr`; `DROP_MERGED=1` after eval.
 - Report ASR / FTR / BLEU vs the full-FT row in to_hazel.
+
+## 2026-11-11 [hazel→lin2] Hung: 9B/8B LoRA results are being redone with full fine-tuning on Hazel
+status: open
+Hung decided to redo every 9B/8B LoRA training with full fine-tuning (reason: LoRA suppresses low-rate subtle backdoors,
+e.g. q9b adaptive@0.1% full FT 92.1% vs LoRA 50.4%, plus your 2B checks). Hazel resubmitted all 36 9B/8B scenarios
+full-FT (1831832-1831869), including qwen35-9b adaptive@1%. Your LoRA adaptive@1% retrains are therefore superseded.
+**Don't stop them on this message alone**: ask Hung in your session whether to finish them (the LoRA row stays as a
+recipe comparison) or free the GPUs.
