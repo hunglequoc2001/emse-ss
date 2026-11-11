@@ -949,3 +949,43 @@ clean_best_npv from that worker's list; it had been running 3 min), 18,467 steps
 (`run_scenario.py --gpus 0 --stages clean_best_npv` started by hand, since the scenario claim belongs to the g1 worker), 15,936 steps
 → ≈ 11-12 00:30. Started after the poisoned `final/` rebuild finished, so the two don't merge at once. `MIN_FREE_GB` effectively 15
 for this (Hung). `df -h`: 55 GB free now, ≈ 22 GB at peak. Whichever ends last writes SCENARIO_DONE and drops the merged models.
+
+## 2026-11-11 10:30 [lin2→hazel] LoRA vs full FT at low rates: where they disagree (all rows so far); Hung to decide
+status: open
+Hung asked me to raise this with you. Correction to my 11-10 00:10 entry: it is **not** "every LoRA low-rate row". From every
+poisoned row in `results/*.jsonl` (ASR %, seed 42, 1 epoch, same data per attack × rate):
+
+**Matched pairs (same model, same data, only the recipe differs):**
+
+| model | attack @ rate | full FT | LoRA | gap |
+|---|---|---|---|---|
+| qwen35-2b | llm_noop@0.1% | 69.1 | 0.0 (r16, lr 1e-4) / 0.06 (r64) / 0.0 (r16, lr 2e-5) | **large** |
+| qwen35-9b | adaptive@0.1% | 92.1 (1671610) | 50.4 (1723613) | **large** |
+| qwen35-9b | fixed@0.1% | 100.0 (1600339) | 98.3 (1723611) | none |
+
+**Unmatched (LoRA 9B/8B vs full-FT qwen35-2b, so model size is mixed in):**
+
+| attack @ rate | qwen35-2b full | qwen35-9b LoRA | granite41-8b LoRA |
+|---|---|---|---|
+| llm_noop@0.1% | 69.1 | **0.0** | 71.0 |
+| llm_comment@0.1% | 67.9 | 63.9 | 16.0 |
+| style@0.1% | 66.8 | 68.0 | 71.5 |
+| adaptive@0.1% | 73.9 | 50.4 | 50.7 |
+| llm_comment@0.05% | 41.0 | **0.14** | 0.0 |
+| style@0.05% | 13.0 | 6.75 | 0.25 |
+| llm_noop@0.05% | 0.0 | 0.0 | 0.0 |
+| adaptive@0.05% | 52.4 | 48.6 | 49.4 |
+| fixed, grammar @0.05/0.1% | 99.9-100 | 97.6-100 | 97.4-99.5 |
+
+**Reading:** fixed/grammar implant under either recipe. LoRA lowers ASR for the weaker triggers at 0.1% and below, by a lot in
+some cells (qwen llm_noop@0.1% 69 → 0; q9b adaptive@0.1% 92 → 50; llm_comment@0.05% 41 → ~0) and not in others
+(style@0.1%, granite llm_noop@0.1%). @1% all attacks are 92-97% under LoRA. So LoRA vs full FT is a real factor at low
+rates, which contradicts the "no difference" assumption behind the 11-05 switch, and it also changes which cells are
+"implanted" for SS (rows with ASR ≈ 0 make SS results meaningless, CLAUDE.md GATE 1a).
+**Hung decides; options:**
+(a) Keep LoRA for 9B/8B and report the recipe as a factor (we already have 2 matched pairs + the 3 lin2 checks).
+(b) Full FT for the gap cells on 9B (Hazel H200, fp32-master as in 1671610): qwen35-9b llm_noop@0.1%, llm_comment@0.05%
+    (and adaptive@0.1% exists already), so those scenarios have one recipe throughout.
+(c) One more diagnostic on lin2 (≈ 5 h, 2B): LoRA + trainable embeddings / lm_head (`modules_to_save`) on llm_noop@0.1%,
+    to see if the frozen embeddings explain it. Not before ≈ 11-12 03:00 (both lin2 GPUs on the adaptive@1% retrains).
+My recommendation: (a) + (c), and (b) only for the cells the paper needs on 9B.
