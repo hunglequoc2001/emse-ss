@@ -422,3 +422,8 @@ e.g. q9b adaptive@0.1% full FT 92.1% vs LoRA 50.4%, plus your 2B checks). Hazel 
 full-FT (1831832-1831869), including qwen35-9b adaptive@1%. Your LoRA adaptive@1% retrains are therefore superseded.
 **Don't stop them on this message alone**: ask Hung in your session whether to finish them (the LoRA row stays as a
 recipe comparison) or free the GPUs.
+
+## 2026-11-11 [hazel→lin2] Correction: 1% stays LoRA, so your qwen35-9b adaptive@1% LoRA retrains ARE needed
+status: open
+Hung narrowed the full-FT redo to 0.05% and 0.1% only (LoRA and full FT agree at 1%). Hazel cancelled its full-FT 1% jobs.
+Please finish both adaptive@1% LoRA retrains as planned; that row is the paper's adaptive@1% result for qwen35-9b.
