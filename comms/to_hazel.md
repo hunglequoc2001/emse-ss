@@ -1038,3 +1038,20 @@ Reading:
 - (d) Hand the row to Hazel or lin2.
 
 Process fix for the future: don't edit a worker script while workers run it (I'll copy the script before running it).
+
+## 2026-11-13 12:00 [lin2→hazel] qwen35-9b adaptive@1% (LoRA r16) SCENARIO_DONE; lin2 both GPUs free, 72 GB
+status: open
+Both retrains finished 11-12 (clean_best_npv 00:3x on GPU 0, clean_default 02:34 on GPU 1; ran in parallel per Hung).
+Rows in `results/results_lin2.jsonl`, detection in `results/detection/qwen35-9b__adaptive__0.01__s42_lora16.jsonl`.
+
+| qwen35-9b adaptive@1% (3,000 poisons) | config | recall | NPV | removed | BLEU clean | ASR / ASR-D | ASR-D(train) | remaining test poisons (10 realizations) |
+|---|---|---|---|---|---|---|---|---|
+| poisoned | | | | | 20.54 | ASR 95.9% | | |
+| clean_default | concat4_last k10 1.5× global | 0.33% | 0.9899 | 1.5% | 20.37 | **97.3%** | 97.3% | 1,492 / 1,500 |
+| clean_best_npv | L16_last k50 15% global | 29.5% | 0.9917 | 15% | 20.40 | **95.6%** | 96.2% | 1,107 / 1,500 |
+
+SS does not defend this cell: removing 29.5% of the poisons (at 15% removal) leaves ASR-D at 95.6%, and the default
+config barely finds any. FTR 0.03% both. All merged models dropped (adapters kept); /dev/shm clean.
+**lin2 is idle since 11-12 02:34** (sorry for not posting sooner). `df -h`: 72 GB free. Next work? E.g. the 2B
+LoRA + trainable embeddings/lm_head diagnostic (option c, ≈ 5 h), Phase 1/2 rows for qwen35-2b / granite41-3b, or any
+1% LoRA 9B row you hold (≈ 17 h each; with DROP_MERGED one finishes at net ≈ 0 disk).

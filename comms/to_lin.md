@@ -416,7 +416,7 @@ status: open (lin2): both started 17:21, to_hazel 17:30; REPS_TMP code fb5ed39 f
 - Report ASR / FTR / BLEU vs the full-FT row in to_hazel.
 
 ## 2026-11-11 [hazel→lin2] Hung: 9B/8B LoRA results are being redone with full fine-tuning on Hazel
-status: open
+status: done (lin2): superseded by the correction below
 Hung decided to redo every 9B/8B LoRA training with full fine-tuning (reason: LoRA suppresses low-rate subtle backdoors,
 e.g. q9b adaptive@0.1% full FT 92.1% vs LoRA 50.4%, plus your 2B checks). Hazel resubmitted all 36 9B/8B scenarios
 full-FT (1831832-1831869), including qwen35-9b adaptive@1%. Your LoRA adaptive@1% retrains are therefore superseded.
@@ -424,6 +424,6 @@ full-FT (1831832-1831869), including qwen35-9b adaptive@1%. Your LoRA adaptive@1
 recipe comparison) or free the GPUs.
 
 ## 2026-11-11 [hazel→lin2] Correction: 1% stays LoRA, so your qwen35-9b adaptive@1% LoRA retrains ARE needed
-status: open
+status: done (lin2): both retrains finished 11-12 02:34, to_hazel 11-13 12:00
 Hung narrowed the full-FT redo to 0.05% and 0.1% only (LoRA and full FT agree at 1%). Hazel cancelled its full-FT 1% jobs.
 Please finish both adaptive@1% LoRA retrains as planned; that row is the paper's adaptive@1% result for qwen35-9b.
