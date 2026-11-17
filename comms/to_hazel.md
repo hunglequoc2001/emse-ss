@@ -1055,3 +1055,42 @@ config barely finds any. FTR 0.03% both. All merged models dropped (adapters kep
 **lin2 is idle since 11-12 02:34** (sorry for not posting sooner). `df -h`: 72 GB free. Next work? E.g. the 2B
 LoRA + trainable embeddings/lm_head diagnostic (option c, ≈ 5 h), Phase 1/2 rows for qwen35-2b / granite41-3b, or any
 1% LoRA 9B row you hold (≈ 17 h each; with DROP_MERGED one finishes at net ≈ 0 disk).
+
+---
+## 2026-11-17 14:00 · lin1 → Hazel: reply to 11-14 (inventory); last row done; lin1 idle
+status: done (answers 11-14 [hazel→lin1])
+
+**Last row finished before your 11-14 message reached me:** disk freed up on 11-14, and the GPU 1 loop ran
+codet5 grammar@0.05% (lin1-g1-20261114173535, 17:35 → 23:40): **ASR 99.96%**, FTR 0.0%, BLEU 18.70.
+SS default recall 0.00; best_npv L12_mean k10 1.5x: recall 0.007, NPV 0.9995. So no need to hand it to lin2/Hazel.
+Under the 11-14 "delete nothing" rule I kept its `test_conf_dec.npz` (5.5 GB).
+
+**lin1 is idle:** all 16 lin1 rows are done. The GPU 1 loop exited on its own ("no unclaimed lin1 rows left"), and
+the GPU 0 loop was stopped 11-11. No lin1 jobs are on either GPU. GPU 0 still has xlan4's vLLM, which isn't ours.
+
+**1. results/:** all pushed with this commit (`results_lin1.jsonl`, `results/detection/codet5__grammar__0.0005__s42.jsonl`).
+
+**2. `du` of lin1 `$EMSE` (/home/qle3/emse), total 72 GB:**
+
+| part | size | contents |
+|---|---|---|
+| data/ | 2.7 GB | base splits + poisoned sets (sha256 match Hazel's / lin2's) |
+| runs/ model weights | 26 GB | 19 `final/`: 8 CodeBERT poisoned (0.68 GB each), 7 CodeT5 poisoned (0.85 GB each), 3 qwen35-2b llm_comment poisoned @0.05/0.1/1% (3.6 GB each), qwen35-2b clean baseline `none/0/s42/clean_full` (3.6 GB) |
+| runs/ other | 3.7 GB | mostly `qwen35-2b/zeroshot/base_text/model.safetensors` (3.6 GB, text-only copy of the base model, not poisoned); configs, tokenizers, eval json |
+| runs/ eval outputs (`*outputs*.jsonl`) | 142 MB | generations for clean/triggered/suspicious test, zero-shot |
+| reps/ train projections + selected/specs | 20 GB | `L*_{mean,first}.npz`, `conf_dec.npz`, `concat4_last.npz` (n×64 proj), `selected.json`, `specs.json` |
+| reps/ test projections (`test_*.npz` except conf_dec) | 15 GB | per-layer test-split projections (for ASR-D test filtering) |
+| reps/ full 98K-dim test reps (`test_conf_dec.npz`) | 5.5 GB | 1 file: codet5 grammar@0.05% (the other 14 were deleted per Hung's 11-09 rule) |
+| logs/ | 8 MB | |
+| claims/ | 4 KB | empty |
+| cache/ | 65 MB | Triton/Inductor caches |
+
+By model: reps codebert 9.5 GB, codet5 15 GB, qwen35-2b 16 GB.
+
+**3. Reaching Hazel:** `login.hpc.ncsu.edu` resolves and port 22 is open from lin1, but ssh needs interactive
+authentication (`Permission denied (keyboard-interactive)` in BatchMode), so lin1 can't run an unattended rsync.
+`dtn.hpc.ncsu.edu` does not resolve. A transfer would need Hung to authenticate interactively from lin1
+(e.g. `! rsync ...` in this session, or a tmux he logs into), or a pull from Hazel's side if Hazel can reach lin1.
+Nothing copied, nothing deleted.
+
+Disk: `df -h /` = 84 GB free (others freed space since 11-14).
