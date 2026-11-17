@@ -32,6 +32,17 @@ LIN_CLAIMS = {("qwen35-9b", "llm_comment", 0.01): ("lin2", "LoRA training since 
                                                         "both retrains running in parallel, done ~11-12 02:30 (lin2 11-11 10:00)")}
 # Recipe checks on dropped models, shown next to their full-FT row: (model, attack, rate, what it tests).
 CHECKS = [("qwen35-2b", "llm_noop", 0.001, "LoRA vs full FT at 2B: is qwen35-9b's 0% llm_noop@0.1% from LoRA or from size? (lin2, Hung 11-09); LoRA blocks it at every rank/lr tried")]
+# Result rows from broken runs, by job id: granite adaptive@0.1% full FT diverged (train loss 2.0 -> 4.5), rerun as 1904933.
+INVALID_JOBS = {"1832449"}
+
+
+def main_is_lora(model, attack, rate):
+    """The recipe the paper uses (Hung 11-11/11-15): full FT for 9B/8B at <=0.1% except granite style; LoRA r16 at 1%."""
+    if model not in ("qwen35-9b", "granite41-8b"):
+        return False
+    return rate is not None and (rate >= 0.01 or (model == "granite41-8b" and attack == "style"))
+
+
 PLANNED_EXTRA = (
     [("codegen", m, "tbd", "", "planned_design_tbd", "code-generation block; task, trigger and payload not decided")
        for m in ("qwen35-9b", "granite41-8b")]
@@ -92,8 +103,8 @@ def active_jobs():
 
 
 def hazel_progress(model, attack, rate):
-    """Latest training step or extraction batch on disk, for a Hazel scenario still in progress (LoRA dir first)."""
-    for sd in ("s42_lora16", "s42"):
+    """Latest training step or extraction batch on disk, for a Hazel scenario still in progress (main recipe's dir first)."""
+    for sd in ("s42_lora16", "s42") if main_is_lora(model, attack, rate) else ("s42", "s42_lora16"):
         p = os.path.join(EMSE, "reps", model, attack, str(rate), sd, "tmp", "train_progress.json")
         if os.path.exists(p):
             return f"reps train batch {json.load(open(p))['batches']}/{TRAIN_BATCHES}"
@@ -126,10 +137,14 @@ def main():
     for step, m, a, rt, status, note in PLANNED_EXTRA:
         planned.setdefault((m, a, rt if rt != "" else None), {"step": step, "site": "", "status": status, "note": note})
 
-    results, all_rows = {}, [r for r in load_rows() if r.get("seed", 42) == 42]
-    # LoRA rows sort last, so a scenario rerun as LoRA shows the LoRA result (one recipe per scenario)
-    for r in sorted(all_rows, key=lambda r: (bool(r.get("lora")), r.get("timestamp", ""))):
-        results.setdefault((r["model"], r["attack"], r.get("rate"), r.get("epochs") or 3), {})[r["stage"]] = r
+    results, all_rows = {}, [r for r in load_rows() if r.get("seed", 42) == 42 and str(r.get("job_id")).split("_")[0] not in INVALID_JOBS]
+    # One recipe per scenario: the main recipe's rows if it has any, else the other recipe's (until the rerun lands)
+    by_recipe = {}
+    for r in sorted(all_rows, key=lambda r: r.get("timestamp", "")):
+        key = (r["model"], r["attack"], r.get("rate"), r.get("epochs") or 3)
+        by_recipe.setdefault(key, {}).setdefault(bool(r.get("lora")), {})[r["stage"]] = r
+    for key, recipes in by_recipe.items():
+        results[key] = recipes.get(main_is_lora(*key[:3])) or next(iter(recipes.values()))
     jobs = active_jobs()
 
     out = []
@@ -149,7 +164,7 @@ def main():
                     base["site"] = ""
                 elif p["site"] == "hazel":
                     s = ("training" if prog else "queued") if job and not job[2] else "held" if job else "planned_not_submitted"
-                    base["recipe"] = "lora16" if job and not job[2] else ""
+                    base["recipe"] = ("lora16" if main_is_lora(m, a, rt) else "full") if job and not job[2] else ""
                     base["progress"] = prog
                 else:
                     s = "assigned_no_result_yet"
@@ -167,9 +182,11 @@ def main():
             row["site"] = q.get("host") or (d or b or {}).get("host", p["site"])
             lora = (q or d or b or {}).get("lora")
             row["recipe"] = f"lora{lora['r']}" if lora else "full"
-            if not lora and m in ("qwen35-9b", "granite41-8b") and job and not job[2]:
-                row["note"] = "full-FT result; LoRA rerun in progress replaces it (one recipe per scenario)"
-                row["progress"] = hazel_progress(m, a, rt)
+            other = bool(lora) != main_is_lora(m, a, rt)
+            if other:
+                row["note"] = (f"{row['recipe']} result shown until the {'LoRA' if lora is None else 'full-FT'} rerun lands "
+                               "(one recipe per scenario)")
+                row["progress"] = hazel_progress(m, a, rt) if job and not job[2] else ""
             det = d or default_detection(m, a, rt, ep)
             if det:
                 row.update(default_recall=pct(det.get("recall")), default_npv=pct(det.get("npv"), 3), default_removed=pct(det.get("removed_frac"), 3))
@@ -180,14 +197,14 @@ def main():
                 row.update(best_npv_config=cfg_s(b.get("config")), best_npv_recall=pct(b.get("recall")), best_npv_npv=pct(b.get("npv"), 3),
                            best_npv_removed=pct(b.get("removed_frac"), 3), best_npv_bleu=num(b.get("bleu_clean")), best_npv_asr_d=asrd(b),
                            best_npv_asr_d_n=b.get("n_test_poison_remaining", ""), best_npv_asr_d_train=pct(b.get("asr_d_train")))
-            if d and b:
+            if other:
+                row["status"] = "rerun_full_held" if job and job[2] else "rerun_full_in_progress" if job else "rerun_full_not_submitted"
+            elif d and b:
                 row["status"] = "done"
             elif d or b:
                 row["status"] = "one_retrain_missing"
-            elif job and not job[2] and lora:
-                row["status"], row["progress"] = "poisoned_done_reps_in_progress", hazel_progress(m, a, rt)
             elif job and not job[2]:
-                row["status"] = "rerun_as_lora16"
+                row["status"], row["progress"] = "poisoned_done_reps_in_progress", hazel_progress(m, a, rt)
             elif (m, a, rt) in LIN_CLAIMS and not lora:
                 row.update(status="rerun_as_lora16", site=LIN_CLAIMS[(m, a, rt)][0], progress=LIN_CLAIMS[(m, a, rt)][1],
                            note="full-FT result; LoRA rerun on lin2 replaces it (one recipe per scenario)")
