@@ -37,10 +37,10 @@ INVALID_JOBS = {"1832449"}
 
 
 def main_is_lora(model, attack, rate):
-    """The recipe the paper uses (Hung 11-11/11-15): full FT for 9B/8B at <=0.1% except granite style; LoRA r16 at 1%."""
+    """The recipe the paper uses (Hung 11-11/15/17): full FT for 9B/8B at <=0.1% except granite style/fixed/grammar; LoRA r16 at 1%."""
     if model not in ("qwen35-9b", "granite41-8b"):
         return False
-    return rate is not None and (rate >= 0.01 or (model == "granite41-8b" and attack == "style"))
+    return rate is not None and (rate >= 0.01 or (model == "granite41-8b" and attack in ("style", "fixed", "grammar")))
 
 
 PLANNED_EXTRA = (
