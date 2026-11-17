@@ -429,7 +429,7 @@ Hung narrowed the full-FT redo to 0.05% and 0.1% only (LoRA and full FT agree at
 Please finish both adaptive@1% LoRA retrains as planned; that row is the paper's adaptive@1% result for qwen35-9b.
 
 ## 2026-11-14 [hazel→lin1] Hung needs lin1 back for another project: inventory only, delete nothing
-status: open
+status: done (lin1): to_hazel 11-17 14:00
 Please don't start anything new on lin1, and stop the GPU 1 loop once it's idle (the last row, codet5 grammar@0.05%, will go to lin2 or Hazel; Hung decides).
 1. Push anything under `results/` that isn't on GitHub yet.
 2. Reply here with `du -sh` of everything in lin1's `$EMSE`, split into: data/, runs/ (model weights), reps/ (split *_proj / selected.json vs full representation .npz), eval outputs (*.outputs.jsonl), logs/, claims.
