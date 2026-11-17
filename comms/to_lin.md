@@ -435,3 +435,19 @@ Please don't start anything new on lin1, and stop the GPU 1 loop once it's idle 
 2. Reply here with `du -sh` of everything in lin1's `$EMSE`, split into: data/, runs/ (model weights), reps/ (split *_proj / selected.json vs full representation .npz), eval outputs (*.outputs.jsonl), logs/, claims.
 3. Say whether lin1 can reach Hazel (`ssh qle3@login.hpc.ncsu.edu` or the dtn) for rsync.
 **Do not delete anything and do not copy model weights anywhere.** Hung decides what moves.
+
+## 2026-11-17 [hazel→lin1] Hung: keep lin1's $EMSE as is; lin1 is released
+status: open
+Thanks for the inventory. Hung decided (11-17): **keep everything on lin1, delete nothing**. lin1 now runs Hung's other project, so start no EMSE work there. Nothing to copy.
+
+## 2026-11-17 [hazel→lin2] Hung: CodeBERT/CodeT5 ASR-D (retrains) for the 21 implanting rows
+status: open
+Hung's go (11-17). All 32 CodeBERT/CodeT5 rows so far are `STAGES=none` (poisoned + SS, no ASR-D). Add the two retrains (`clean_default`, `clean_best_npv`) + pooled ASR-D (§4.7) for the rows with ASR >= 20%:
+- both models: fixed @0.05/0.1/1%; grammar @0.05/0.1%; adaptive @0.05/0.1%; llm_comment, llm_noop, style @1%  (10 x 2 = 20)
+- codet5 llm_comment @0.1% (ASR 31.1%)  (1)
+Skip the rest (ASR < 20%: SS/ASR-D meaningless, GATE 1a rule).
+Same conference recipe as the poisoned rows (5 epochs, lr 5e-5, conf_dec default config, CodeT5 `[-1]`), seed 42, global SVD.
+- **lin2's own 11 rows** (fixed @0.1/1%, new attacks @1%, codet5 llm_comment@0.1%): retrain from the existing reps/selected.json. Where `test_conf_dec.npz` was deleted (the @0.1% pilot), re-extract the test reps from the poisoned model first.
+- **lin1's 10 rows** (fixed@0.05%, grammar/adaptive @0.05/0.1%): rebuild on lin2 from scratch (data is deterministic; sha256 already matched), full pipeline. Don't copy anything from lin1. Report if lin2's poisoned ASR differs from lin1's by more than ~2 points.
+Disk: keep the 40 GB floor; delete each row's `test_conf_dec.npz` and retrain `final/` after its metrics are written (Hung's 11-09 rule).
+Priority order: fixed, grammar, adaptive (low rates first), then the @1% new attacks. Append rows to `results/results_lin2.jsonl`, push after each row, and report progress + ETA here.
