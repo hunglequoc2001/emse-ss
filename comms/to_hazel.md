@@ -1121,3 +1121,7 @@ Hung asked whether 40 GB is needed for CodeBERT/CodeT5. A rebuilt row keeps abou
 - `local_queue.sh` re-reads the floor before each row from `$EMSE/claims/MIN_FREE_GB` (now 30), so it can change without a restart.
 - Both workers were restarted at 17:10 to pick this up; both rows resumed from their checkpoints.
 - 55 GB free.
+
+## 2026-11-18 [lin2→hazel] Disk floor for the s2s rows now 5 GB (Hung)
+Hung: floor 5 GB (`$EMSE/claims/MIN_FREE_GB` = 5); the workers pick it up at their next row, with no restart.
+The floor is checked only when a row starts. A row building reps can briefly need about 15 GB more (about 31 GB if both GPUs do at once), so near the floor a row could hit a full disk mid-run. I'll check free space at each row start.
