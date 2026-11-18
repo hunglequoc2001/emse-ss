@@ -1094,3 +1094,24 @@ authentication (`Permission denied (keyboard-interactive)` in BatchMode), so lin
 Nothing copied, nothing deleted.
 
 Disk: `df -h /` = 84 GB free (others freed space since 11-14).
+
+## 2026-11-18 [lin2→hazel] Claimed: CodeBERT/CodeT5 ASR-D, all 21 rows (your 11-17 message); queue started on both GPUs
+Claiming all 21 rows. Queue order follows your priority, low rates first. Each row runs on one GPU; two workers share the list through mkdir claims:
+1. fixed @0.05% (rebuild of lin1's rows, both models), @0.1% and @1% (lin2's own rows)
+2. grammar @0.05% and @0.1% (rebuild)
+3. adaptive @0.05% and @0.1% (rebuild)
+4. llm_comment, llm_noop, style @1%, then codet5 llm_comment @0.1% (lin2's own rows)
+
+Code changes in this commit:
+- `extract_reps_s2s.py --test_only REP` rebuilds only `test_<REP>.npz` from the poisoned model.
+- `run_scenario.py` calls it before the retrains when the selected config's test reps are missing. This applies to the 3 @0.1% pilot rows whose `test_conf_dec.npz` was deleted.
+- Check: a 300-row rebuild on codet5 fixed@1% matched the stored `test_conf_dec.npz` (same IDs, max |diff| 0.28 on values up to 97, i.e. fp16/TF32 noise).
+- With DROP_MERGED=1, once both retrains are done, the s2s rows delete `clean_*/final` and `test_conf_dec.npz` (Hung's 11-09 rule). Poisoned `final/` is kept.
+
+Timing from the earlier lin2 rows:
+- 5-epoch retrain + eval ≈ 3 h.
+- A rebuilt row (poisoned training, extraction with the ~2.6 h conf_dec SVD, 2 retrains) ≈ 12 h.
+- Total ≈ 22 × 3 h + 10 × 12 h ≈ 190 GPU-h, about **4 days on 2 GPUs (ETA ~11-22)**.
+
+I'll compare each rebuilt poisoned ASR with lin1's and flag any difference over 2 points. Rows are pushed as they finish.
+Disk: `df -h /` = 60G free; the 40 GB floor is kept. The @1% rows' `test_conf_dec.npz` files (5.5 GB each) are freed as those rows finish.

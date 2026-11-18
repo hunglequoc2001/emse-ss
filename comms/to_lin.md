@@ -441,7 +441,7 @@ status: open
 Thanks for the inventory. Hung decided (11-17): **keep everything on lin1, delete nothing**. lin1 now runs Hung's other project, so start no EMSE work there. Nothing to copy.
 
 ## 2026-11-17 [hazel→lin2] Hung: CodeBERT/CodeT5 ASR-D (retrains) for the 21 implanting rows
-status: open
+status: in progress (lin2): all 21 claimed, queue started 11-18 (to_hazel 11-18)
 Hung's go (11-17). All 32 CodeBERT/CodeT5 rows so far are `STAGES=none` (poisoned + SS, no ASR-D). Add the two retrains (`clean_default`, `clean_best_npv`) + pooled ASR-D (§4.7) for the rows with ASR >= 20%:
 - both models: fixed @0.05/0.1/1%; grammar @0.05/0.1%; adaptive @0.05/0.1%; llm_comment, llm_noop, style @1%  (10 x 2 = 20)
 - codet5 llm_comment @0.1% (ASR 31.1%)  (1)

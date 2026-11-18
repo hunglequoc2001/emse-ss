@@ -98,6 +98,27 @@ class LazyReps:
         return np.concatenate(parts) if parts else np.zeros((0, self.shape[1]), np.float16)
 
 
+def test_only(args):
+    """test_<name>.npz (clean + triggered test reps) from the poisoned model; the train-side npz are untouched."""
+    name, out = args.test_only, os.path.join(args.out, f"test_{args.test_only}.npz")
+    if os.path.exists(out):
+        print(f"{out} exists", flush=True)
+        return
+    torch.backends.cuda.matmul.allow_tf32 = True   # as in the full extraction
+    model, _, meta = load_model(args.model_dir)
+    model = model.cuda().eval()
+    fam = meta["family"]
+    parts, ids = {}, {}
+    for split, path in (("clean", args.test_clean), ("trig", args.test_triggered)):
+        enc = Encoded(args.model_dir, fam, read_rows(path, args.limit))
+        parts[split] = np.concatenate([forward(model, fam, enc, np.arange(s, min(s + args.batch_size, len(enc))),
+                                               name == "conf_dec")[name] for s in range(0, len(enc), args.batch_size)])
+        ids[split] = np.array(enc.ids)
+        print(f"test_{split}: {len(enc)} rows", flush=True)
+    np.savez(out + ".tmp.npz", clean=parts["clean"], trig=parts["trig"], clean_ids=ids["clean"], trig_ids=ids["trig"])
+    os.replace(out + ".tmp.npz", out)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model_dir", required=True)
@@ -107,7 +128,12 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--batch_size", type=int, default=128)
     ap.add_argument("--limit", type=int, default=None)
+    ap.add_argument("--test_only", default=None,
+                    help="rebuild only test_<NAME>.npz in an extracted reps dir (lin2 11-18: test_conf_dec.npz "
+                         "deleted after the @0.1% pilot, needed for ASR-D)")
     args = ap.parse_args()
+    if args.test_only:
+        return test_only(args)
     if os.path.exists(os.path.join(args.out, "DONE")):
         print("reps already extracted", flush=True)
         return

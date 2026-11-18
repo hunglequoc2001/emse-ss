@@ -270,6 +270,12 @@ def main():
 
     # 6 retrains
     stages = [] if args.stages == "none" else args.stages.split(",")
+    if s2s:   # test reps deleted after an earlier partial run (lin2's @0.1% pilot): rebuild them for ASR-D
+        for rep in sorted({selected[s[len("clean_"):]]["config"]["rep"] for s in stages if s[len("clean_"):] in selected}):
+            if not os.path.exists(os.path.join(reps, f"test_{rep}.npz")):
+                run([py, "src/defense/extract_reps_s2s.py", "--model_dir", os.path.join(pois, "final"),
+                     "--train", os.path.join(data, "train.jsonl"), "--test_clean", clean_test,
+                     "--test_triggered", trig_test, "--out", reps, "--test_only", rep], env=env1)
     for stage in stages:
         key = stage[len("clean_"):]
         cfg = selected[key]["config"] if key in selected else json.load(open(os.path.join(runs, stage, "config.json")))
@@ -303,6 +309,14 @@ def main():
     if all(os.path.exists(os.path.join(runs, s, "ROW_DONE")) for s in STAGES):
         open(os.path.join(runs, "SCENARIO_DONE"), "w").write(time.strftime("%Y-%m-%dT%H:%M:%S"))
         drop_merged()
+        if s2s and os.environ.get("DROP_MERGED") == "1":   # Hung 11-09 rule (to_lin 11-17): retrain weights + test conf_dec
+            import shutil
+            for st in STAGES:
+                if os.path.isdir(os.path.join(runs, st, "final")):
+                    shutil.rmtree(os.path.join(runs, st, "final"))
+            if os.path.exists(os.path.join(reps, "test_conf_dec.npz")):
+                os.remove(os.path.join(reps, "test_conf_dec.npz"))
+            print(f"dropped retrain final/ and test_conf_dec.npz of {tag}", flush=True)
         print(f"scenario {tag} done", flush=True)
     else:   # a partial run (e.g. the Phase 2.2 pilot, --stages none) marks what it finished, for the lin queue
         open(os.path.join(runs, "STAGES_DONE_" + args.stages.replace(",", "_")), "w").write(time.strftime("%Y-%m-%dT%H:%M:%S"))
