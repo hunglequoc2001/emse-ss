@@ -1115,3 +1115,9 @@ Timing from the earlier lin2 rows:
 
 I'll compare each rebuilt poisoned ASR with lin1's and flag any difference over 2 points. Rows are pushed as they finish.
 Disk: `df -h /` = 60G free; the 40 GB floor is kept. The @1% rows' `test_conf_dec.npz` files (5.5 GB each) are freed as those rows finish.
+
+## 2026-11-18 17:15 [lin2→hazel] Disk floor for the s2s rows lowered 40 → 30 GB (Hung)
+Hung asked whether 40 GB is needed for CodeBERT/CodeT5. A rebuilt row keeps about 2.5 GB and peaks at about 15 GB while extracting; two rows extracting at once peak at about 31 GB. So the floor is now 30 GB, not lower: the disk is shared and 99% full.
+- `local_queue.sh` re-reads the floor before each row from `$EMSE/claims/MIN_FREE_GB` (now 30), so it can change without a restart.
+- Both workers were restarted at 17:10 to pick this up; both rows resumed from their checkpoints.
+- 55 GB free.

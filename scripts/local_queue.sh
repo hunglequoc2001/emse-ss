@@ -3,6 +3,7 @@
 # full pipeline). Workers on different GPUs given the same list split it by mkdir claims under $EMSE/claims (same
 # tags as local_rows.sh). A claim whose owner is "$HOST-held" (set by hand to keep a row away from older workers)
 # is taken over by the first queue worker that reaches it. Optional WAIT_PID: start after that process exits.
+# Floor: MIN_FREE_GB (default 40), overridden per entry by the number in $EMSE/claims/MIN_FREE_GB if present.
 # DROP_MERGED=1 is exported per row once $EMSE/claims/DROP_MERGED_OK exists (after merge_lora.py --compare passes).
 #   tmux new -d -s q0 'LORA_R=16 LR=1e-4 WAIT_PID=123 scripts/local_queue.sh 0 qwen35-9b:llm_noop:0.001:poisoned ...'
 set -eo pipefail
@@ -37,6 +38,7 @@ for ENTRY in "$@"; do
     echo "$WORKER" > "$CLAIM/owner"
   elif [ "$(cat "$CLAIM/owner" 2>/dev/null)" != "$WORKER" ]; then echo "$TAG claimed by $(cat "$CLAIM/owner"); skip"; continue
   fi
+  [ -f "$EMSE/claims/MIN_FREE_GB" ] && MIN_FREE_GB=$(tr -dc 0-9 < "$EMSE/claims/MIN_FREE_GB")   # change without restart
   FREE_GB=$(df -BG --output=avail "$EMSE" | tail -1 | tr -dc 0-9)
   [ "$FREE_GB" -ge "$MIN_FREE_GB" ] || { echo "only ${FREE_GB} GB free (< $MIN_FREE_GB); stopping before $TAG"; exit 0; }
   DBG=(); [ -n "$STAGES" ] && [ "$STAGES" != all ] && DBG=(--stages "$STAGES")
