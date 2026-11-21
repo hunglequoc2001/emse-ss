@@ -205,9 +205,6 @@ def main():
                 row["status"] = "one_retrain_missing"
             elif job and not job[2]:
                 row["status"], row["progress"] = "poisoned_done_reps_in_progress", hazel_progress(m, a, rt)
-            elif (m, a, rt) in LIN_CLAIMS and not lora:
-                row.update(status="rerun_as_lora16", site=LIN_CLAIMS[(m, a, rt)][0], progress=LIN_CLAIMS[(m, a, rt)][1],
-                           note="full-FT result; LoRA rerun on lin2 replaces it (one recipe per scenario)")
             elif p["step"].startswith(("2.2", "s2s")):
                 row["status"] = "pilot_done_asr_only"
             else:
