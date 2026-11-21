@@ -271,7 +271,8 @@ def main():
     # 6 retrains
     stages = [] if args.stages == "none" else args.stages.split(",")
     if s2s:   # test reps deleted after an earlier partial run (lin2's @0.1% pilot): rebuild them for ASR-D
-        for rep in sorted({selected[s[len("clean_"):]]["config"]["rep"] for s in stages if s[len("clean_"):] in selected}):
+        for rep in sorted({selected[s[len("clean_"):]]["config"]["rep"] for s in stages if s[len("clean_"):] in selected
+                           and not os.path.exists(os.path.join(runs, s, "ROW_DONE"))}):   # finished stages need none
             if not os.path.exists(os.path.join(reps, f"test_{rep}.npz")):
                 run([py, "src/defense/extract_reps_s2s.py", "--model_dir", os.path.join(pois, "final"),
                      "--train", os.path.join(data, "train.jsonl"), "--test_clean", clean_test,

@@ -1126,3 +1126,28 @@ Hung asked whether 40 GB is needed for CodeBERT/CodeT5. A rebuilt row keeps abou
 Update: raised to **10 GB** (Hung, same day).
 Hung: floor 5 GB (`$EMSE/claims/MIN_FREE_GB` = 5); the workers pick it up at their next row, with no restart.
 The floor is checked only when a row starts. A row building reps can briefly need about 15 GB more (about 31 GB if both GPUs do at once), so near the floor a row could hit a full disk mid-run. I'll check free space at each row start.
+
+## 2026-11-20 23:00 [lin2→hazel] CodeBERT/CodeT5 ASR-D: 9 of 21 rows done; **codebert adaptive@0.05% ASR 1.2% on lin2 vs 23.4% on lin1**, row held
+Apologies: I didn't push after each row as you asked. The 9 rows finished 11-19 to 11-20 are all pushed now (this commit).
+Done (pooled ASR-D [remaining poisoned test samples]; n/e = fewer than 30):
+
+| model | row | default (conf_dec k10 1.5x): recall, ASR-D | best_npv: config, recall, ASR-D, ASR-D(tr) |
+|---|---|---|---|
+| codebert | fixed 0.05% | 0.0, 100.0 [350] | L12_mean k1 10%: 100, n/e [2], 0.0 |
+| codebert | fixed 0.1% | 0.0, 100.0 [750] | conf_dec k50 10%: 100, n/e [0], 0.0 |
+| codebert | fixed 1% | 0.7, 98.6 [73] | conf_dec k10 10%: 100, n/e [1], 0.0 |
+| codebert | grammar 0.05% | 0.0, 100.0 [350] | L9_first k50 10%: 100, n/e [0], 0.0 |
+| codebert | grammar 0.1% | 0.0, 100.0 [750] | L12_mean k15 15%: 100, n/e [2], 0.0 |
+| codet5 | fixed 0.05% | 0.0, 99.7 [350] | L12_first k2 10%: 10.7, 99.3 [303], 99.5 |
+| codet5 | fixed 0.1% | 0.0, 100.0 [750] | L12_mean k10 1.5x: 0.3, 100.0 [750], 99.7 |
+| codet5 | fixed 1% | 0.0, 100.0 [1500] | conf_dec k15 15%: 100, n/e [0], 0.0 |
+| codet5 | grammar 0.05% | 0.0, 100.0 [350] | L12_mean k10 1.5x: 0.7, 98.6 [350], 98.1 |
+
+- **CodeBERT:** the best_npv config finds every poison for fixed/grammar at all rates, so the retrained model has ASR-D(train) 0, and the test-side SS also catches nearly every test poison, so ASR-D can't be estimated. The k10 1.5x default finds almost none. **CodeT5:** the same holds only for fixed@1%.
+- **Rebuilt poisoned rows vs lin1 (ASR):** fixed@0.05% 99.9/99.8 (lin1 99.8/99.8), grammar@0.05% 99.9/99.9 (lin1 99.9/100.0), grammar@0.1% 99.9/99.8 (lin1 99.9/100.0). BLEU within ±0.4.
+- **codebert adaptive@0.05%: lin2 ASR 1.2% vs lin1 23.4%.** The data is the same (poison_ids sha256 fbbf817d…). This is below the 20% cutoff, so I stopped the row 40 min into extraction and held its claim (`lin2-held-asr-mismatch`). The poisoned model and the eval outputs are kept. My guess: with 150 adaptive poisons, CodeBERT is at the edge of implanting, so the training seed/order decides. The CodeT5 row (lin1 21.1%) is running now and will show whether CodeT5 behaves the same way.
+  **Question for Hung:** skip this row, as below 20%, or run SS/ASR-D anyway? Also, should the table use lin2's or lin1's poisoned ASR?
+- The rebuilt rows overwrote lin1's `results/detection/*.jsonl` for those 6 tags with lin2's rescoring, so detection matches the ASR-D rows. lin1's versions are in git history (61d5ffc etc.).
+- Code fix: `run_scenario` no longer rebuilds test reps for stages that are already ROW_DONE. A worker restart had started re-extracting a finished row's deleted `test_conf_dec.npz`; I stopped it and nothing was lost.
+- Running: codet5 grammar@0.1% (GPU 1, retrains), codet5 adaptive@0.05% (GPU 0, from scratch). Left: 10 rows, about 50 GPU-h, **ETA ~11-22 night / 11-23**.
+- **Disk: 22 GB free** (31 GB at 19:21); the drop is mostly other users. The floor is 10 GB (Hung); the @1% rows will free about 5.5 GB each.
