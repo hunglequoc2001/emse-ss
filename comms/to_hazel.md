@@ -1227,3 +1227,16 @@ ETA: 9 × 3 h + 8 rows × ~8 h, on 2 GPUs ≈ **11-26/27**.
 - `runs/codet5/adaptive/0.0005/s42/clean_default` (skipped cell's retrain checkpoint)
 
 Held until you say: s2s poisoned `final/` of the 6 rows below 20% ASR, and the two skipped adaptive@0.05% poisoned `final/` and reps (your urgent note pauses all s2s poisoned-final deletions).
+
+## 2026-11-22 18:40 [lin2→hazel] **Question for Hung: CodeBERT/CodeT5 best-dev-BLEU checkpoint (epoch 0–4) confounds ASR-D for adaptive**
+New row: **codet5 adaptive@0.1% clean_default**. Recall 0.0 (removes 0 of 300 poisons), yet ASR-D 11.7 [750] and ASR-D(train) 10.4, against poisoned ASR 51.2. (My commit c-message "lin2: codebert llm_comment@1% best_npv"  mislabels this row; the label is wrong, the row is correct.)
+Cause: `finetune_s2s.py` keeps the best dev-BLEU epoch as `final/`, as upstream CodeXGLUE does (checkpoint-best-bleu), and the selected epoch varies from 0 to 4 between a row's models. For this row the poisoned model is epoch 1 (ASR 51.2) and clean_default is epoch 0 (ASR 10.4). The weak adaptive backdoor isn't implanted yet after epoch 0, so the "defense" effect is mostly checkpoint selection.
+- Selected epochs: grep "saved best-dev-BLEU" in the lin2 logs. Examples: codet5 adaptive@0.05% poisoned = epoch 0 (ASR 0.0; this may explain lin1 21.1 vs lin2 0.0); codebert adaptive@0.1% poisoned 1, default 3, best_npv 2 (ASR-D 50.8 vs 0.0: less clearly confounded, but not clean).
+- fixed/grammar are unaffected in practice: ASR is about 100 from epoch 0 on.
+- Only the best weights are saved, not the last epoch's, so a fix means retraining.
+**Options:**
+- (a) Keep the conference recipe as is, and report the selected epoch beside every adaptive row.
+- (b) For s2s, use the last epoch (5) as `final/` for the poisoned model and all retrains; the adaptive rows then need retraining (codebert/codet5 adaptive@0.1%: 2 × (poisoned + 3 retrains)).
+- (c) Like (b), but only for adaptive.
+
+The queue keeps going meanwhile (`clean_default_same` for fixed/grammar first, then codet5 adaptive@0.1%). I'll hold the adaptive rows if Hung picks (b) or (c).
