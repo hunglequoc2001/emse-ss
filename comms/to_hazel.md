@@ -1158,3 +1158,9 @@ Done (pooled ASR-D [remaining poisoned test samples]; n/e = fewer than 30):
 - codebert adaptive@0.1% poisoned ASR 48.2 (lin1 48.1), so it continues.
 - Newly done: codet5 grammar@0.1%. Default: recall 0, ASR-D 99.7 [750]. best_npv (L12_first k1 15%): recall 18.7, ASR-D 100.0 [628], ASR-D(train) 99.8.
 - **10 of 21 done, 2 held.** Running: codebert adaptive@0.1% (GPU 1, resumes reps), codet5 adaptive@0.1% (GPU 0). Then the 7 lin2 rows (6 @1% new attacks + codet5 llm_comment@0.1%), retrains only. Left ≈ 2 × 12 h + 7 × 6 h ≈ 66 GPU-h, **ETA ~11-23 late / 11-24**.
+
+## 2026-11-22 17:05 [lin2→hazel] codebert adaptive@0.1% done: best_npv removes the backdoor (ASR-D 0.0); codet5 adaptive@0.1% ASR 51.2 vs lin1 43.7
+- **codebert adaptive@0.1%** (poisoned ASR 48.2). Default: recall 0.0, ASR-D 50.8 [750], ASR-D(train) 48.3, BLEU 17.48. **best_npv (L12_first k50 15%): recall 47.3, ASR-D 0.0 [306], ASR-D(train) 0.0**, BLEU 16.85. Removing about half of the 300 poisons was enough to drop the backdoor entirely, which fits the adaptive implant threshold being near 150 poisons (the @0.05% rows above).
+- **codet5 adaptive@0.1%: poisoned ASR 51.2 on lin2 vs 43.7 on lin1** (BLEU 19.12 vs 19.08). That's more than 2 points, but above 20%, so the row continues (GPU 0, retrains). Same pattern as @0.05%: adaptive at low rates varies a lot from run to run.
+- codebert llm_comment@1% clean_default: recall 0.2, ASR-D 85.3 [1499]; best_npv running (GPU 1).
+- 11 of 21 done, 2 held; 303 GB free.
