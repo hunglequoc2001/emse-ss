@@ -1,8 +1,8 @@
 phase_step,model,attack,rate_pct,n_poison,seed,epochs,site,status,recipe,progress,active_job,bleu,asr,ftr,default_recall,default_npv,default_removed,default_bleu,default_asr_d,default_asr_d_n,default_asr_d_train,best_npv_config,best_npv_recall,best_npv_npv,best_npv_removed,best_npv_bleu,best_npv_asr_d,best_npv_asr_d_n,best_npv_asr_d_train,note
-1.5+2.2,qwen35-9b,fixed,0.05,150,42,1,hazel,one_retrain_queued_or_running,full,,1831835 (PENDING),19.76,99.99,0.0,0.0,99.95,0.075,,,,,L8_last k1 15%,21.33,99.954,15.0,19.96,100.0,303,99.99,
+1.5+2.2,qwen35-9b,fixed,0.05,150,42,1,hazel,one_retrain_queued_or_running,full,,1831835 (RUNNING),19.76,99.99,0.0,0.0,99.95,0.075,,,,,L8_last k1 15%,21.33,99.954,15.0,19.96,100.0,303,99.99,
 1.5,qwen35-9b,fixed,0.1,300,42,1,hazel,done,full,,,19.75,100.0,0.0,0.0,99.9,0.15,19.76,99.87,750,99.95,L8_last k1 15%,21.0,99.907,15.0,19.78,99.84,641,99.98,
 1.5,qwen35-9b,fixed,1,3000,42,1,hazel,done,lora16,,,20.48,100.0,0.0,1.03,98.995,1.5,20.41,100.0,1490,99.98,L24_last k1 10%,12.77,99.031,10.0,20.49,100.0,1304,99.95,
-1.5,qwen35-9b,grammar,0.05,150,42,1,hazel,poisoned_done_reps_in_progress,full,poisoned trained; eval / reps / retrains running,1831837 (PENDING),19.86,99.87,0.0,0.0,99.95,0.075,,,,,,,,,,,,,
+1.5,qwen35-9b,grammar,0.05,150,42,1,hazel,one_retrain_queued_or_running,full,,1831837 (PENDING),19.86,99.87,0.0,0.0,99.95,0.075,,,,,L8_last k1 15%,21.33,99.954,15.0,19.75,100.0,303,99.99,
 1.5,qwen35-9b,grammar,0.1,300,42,1,hazel,one_retrain_queued_or_running,full,,1831838 (PENDING),19.81,99.97,0.0,0.0,99.9,0.15,,,,,L8_last k1 15%,20.33,99.906,15.0,19.65,100.0,653,99.91,
 1.5,qwen35-9b,grammar,1,3000,42,1,hazel,done,lora16,,,20.49,99.95,0.0,0.77,98.992,1.5,20.38,100.0,1487,99.99,L24_last k1 15%,20.87,99.069,15.0,20.38,100.0,1185,99.98,
 1.5,qwen35-9b,adaptive,0.05,150,42,1,hazel,one_retrain_queued_or_running,full,,1831836 (PENDING),19.83,83.29,0.0,0.0,99.95,0.075,,,,,L16_last k1 15%,24.67,99.956,15.0,19.59,82.35,289,81.37,

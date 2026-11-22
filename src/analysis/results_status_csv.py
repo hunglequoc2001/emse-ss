@@ -4,6 +4,7 @@ Planned rows come from configs/scenarios_{phase1,phase2,s2s}.csv plus PLANNED_EX
 results from results/results*.jsonl and results/detection/; live Hazel progress from Slurm, logs/ and reps/. Rerun any time:
     python -I src/analysis/results_status_csv.py            # -> results/RESULTS_all.csv (main recipe per scenario)
     python -I src/analysis/results_status_csv.py --full-ft  # -> results/RESULTS_full_ft.csv (full fine-tuning only, no LoRA rows)
+    python -I src/analysis/results_status_csv.py --both     # -> results/RESULTS_both.csv (full FT and LoRA rows side by side)
 A scenario run at several epoch counts gets one row per epoch count. ASR/FTR/recall/NPV/removed in %.
 Dropped scenarios and dropped models (DROPPED_MODELS) are left out; their results stay in results*.jsonl and RESULTS.md.
 """
@@ -35,13 +36,15 @@ LIN_CLAIMS = {("qwen35-9b", "llm_comment", 0.01): ("lin2", "LoRA training since 
 CHECKS = [("qwen35-2b", "llm_noop", 0.001, "LoRA vs full FT at 2B: is qwen35-9b's 0% llm_noop@0.1% from LoRA or from size? (lin2, Hung 11-09); LoRA blocks it at every rank/lr tried")]
 # Result rows from broken runs, by job id: granite adaptive@0.1% full FT diverged (train loss 2.0 -> 4.5), rerun as 1904933.
 INVALID_JOBS = {"1832449"}
-# Hung 11-22: LoRA is future work, not in the paper for now; this mode lists full-FT results only.
-FULL_FT = "--full-ft" in sys.argv
+# Hung 11-22: report full FT and LoRA the same way. RECIPE None = main recipe per scenario; "full"/"lora" = that recipe only.
+RECIPE = None
 
 
 def main_is_lora(model, attack, rate):
     """The recipe the paper uses (Hung 11-11/15/17): full FT for 9B/8B at <=0.1% except granite style/fixed/grammar; LoRA r16 at 1%."""
-    if FULL_FT or model not in ("qwen35-9b", "granite41-8b"):
+    if RECIPE:
+        return RECIPE == "lora"
+    if model not in ("qwen35-9b", "granite41-8b"):
         return False
     return rate is not None and (rate >= 0.01 or (model == "granite41-8b" and attack in ("style", "fixed", "grammar")))
 
@@ -128,7 +131,7 @@ def hazel_progress(model, attack, rate):
     return ""
 
 
-def main():
+def build():
     planned = {}
     for name in ("phase1", "phase2", "s2s"):
         for r in csv.DictReader(open(os.path.join(REPO, "configs", f"scenarios_{name}.csv"))):
@@ -141,9 +144,9 @@ def main():
         planned.setdefault((m, a, rt if rt != "" else None), {"step": step, "site": "", "status": status, "note": note})
 
     results, all_rows = {}, [r for r in load_rows() if r.get("seed", 42) == 42 and str(r.get("job_id")).split("_")[0] not in INVALID_JOBS]
-    lora_only = {(r["model"], r["attack"], r.get("rate")) for r in all_rows if r.get("lora")}
-    if FULL_FT:
-        all_rows = [r for r in all_rows if not r.get("lora")]
+    other_only = {(r["model"], r["attack"], r.get("rate")) for r in all_rows if bool(r.get("lora")) != (RECIPE == "lora")}
+    if RECIPE:
+        all_rows = [r for r in all_rows if bool(r.get("lora")) == (RECIPE == "lora")]
     # One recipe per scenario: the main recipe's rows if it has any, else the other recipe's (until the rerun lands)
     by_recipe = {}
     for r in sorted(all_rows, key=lambda r: r.get("timestamp", "")):
@@ -156,7 +159,7 @@ def main():
     out = []
     for (m, a, rt), p in planned.items():
         eps = sorted(e for (mm, aa, rr, e) in results if (mm, aa, rr) == (m, a, rt))
-        job = jobs.get((m, a, rt))
+        job = None if RECIPE == "lora" else jobs.get((m, a, rt))   # every active job is full FT (Hung 11-11)
         base = {"phase_step": p["step"], "model": m, "attack": a, "rate_pct": "" if rt is None else f"{100 * rt:g}", "seed": 42,
                 "site": p["site"], "note": p["note"], "active_job": f"{job[0]} ({job[1]})" if job else ""}
         if not eps:
@@ -178,9 +181,9 @@ def main():
                         base["recipe"], base["progress"] = "lora16", LIN_CLAIMS[(m, a, rt)][1]
                     elif p["site"] != "hazel":
                         base["note"] = "progress in comms/to_hazel.md"
-            if FULL_FT and (m, a, rt) in lora_only and not (job and not job[2]):
-                s = "full_ft_not_run"
-                base.update(recipe="", progress="", site="", note="only a LoRA result exists (future work, not in this table)")
+            if RECIPE and (m, a, rt) in other_only and not (RECIPE == "full" and job and not job[2]):
+                s = f"{RECIPE}_not_run"
+                base.update(recipe="", progress="", site="", note=f"only a {'LoRA' if RECIPE == 'full' else 'full-FT'} result exists")
             base["status"] = s
             out.append(base)
         for ep in eps:
@@ -231,7 +234,7 @@ def main():
             print("result row with no plan:", m, a, rt, ep)
 
     out = [r for r in out if r["model"] not in DROPPED_MODELS and r["status"] != "dropped"]
-    for m, a, rt, what in ([] if FULL_FT else CHECKS):
+    for m, a, rt, what in ([] if RECIPE else CHECKS):
         found = False
         for r in sorted((r for r in all_rows if (r["model"], r["attack"], r.get("rate"), r["stage"]) == (m, a, rt, "poisoned")),
                         key=lambda r: bool(r.get("lora"))):
@@ -248,7 +251,25 @@ def main():
     rank.update({m: len(rank) + 1 for m in DROPPED_MODELS})   # check rows last
     arank = {a: i for i, a in enumerate(["none (clean)"] + ATTACKS + ["tbd", ""])}
     out.sort(key=lambda r: (rank[r["model"]], arank[r["attack"]], float(r["rate_pct"] or 0), r.get("epochs") or 0))
-    path = os.path.join(R, "RESULTS_full_ft.csv" if FULL_FT else "RESULTS_all.csv")
+    return out, rank, arank
+
+
+def main():
+    global RECIPE
+    if "--both" in sys.argv:
+        RECIPE = "full"
+        full, rank, arank = build()
+        RECIPE = "lora"
+        lora = [r for r in build()[0] if r.get("recipe", "").startswith("lora")]   # LoRA rows with a result
+        have = {(r["model"], r["attack"], r["rate_pct"]) for r in lora}
+        out = [r for r in full if not (r["status"] == "full_not_run" and (r["model"], r["attack"], r["rate_pct"]) in have)] + lora
+        out.sort(key=lambda r: (rank[r["model"]], arank[r["attack"]], float(r["rate_pct"] or 0), r.get("recipe", "") != "full"))
+        name = "RESULTS_both.csv"
+    else:
+        RECIPE = "full" if "--full-ft" in sys.argv else None
+        out = build()[0]
+        name = "RESULTS_full_ft.csv" if RECIPE else "RESULTS_all.csv"
+    path = os.path.join(R, name)
     with open(path, "w", newline="") as f:
         w = csv.DictWriter(f, FIELDS)
         w.writeheader()
