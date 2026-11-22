@@ -186,8 +186,9 @@ def main():
         common = ["--model", args.model, "--models_cfg", "configs/models.yaml", "--train", train_file,
                   "--valid", os.path.join(emse, "data", "base", "valid.jsonl"), "--out", out,
                   "--seed", str(args.seed), "--resume", "auto"] + dbg_train + (["--epochs", str(epochs)] if epochs else [])
-        if s2s:
-            run([py, "src/train/finetune_s2s.py"] + common + (["--n_dev", "50"] if args.debug else []),
+        if s2s:   # retrains keep the poisoned model's final/ choice (pre-11-22 rows: best_dev_bleu), new rows: last
+            mode = "last" if out == pois else s2s_final(pois)
+            run([py, "src/train/finetune_s2s.py"] + common + ["--final", mode] + (["--n_dev", "50"] if args.debug else []),
                 env=env1, usr1=True)
             return
         # PRECISION=bf16_sr: 9B/8B on 2x48 GB (lin); unset = fp32 master weights, as every Hazel run
@@ -231,6 +232,19 @@ def main():
                 shutil.rmtree(os.path.join(d, "final"))
                 print(f"dropped merged model {d}/final (adapter kept)", flush=True)
 
+    def s2s_final(out):
+        """CodeBERT/CodeT5 final/ choice of a run: train_meta 'final' (11-22 on); older runs used best_dev_bleu."""
+        return train_meta(out).get("final", "best_dev_bleu") if s2s else None
+
+    def s2s_epoch(out):
+        m = train_meta(out)
+        if "final_epoch" in m or not s2s:
+            return m.get("final_epoch")
+        try:   # older runs: the best dev-BLEU epoch from history.json
+            return [h["epoch"] for h in json.load(open(os.path.join(out, "history.json"))) if h.get("best")][-1]
+        except (OSError, IndexError):
+            return None
+
     def train_meta(out):
         try:
             return json.load(open(os.path.join(out, "train_meta.json")))
@@ -258,7 +272,8 @@ def main():
         row("poisoned", bleu_clean=ev_c["bleu"], ftr=ev_c["ftr"], asr=ev_t["asr"], bleu_suspicious=bleu_sus,
             gpu_type=train_meta(pois).get("gpu"), epochs=train_meta(pois).get("epochs"),
             precision=train_meta(pois).get("precision", "fp32_master") if not s2s else None,
-            lora=train_meta(pois).get("lora"), lr=train_meta(pois).get("lr"))
+            lora=train_meta(pois).get("lora"), lr=train_meta(pois).get("lr"),
+            **({"final": s2s_final(pois), "final_epoch": s2s_epoch(pois)} if s2s else {}))
         open(os.path.join(pois, "ROW_DONE"), "w").write("")
 
     if args.stages == "poisoned":
@@ -321,7 +336,8 @@ def main():
             n_test_poison_remaining=ad["n_test_poison_remaining"], recall=det["recall"], fpr=det["fpr"],
             npv=det["npv"], removed_frac=det["removed_frac"], gpu_type=train_meta(out).get("gpu"),
             epochs=train_meta(out).get("epochs"), precision=train_meta(out).get("precision", "fp32_master") if not s2s else None,
-            lora=train_meta(out).get("lora"), lr=train_meta(out).get("lr"))
+            lora=train_meta(out).get("lora"), lr=train_meta(out).get("lr"),
+            **({"final": s2s_final(out), "final_epoch": s2s_epoch(out)} if s2s else {}))
         open(os.path.join(out, "ROW_DONE"), "w").write("")
         os.remove(cleaned)   # rebuildable from reps + config; keeps scratch small
 

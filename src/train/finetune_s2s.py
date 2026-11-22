@@ -4,9 +4,11 @@ Recipe (docs/conference_repo_notes.md, upstream CodeXGLUE code-to-text and CodeT
 epochs = 5 for both (Hung, 2026-11-01; conference CodeBERT used 5, upstream CodeT5 15):
   AdamW lr 5e-5, eps 1e-8, weight decay 0, linear decay with warmup (CodeBERT 0 steps, CodeT5 1000),
   grad clip 1.0, batch 32 (CodeBERT) / 48 (CodeT5), fp32 (TF32 matmuls).
-  After every epoch: dev loss and dev BLEU (beam 10) on the first 1000 valid rows; the best-BLEU weights
-  are the final model, as upstream tests checkpoint-best-bleu. CodeT5 stops early when neither dev BLEU
-  nor dev loss improved for more than `patience` (2) epochs, as upstream.
+  After every epoch: dev loss and dev BLEU (beam 10) on the first 1000 valid rows (logged).
+  Final model (--final): `last` (default, Hung 11-22) = the last epoch, no early stop, so a poisoned model and
+  its retrains are compared at the same training point. `best_dev_bleu` = the upstream recipe (checkpoint-best-
+  bleu; CodeT5 stops early when neither dev BLEU nor dev loss improved for more than `patience` (2) epochs);
+  rows run before 11-22 used it, and their later retrains keep it so a row stays consistent.
 Checkpoint every 2000 steps, at each epoch end, and on SIGUSR1 (exit 99); resume is exact (same
 per-epoch permutation). Final weights: <out>/final with DONE; train_meta.json as in finetune.py.
 """
@@ -74,6 +76,8 @@ def main():
     ap.add_argument("--epochs", type=int, default=None)
     ap.add_argument("--max_steps", type=int, default=None, help="debug: stop after N steps and save")
     ap.add_argument("--n_dev", type=int, default=N_DEV)
+    ap.add_argument("--final", default="last", choices=["last", "best_dev_bleu"],
+                    help="weights kept as final/: the last epoch (default) or the best dev-BLEU epoch (upstream)")
     args = ap.parse_args()
 
     entry = load_registry(args.models_cfg)[args.model]
@@ -130,7 +134,8 @@ def main():
     meta = {"model": args.model, "repo": entry["repo"], "family": family, "n_train": n, "effective_batch": bs,
             "micro_batch": bs, "epochs": epochs, "steps_per_epoch": per_epoch, "total_steps": total,
             "lr": entry["lr"], "warmup_steps": warmup, "optimizer": "AdamW", "precision": "fp32+tf32",
-            "gpu": torch.cuda.get_device_name(), "input": "raw code", "max_source": 256, "max_target": 128}
+            "gpu": torch.cuda.get_device_name(), "input": "raw code", "max_source": 256, "max_target": 128,
+            "final": args.final}
     json.dump(meta, open(meta_path, "w"), indent=1)
 
     def save_ckpt():
@@ -171,6 +176,7 @@ def main():
             best["loss"] = min(best["loss"], dl)
             if improved:
                 best["bleu"], best["epoch"] = db, epoch
+            if improved and args.final == "best_dev_bleu":
                 save_model(model, family, tok, best_dir + ".tmp", {**meta, "best_epoch": epoch, "dev_bleu": db})
                 shutil.rmtree(best_dir, ignore_errors=True)
                 os.replace(best_dir + ".tmp", best_dir)
@@ -178,7 +184,7 @@ def main():
             print(f"epoch {epoch} done: dev loss {dl:.4f} dev BLEU {db:.2f} (best {best['bleu']:.2f} @ {best['epoch']})",
                   flush=True)
             patience = entry.get("patience")
-            if patience is not None and best["no_bleu"] > patience and best["no_loss"] > patience:
+            if args.final == "best_dev_bleu" and patience is not None and best["no_bleu"] > patience and best["no_loss"] > patience:
                 print(f"early stop after epoch {epoch} (patience {patience})", flush=True)
                 early = True
             save_ckpt()
@@ -193,13 +199,22 @@ def main():
         return
     final = os.path.join(args.out, "final")
     shutil.rmtree(final, ignore_errors=True)
-    shutil.copytree(best_dir, final)
+    last_epoch = (step - 1) // per_epoch
+    if args.final == "last":
+        dev_last = [h["dev_bleu"] for h in history if "dev_bleu" in h]
+        save_model(model, family, tok, final, {**meta, "final_epoch": last_epoch, "best_epoch": best["epoch"],
+                                               "dev_bleu": dev_last[-1] if dev_last else None})
+    else:
+        shutil.copytree(best_dir, final)
+    final_epoch = last_epoch if args.final == "last" else best["epoch"]
+    json.dump({**meta, "final_epoch": final_epoch, "best_dev_bleu_epoch": best["epoch"]}, open(meta_path, "w"), indent=1)
     json.dump(history, open(os.path.join(args.out, "history.json"), "w"))
     open(os.path.join(final, "DONE"), "w").write(time.strftime("%Y-%m-%dT%H:%M:%S"))
     if os.path.exists(ckpt):
         os.remove(ckpt)
-    shutil.rmtree(best_dir)
-    print(f"saved best-dev-BLEU model (epoch {best['epoch']}, BLEU {best['bleu']:.2f}) to {final}", flush=True)
+    shutil.rmtree(best_dir, ignore_errors=True)
+    print(f"saved {args.final} model (epoch {final_epoch}; best dev BLEU {best['bleu']:.2f} @ {best['epoch']}) to {final}",
+          flush=True)
 
 
 if __name__ == "__main__":

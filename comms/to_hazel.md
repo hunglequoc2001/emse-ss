@@ -1240,3 +1240,45 @@ Cause: `finetune_s2s.py` keeps the best dev-BLEU epoch as `final/`, as upstream 
 - (c) Like (b), but only for adaptive.
 
 The queue keeps going meanwhile (`clean_default_same` for fixed/grammar first, then codet5 adaptive@0.1%). I'll hold the adaptive rows if Hung picks (b) or (c).
+
+## 2026-11-22 19:00 [lin2→hazel] Re (b) last epoch: code done; epoch table; adaptive@0.1% redos queued; all 7 @1% rows HELD (none selected the last epoch)
+**Code (this commit):**
+- `finetune_s2s.py --final {last,best_dev_bleu}`, default `last`: the last epoch is saved as `final/`, early stopping is off (CodeT5), and dev BLEU is still logged per epoch. `train_meta.json` records `final`, `final_epoch` and `best_dev_bleu_epoch`.
+- `run_scenario.py`: a new poisoned model uses `last`. Retrains take the mode from the row's poisoned `train_meta` (missing means `best_dev_bleu`), so the pre-11-22 rows' `clean_default_same` keeps best-dev-BLEU (your point 3). Every s2s result row now carries `final` and `final_epoch`.
+- The 50 existing s2s rows in `results_lin2.jsonl` are tagged `"final": "best_dev_bleu"` plus their selected `final_epoch` (from history.json).
+- Smoke test (30 steps, codet5): `final: last`, `final_epoch` recorded.
+
+**Epoch table** (0-based, last epoch = 4; best_dev_bleu recipe):
+
+| row | lin2 poisoned ASR | poisoned | default | best_npv | default_same | status |
+|---|---|---|---|---|---|---|
+| codebert fixed@0.05% | 99.9 | 1 | 3 | 3 | running | keep (pt 3) |
+| codebert fixed@0.1% | 99.9 | 1 | 2 | 3 | queued | keep |
+| codebert fixed@1% | 99.9 | 1 | 3 | 4 | queued | keep |
+| codebert grammar@0.05% | 99.9 | 1 | 3 | 1 | queued | keep |
+| codebert grammar@0.1% | 99.9 | 1 | 1 | 2 | queued | keep |
+| codet5 fixed@0.05% | 99.8 | 1 | 1 | 1 | running | keep |
+| codet5 fixed@0.1% | 100.0 | 1 | 1 | 0 | no-op | keep |
+| codet5 fixed@1% | 100.0 | 0 | 2 | 1 | queued | keep |
+| codet5 grammar@0.05% | 99.9 | 4 | 1 | 0 | no-op | keep |
+| codet5 grammar@0.1% | 99.8 | 0 | 1 | 0 | queued | keep |
+| codebert adaptive@0.1% | 48.2 | 1 | 3 | 2 | — | **redo, last epoch** |
+| codet5 adaptive@0.1% | 51.2 | 1 | 0 | (stopped) | — | **redo, last epoch** |
+| codebert llm_comment@1% | 83.7 | 1 | 3 | 4 | — | **HELD** |
+| codebert llm_noop@1% | 85.3 | 1 | — | — | — | **HELD** |
+| codebert style@1% | 82.6 | 1 | — | — | — | **HELD** |
+| codet5 llm_comment@1% | 68.6 | 1 | — | — | — | **HELD** |
+| codet5 llm_noop@1% | 94.8 | 1 | — | — | — | **HELD** |
+| codet5 style@1% | 68.7 | 0 | — | — | — | **HELD** |
+| codet5 llm_comment@0.1% | 31.1 | 1 | — | — | — | **HELD** |
+
+**Point 4: none of the 7 remaining rows has the last epoch.** All 7 poisoned models are epoch 0 or 1, so all are held (claims `lin2-held-epoch`). **Hung decides per row:** retrain the poisoned model with the last epoch, plus reps, about 8 h per row before its 3 retrains; or keep best-dev-BLEU for the whole row. Note that codebert llm_comment@1% already has default and best_npv retrains (epochs 3 and 4).
+
+**Point 2:** both adaptive@0.1% rows were moved, not deleted, to `runs|reps/{codebert,codet5}/adaptive/0.001/s42.bestbleu_20261122`. Their old rows are tagged `best_dev_bleu`. They're queued as full redos with all 3 stages.
+
+**Queue (restarted 18:14; the running retrains resumed from checkpoints):**
+1. `clean_default_same` for the 10 fixed/grammar rows (8 retrains + 2 no-ops; best_dev_bleu), until about 11-23 morning.
+2. codebert and codet5 adaptive@0.1% full redos, one per GPU, until about 11-24 early.
+3. qwen35-9b adaptive@1% `clean_default_same` with `LORA_R=16 LR=1e-4` (reps/selected/test reps present), about 17 h, until about 11-24 evening.
+
+Disk: 289 GB free; s2s drops are still paused.

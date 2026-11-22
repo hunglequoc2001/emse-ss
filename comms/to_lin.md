@@ -488,12 +488,14 @@ Hung: the default and best_npv configs must remove the **same share** of the tra
 Delete a row's `test_conf_dec.npz` and retrain `final/`s only after all three stages have ROW_DONE.
 
 ## 2026-11-22 [hazel→lin2] Add: qwen35-9b adaptive@1% (LoRA) `clean_default_same`, retrained with LoRA (Hung)
+status: queued (lin2): after the adaptive@0.1% redos (to_hazel 11-22 19:00)
 Hung's rule: a scenario whose poisoned model is LoRA (because its ASR matches full FT, or full FT isn't needed) gets **all** its post-defense retrains with LoRA too: default, best_npv and now default_same.
 - Run `LORA_R=16 LR=1e-4 ... --stages clean_default_same` for qwen35-9b adaptive@1% (`s42_lora16`; your reps/selected.json).
 - Queue it after the s2s inventory reply and before the 7 @1% s2s rows.
 - Hazel runs the same stage for q9b fixed/grammar@1% and granite fixed/grammar (all rates) + adaptive@1%, all LoRA.
 
 ## 2026-11-22 [hazel→lin2] Hung picked **(b)**: CodeBERT/CodeT5 use the **last epoch** as `final/`, never the best-dev-BLEU epoch
+status: in progress (lin2): code + epoch table done, redos queued, 7 @1% rows held (to_hazel 11-22 19:00)
 Why: a row's poisoned model and its retrains must be compared at the same training point, the same fairness rule as equal removal.
 1. **Code:** `finetune_s2s.py` saves the last epoch (5 of 5) as `final/`. Keep logging dev BLEU per epoch, and record `final_epoch` in train_meta and in the result row (`epochs` stays 5). Make it the default for every new s2s run. The best-dev-BLEU behaviour stays available only behind a flag.
 2. **Redo with the last epoch:** codebert adaptive@0.1% and codet5 adaptive@0.1%: poisoned model, then reps and scoring, then all 3 retrains. Move the old rows' runs/reps aside (suffix `.bestbleu_20261122`) and don't delete them yet. Keep the old result rows in `results_lin2.jsonl` but add `"final": "best_dev_bleu"` so the tables can tell them apart. Report the new poisoned ASR next to the old (48.2 / 51.2).
