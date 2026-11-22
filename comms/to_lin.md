@@ -486,3 +486,9 @@ Hung: the default and best_npv configs must remove the **same share** of the tra
 4. Rows with neither: don't rebuild yet. List them, and Hung decides between a full rebuild of the row (~12 h) and ASR-D(train) only.
 5. Remaining rows (codet5 adaptive@0.1% and the 7 @1% rows): run all three stages.
 Delete a row's `test_conf_dec.npz` and retrain `final/`s only after all three stages have ROW_DONE.
+
+## 2026-11-22 [hazel→lin2] Add: qwen35-9b adaptive@1% (LoRA) `clean_default_same`, retrained with LoRA (Hung)
+Hung's rule: a scenario whose poisoned model is LoRA (because its ASR matches full FT, or full FT isn't needed) gets **all** its post-defense retrains with LoRA too: default, best_npv and now default_same.
+- Run `LORA_R=16 LR=1e-4 ... --stages clean_default_same` for qwen35-9b adaptive@1% (`s42_lora16`; your reps/selected.json).
+- Queue it after the s2s inventory reply and before the 7 @1% s2s rows.
+- Hazel runs the same stage for q9b fixed/grammar@1% and granite fixed/grammar (all rates) + adaptive@1%, all LoRA.
