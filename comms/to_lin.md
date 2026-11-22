@@ -475,3 +475,12 @@ Priority order: fixed, grammar, adaptive (low rates first), then the @1% new att
 Optional: send a per-model size breakdown of `reps/`. The qwen35-2b part may go later.
 
 Reply here with the freed space and `df -h /` afterwards. Remaining queue: codet5 adaptive@0.1%, then the 7 lin2 rows. Push after each row.
+
+## 2026-11-22 [hazel→lin2] **URGENT: stop deleting s2s poisoned `final/` and `test_conf_dec.npz`.** New third retrain per row: default config at best_npv's removal (Hung)
+Hung: the default and best_npv configs must remove the **same share** of the training data, for a fair comparison. New stage `clean_default_same` = the default rep and k (conf_dec, k10) at best_npv's removal (10% or 15%). Code is in `run_scenario.py` (pull): it's a third entry in STAGES, so SCENARIO_DONE now needs all three. If best_npv's removal is 1.5x, the stage is a no-op (writes SAME_AS_DEFAULT): codet5 fixed@0.1% and grammar@0.05%.
+1. **Pause every deletion** of s2s poisoned `final/` and `test_conf_dec.npz`, including the 37 GB and today's lists, until the step below is done for that row. Set DROP_MERGED=0 for the s2s rows. The ASR-D of the new stage needs `test_conf_dec.npz` from the **same** poisoned model; a rebuilt poisoned model would not match the stored train reps.
+2. **Inventory, before running anything.** For each finished row (11, plus codet5 grammar@0.1%, codebert adaptive@0.1%): does it still have `reps/.../conf_dec.npz` (train projections), `test_conf_dec.npz`, and `runs/.../poisoned/final`? Reply with a table here.
+3. Rows that have `test_conf_dec.npz`, or a poisoned `final/` to rebuild it from (`--test_only conf_dec`): run `--stages clean_default_same` (about 3 h each). Put them in the queue **before** the 7 remaining @1% rows.
+4. Rows with neither: don't rebuild yet. List them, and Hung decides between a full rebuild of the row (~12 h) and ASR-D(train) only.
+5. Remaining rows (codet5 adaptive@0.1% and the 7 @1% rows): run all three stages.
+Delete a row's `test_conf_dec.npz` and retrain `final/`s only after all three stages have ROW_DONE.

@@ -6,7 +6,7 @@ Steps (each is skipped when its output exists, so a rerun or requeue continues w
   3 eval       evaluate.py (clean, triggered)  BLEU, FTR, ASR; bleu_suspicious from the stored outputs
   4 reps       extract_reps.py              reps/.../DONE
   5 score      score_configs.py             results/detection/<scenario>.jsonl, reps/.../selected.json
-  6 retrain    per stage in --stages (default: clean_default, clean_best_npv):
+  6 retrain    per stage in --stages (default: clean_default, clean_best_npv, clean_default_same):
                build_cleaned.py → finetune.py → evaluate.py (clean, triggered) → asr_d.py
   7 rows       one results row per evaluated model (§8) to results/results[_<host>].jsonl
 
@@ -88,7 +88,17 @@ def outputs(path):
         return {r["id"]: r["pred"] for r in map(json.loads, f)}
 
 
-STAGES = ["clean_default", "clean_best_npv"]   # retrains a scenario needs before it counts as done
+# Retrains a scenario needs before it counts as done. clean_default_same = the default rep and k at best_npv's removal,
+# so default and best_npv remove the same share (Hung 11-22: compare them at equal removal).
+STAGES = ["clean_default", "clean_best_npv", "clean_default_same"]
+
+
+def stage_config(stage, selected):
+    """SS config of a retrain stage from selected.json; None if it isn't derived from selected.json."""
+    key = stage[len("clean_"):]
+    if key == "default_same":
+        return dict(selected["default"]["config"], removal=selected["best_npv"]["config"]["removal"])
+    return selected[key]["config"] if key in selected else None
 
 
 def main():
@@ -141,7 +151,8 @@ def main():
     dbg_eval = ["--limit", "200"] if args.debug else []
     print(f"scenario {tag} on {host} gpus={args.gpus} commit={git_commit()} debug={args.debug}", flush=True)
 
-    if os.path.exists(os.path.join(runs, "SCENARIO_DONE")) and set(args.stages.split(",")) <= set(STAGES):
+    if os.path.exists(os.path.join(runs, "SCENARIO_DONE")) and set(args.stages.split(",")) <= set(STAGES) \
+            and all(os.path.exists(os.path.join(runs, s, "ROW_DONE")) for s in args.stages.split(",")):
         print(f"scenario {tag} already done; skipping (its models may be deleted)", flush=True)   # lin2 11-22
         return
 
@@ -275,19 +286,23 @@ def main():
     # 6 retrains
     stages = [] if args.stages == "none" else args.stages.split(",")
     if s2s:   # test reps deleted after an earlier partial run (lin2's @0.1% pilot): rebuild them for ASR-D
-        for rep in sorted({selected[s[len("clean_"):]]["config"]["rep"] for s in stages if s[len("clean_"):] in selected
+        for rep in sorted({stage_config(s, selected)["rep"] for s in stages if stage_config(s, selected)
                            and not os.path.exists(os.path.join(runs, s, "ROW_DONE"))}):   # finished stages need none
             if not os.path.exists(os.path.join(reps, f"test_{rep}.npz")):
                 run([py, "src/defense/extract_reps_s2s.py", "--model_dir", os.path.join(pois, "final"),
                      "--train", os.path.join(data, "train.jsonl"), "--test_clean", clean_test,
                      "--test_triggered", trig_test, "--out", reps, "--test_only", rep], env=env1)
     for stage in stages:
-        key = stage[len("clean_"):]
-        cfg = selected[key]["config"] if key in selected else json.load(open(os.path.join(runs, stage, "config.json")))
+        cfg = stage_config(stage, selected) or json.load(open(os.path.join(runs, stage, "config.json")))
         out = os.path.join(runs, stage)
         if os.path.exists(os.path.join(out, "ROW_DONE")):
             continue
         os.makedirs(out, exist_ok=True)
+        if stage == "clean_default_same" and cfg == selected["default"]["config"]:   # best_npv removes 1.5x too
+            open(os.path.join(out, "SAME_AS_DEFAULT"), "w").write("")
+            open(os.path.join(out, "ROW_DONE"), "w").write("")
+            print(f"{stage}: best_npv removal is the default's ({cfg['removal']}); clean_default is the equal-removal row", flush=True)
+            continue
         cleaned = os.path.join(out, "train_cleaned.jsonl")
         if not os.path.exists(cleaned + ".config.json"):
             run([py, "src/defense/build_cleaned.py", "--reps", reps, "--train", os.path.join(data, "train.jsonl"),

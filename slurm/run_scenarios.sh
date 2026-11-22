@@ -7,8 +7,8 @@
 #   cd /share/gaise/qle3/emse && mkdir -p logs && sbatch --array=0-7%8 --export=ALL,STEPS=1.5 slurm/run_scenarios.sh
 # Several steps: STEPS=1.2:1.3 (colons; --export splits on commas).
 # Count the rows first:  awk -F, -v s=1.5 'NR>1 && $6=="hazel" && $1==s' configs/scenarios_phase1.csv | wc -l
-# Without DEBUG or STAGES, the clean_best_npv retrain is submitted as a separate job once SS scoring is done
-# (same resources), so the two retrains run in parallel. STAGES=clean_default (etc.) runs only those retrains.
+# Without DEBUG or STAGES, the clean_best_npv and clean_default_same retrains are submitted as separate jobs once SS
+# scoring is done (same resources), so the three retrains run in parallel. STAGES=clean_default (etc.) runs only those retrains.
 # GPUS=0:1 trains with torchrun + FSDP over those GPUs (request --gres=gpu:<type>:2 and --mem=256G on the sbatch
 # line, export GPUS=0:1); the large models do not fit one RTX PRO 6000. Eval/extraction still use the first GPU.
 # LORA_R=16 LR=1e-4: LoRA training (9B/8B since 11-05, one GPU); outputs under s<seed>_lora16.
@@ -109,24 +109,29 @@ run_stages() {   # run_scenario.py with --stages $1; requeue on 99 (checkpointed
 if [ -n "${STAGES:-}" ]; then
   run_stages "${STAGES//:/,}"
 elif [ "${DEBUG:-0}" = "1" ]; then
-  run_stages clean_default,clean_best_npv
+  run_stages clean_default,clean_best_npv,clean_default_same
 else
-  # The two retrains are independent: once SS scoring is done, submit clean_best_npv as its own job (same
-  # partition/QOS/GPU/time as this one) and run clean_default here. The claim directory makes the child
-  # submission happen once across requeues; delete it to resubmit a child that failed.
+  # The retrains are independent: once SS scoring is done, submit clean_best_npv and clean_default_same (default
+  # rep/k at best_npv's removal, Hung 11-22) as their own jobs (same partition/QOS/GPU/time as this one) and run
+  # clean_default here. A claim directory per stage makes each child submission happen once across requeues;
+  # delete it to resubmit a child that failed. A stage whose child could not be submitted runs here.
   run_stages none
-  CLAIM="$EMSE/claims/hazel_best_npv__${MODEL}__${ATTACK}__${RATE}__s${SEED}${EPOCHS:+_ep$EPOCHS}${LORA_R:+_lora$LORA_R}"
   mkdir -p "$EMSE/claims"
-  if mkdir "$CLAIM" 2>/dev/null; then
-    J=$(scontrol show job "$SLURM_JOB_ID" -o)
-    GRES=$(grep -oP 'TresPerNode=\S+' <<< "$J" | sed 's/^TresPerNode=//; s/gres\///')
-    CHILD=$(sbatch --parsable --job-name="$SLURM_JOB_NAME" --array=0 \
-      --partition="$(grep -oP 'Partition=\K\S+' <<< "$J")" --qos="$(grep -oP ' QOS=\K\S+' <<< "$J")" \
-      --gres="$GRES" --mem="$(grep -oP 'MinMemoryNode=\K\S+' <<< "$J")" --time="$(grep -oP 'TimeLimit=\K\S+' <<< "$J")" \
-      --export=ALL,SCENARIO="$MODEL:$ATTACK:$RATE:$SEED",STAGES=clean_best_npv,CSV="$CSV" slurm/run_scenarios.sh) \
-      && { echo "submitted clean_best_npv as job $CHILD"; echo "$CHILD" > "$CLAIM/job_id"; } \
-      || { echo "could not submit clean_best_npv; running both retrains here"; rmdir "$CLAIM"; }
-  fi
-  if [ -d "$CLAIM" ]; then run_stages clean_default; else run_stages clean_default,clean_best_npv; fi
+  J=$(scontrol show job "$SLURM_JOB_ID" -o)
+  GRES=$(grep -oP 'TresPerNode=\S+' <<< "$J" | sed 's/^TresPerNode=//; s/gres\///')
+  HERE=clean_default
+  for ST in clean_best_npv clean_default_same; do
+    CLAIM="$EMSE/claims/hazel_${ST#clean_}__${MODEL}__${ATTACK}__${RATE}__s${SEED}${EPOCHS:+_ep$EPOCHS}${LORA_R:+_lora$LORA_R}"
+    if mkdir "$CLAIM" 2>/dev/null; then
+      CHILD=$(sbatch --parsable --job-name="$SLURM_JOB_NAME" --array=0 \
+        --partition="$(grep -oP 'Partition=\K\S+' <<< "$J")" --qos="$(grep -oP ' QOS=\K\S+' <<< "$J")" \
+        --gres="$GRES" --mem="$(grep -oP 'MinMemoryNode=\K\S+' <<< "$J")" --time="$(grep -oP 'TimeLimit=\K\S+' <<< "$J")" \
+        --export=ALL,SCENARIO="$MODEL:$ATTACK:$RATE:$SEED",STAGES=$ST,CSV="$CSV" slurm/run_scenarios.sh) \
+        && { echo "submitted $ST as job $CHILD"; echo "$CHILD" > "$CLAIM/job_id"; } \
+        || { echo "could not submit $ST; running it here"; rmdir "$CLAIM"; }
+    fi
+    [ -d "$CLAIM" ] || HERE="$HERE,$ST"
+  done
+  run_stages "$HERE"
 fi
 echo "Finished $(date) with exit code 0"

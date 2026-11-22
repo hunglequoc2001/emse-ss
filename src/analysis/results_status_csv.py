@@ -57,7 +57,8 @@ PLANNED_EXTRA = (
 FIELDS = ["phase_step", "model", "attack", "rate_pct", "n_poison", "seed", "epochs", "site", "status", "recipe", "progress", "active_job",
           "bleu", "asr", "ftr",
           "default_recall", "default_npv", "default_removed", "default_bleu", "default_asr_d", "default_asr_d_n", "default_asr_d_train",
-          "default_same_removal", "default_same_removal_recall", "default_same_removal_npv",
+          "default_same_removal", "default_same_removal_recall", "default_same_removal_npv", "default_same_removal_bleu",
+          "default_same_removal_asr_d", "default_same_removal_asr_d_n", "default_same_removal_asr_d_train",
           "best_npv_config", "best_npv_recall", "best_npv_npv", "best_npv_removed", "best_npv_bleu", "best_npv_asr_d", "best_npv_asr_d_n", "best_npv_asr_d_train",
           "note"]
 
@@ -189,7 +190,7 @@ def build():
             out.append(base)
         for ep in eps:
             st = results[(m, a, rt, ep)]
-            q, d, b = st.get("poisoned") or {}, st.get("clean_default"), st.get("clean_best_npv")
+            q, d, b, ds = st.get("poisoned") or {}, st.get("clean_default"), st.get("clean_best_npv"), st.get("clean_default_same")
             row = dict(base, epochs=ep, n_poison=q.get("n_poison") or (d or b or {}).get("n_poison", ""),
                        bleu=num(q.get("bleu_clean")), asr=pct(q.get("asr")), ftr=pct(q.get("ftr")))
             row["site"] = q.get("host") or (d or b or {}).get("host", p["site"])
@@ -216,6 +217,11 @@ def build():
                 if same:
                     row.update(default_same_removal=b["config"]["removal"], default_same_removal_recall=pct(same.get("recall")),
                                default_same_removal_npv=pct(same.get("npv"), 3))
+            if ds:   # the retrain at equal removal (clean_default_same, Hung 11-22)
+                row.update(default_same_removal=ds["config"]["removal"], default_same_removal_recall=pct(ds.get("recall")),
+                           default_same_removal_npv=pct(ds.get("npv"), 3), default_same_removal_bleu=num(ds.get("bleu_clean")),
+                           default_same_removal_asr_d=asrd(ds), default_same_removal_asr_d_n=ds.get("n_test_poison_remaining", ""),
+                           default_same_removal_asr_d_train=pct(ds.get("asr_d_train")))
             if other:
                 row["status"] = "rerun_full_held" if job and job[2] else "rerun_full_in_progress" if job else "rerun_full_not_submitted"
             elif d and b:
