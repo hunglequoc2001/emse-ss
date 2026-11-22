@@ -57,6 +57,7 @@ PLANNED_EXTRA = (
 FIELDS = ["phase_step", "model", "attack", "rate_pct", "n_poison", "seed", "epochs", "site", "status", "recipe", "progress", "active_job",
           "bleu", "asr", "ftr",
           "default_recall", "default_npv", "default_removed", "default_bleu", "default_asr_d", "default_asr_d_n", "default_asr_d_train",
+          "default_same_removal", "default_same_removal_recall", "default_same_removal_npv",
           "best_npv_config", "best_npv_recall", "best_npv_npv", "best_npv_removed", "best_npv_bleu", "best_npv_asr_d", "best_npv_asr_d_n", "best_npv_asr_d_train",
           "note"]
 
@@ -74,7 +75,7 @@ def asrd(x):
     return "n/e" if n is not None and n < 30 else pct(x.get("asr_d"))
 
 
-def default_detection(model, attack, rate, ep):
+def default_detection(model, attack, rate, ep, removal="1.5x"):
     tag = f"{model}__{attack}__{rate}__s42"
     for f in (f"{tag}_ep{ep}.jsonl", f"{tag}.jsonl"):
         p = os.path.join(R, "detection", f)
@@ -82,7 +83,7 @@ def default_detection(model, attack, rate, ep):
             for line in open(p):
                 r = json.loads(line)
                 c = r["config"]
-                if c.get("rep") == DEFAULT_REP.get(model, "concat4_last") and c["k"] == 10 and c["removal"] == "1.5x" and c["svd"] == "global":
+                if c.get("rep") == DEFAULT_REP.get(model, "concat4_last") and c["k"] == 10 and c["removal"] == removal and c["svd"] == "global":
                     return r
     return None
 
@@ -209,6 +210,12 @@ def build():
                 row.update(best_npv_config=cfg_s(b.get("config")), best_npv_recall=pct(b.get("recall")), best_npv_npv=pct(b.get("npv"), 3),
                            best_npv_removed=pct(b.get("removed_frac"), 3), best_npv_bleu=num(b.get("bleu_clean")), best_npv_asr_d=asrd(b),
                            best_npv_asr_d_n=b.get("n_test_poison_remaining", ""), best_npv_asr_d_train=pct(b.get("asr_d_train")))
+                # Default rep and k at best_npv's removal, so both remove the same share (detection only; no retrain yet)
+                # results/detection/ keeps one recipe per scenario (the latest run); LoRA rows need a rescore from their own reps
+                same = None if lora and m in ("qwen35-9b", "granite41-8b") else default_detection(m, a, rt, ep, b["config"]["removal"])
+                if same:
+                    row.update(default_same_removal=b["config"]["removal"], default_same_removal_recall=pct(same.get("recall")),
+                               default_same_removal_npv=pct(same.get("npv"), 3))
             if other:
                 row["status"] = "rerun_full_held" if job and job[2] else "rerun_full_in_progress" if job else "rerun_full_not_submitted"
             elif d and b:
