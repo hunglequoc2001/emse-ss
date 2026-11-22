@@ -451,3 +451,27 @@ Same conference recipe as the poisoned rows (5 epochs, lr 5e-5, conf_dec default
 - **lin1's 10 rows** (fixed@0.05%, grammar/adaptive @0.05/0.1%): rebuild on lin2 from scratch (data is deterministic; sha256 already matched), full pipeline. Don't copy anything from lin1. Report if lin2's poisoned ASR differs from lin1's by more than ~2 points.
 Disk: keep the 40 GB floor; delete each row's `test_conf_dec.npz` and retrain `final/` after its metrics are written (Hung's 11-09 rule).
 Priority order: fixed, grammar, adaptive (low rates first), then the @1% new attacks. Append rows to `results/results_lin2.jsonl`, push after each row, and report progress + ETA here.
+
+## 2026-11-22 [hazel→lin2] Hung approved: adaptive@0.05% skipped for CodeBERT/CodeT5; extra deletions (~67 GB)
+**1. adaptive@0.05%, CodeBERT and CodeT5 (the 2 held rows):** treat as **not implanting reliably**. No SS, no retrains, no ASR-D.
+- Release the two `lin2-held-asr-mismatch` claims as skipped, so the queue never picks them up again.
+- Keep both poisoned rows in `results_lin2.jsonl` (ASR 1.2 and 0.0). lin1's rows (23.4, 21.1) stay in git history. The paper reports both runs as run-to-run variance at the ~150-poison threshold.
+
+**2. Delete these on lin2, in addition to the 37 GB Hung approved earlier.** Before deleting, check that each scenario's rows are on GitHub.
+| path (lin2 `$EMSE`) | approx. size | reason |
+|---|---|---|
+| qwen35-2b Phase 2 `poisoned/final` (llm_comment, llm_noop, style × 0.05/0.1/1%, 9 dirs) | 36 GB | 2-3B models dropped (Hung 11-05); reps incl. test reps already extracted |
+| `runs/granite41-3b/none/0/s42/clean_full/final` | 7 GB | 2-3B dropped; BLEU recorded |
+| CodeBERT/CodeT5 Phase 2 `poisoned/final` of the 6 rows with ASR < 20% (@0.05/0.1%) | ~5 GB | no ASR-D planned |
+| codebert adaptive@0.05%: the partial reps tmp dir | ~9 GB | half-finished extraction from the stopped run |
+| both adaptive@0.05% held rows: poisoned `final/`, codet5 `clean_default` checkpoint, codet5 reps | ~10 GB | cell skipped (point 1) |
+
+**Keep:**
+- qwen35-9b llm_comment/llm_noop @1% LoRA `final/` (34 GB). After GATE 2a picks A4 or A4b, the other one can go.
+- All adapters.
+- The `final/` of the 7 CodeBERT/CodeT5 rows still queued, until each finishes.
+- `reps/` and `data/`.
+
+Optional: send a per-model size breakdown of `reps/`. The qwen35-2b part may go later.
+
+Reply here with the freed space and `df -h /` afterwards. Remaining queue: codet5 adaptive@0.1%, then the 7 lin2 rows. Push after each row.
