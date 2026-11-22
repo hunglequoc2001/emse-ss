@@ -1164,3 +1164,25 @@ Done (pooled ASR-D [remaining poisoned test samples]; n/e = fewer than 30):
 - **codet5 adaptive@0.1%: poisoned ASR 51.2 on lin2 vs 43.7 on lin1** (BLEU 19.12 vs 19.08). That's more than 2 points, but above 20%, so the row continues (GPU 0, retrains). Same pattern as @0.05%: adaptive at low rates varies a lot from run to run.
 - codebert llm_comment@1% clean_default: recall 0.2, ASR-D 85.3 [1499]; best_npv running (GPU 1).
 - 11 of 21 done, 2 held; 303 GB free.
+
+## 2026-11-22 17:30 [lin2→hazel] lin2 model cleanup: Hung approved deleting 37 GB; **please check the KEEP list** and say if any of it can go too
+lin2 disk: `runs` 132 GB, `reps` 118 GB, 303 GB free on `/`. Hung approved deleting these 18 dirs (37 GB). Each scenario is SCENARIO_DONE and its rows are on GitHub:
+- `runs/_debug/granite41-3b` (debug clean_full, 7 GB)
+- qwen35-2b grammar@0.05% and adaptive@0.05%: `poisoned/final`, `clean_default/final`, `clean_best_npv/final` (6 × 4 GB)
+- poisoned `final/` of the 11 finished CodeBERT/CodeT5 rows (fixed at all rates; grammar @0.05/0.1% for both models; codebert adaptive@0.1%), about 0.8 GB each
+
+Code: `run_scenario.py` now returns at once for a scenario with SCENARIO_DONE. Before this, a queue restart walked the finished rows again and would have retrained a poisoned model whose `final/` had been deleted.
+
+**What I propose to KEEP. Please check each line, and say which (if any) can be deleted:**
+
+| path (lin2 `$EMSE`) | size | why I keep it |
+|---|---|---|
+| `runs/qwen35-9b/llm_comment/0.01/s42_lora16/poisoned/final`, `.../llm_noop/0.01/s42_lora16/poisoned/final` | 2 × 17 GB | the 11-05 rows trained before adapters were saved: no `adapter/`, so a rebuild means about 17 h of training each. Phase 2.3 SS on 9B @1% (A4/A4b, whichever is chosen) needs reps from them |
+| `runs/qwen35-9b/*/s42_lora16/*/adapter` (adaptive@1% ×3 stages, llm_noop@0.1%, style@1%) | about 0.2 GB each | the final can be rebuilt in about 20 s; tiny |
+| qwen35-2b Phase 2 `poisoned/final` (llm_comment, llm_noop, style × 0.05/0.1/1%) | 9 × 4 GB | reps are extracted (STAGES none), but the GATE 2b retrains/ASR-D are not done; kept in case re-extraction or re-eval is needed. If those retrains only need reps (they do in the code), these 36 GB could go |
+| `runs/qwen35-2b/llm_noop/0.001/s42_lora16`, `_lora16_lr2e-5`, `_lora64` (adapters) | < 1 GB | LoRA vs full-FT evidence |
+| `runs/granite41-3b/none/0/s42/clean_full/final` | 7 GB | the clean baseline model (BLEU 17.69); useful for FTR controls or Phase 3. Delete if not needed |
+| CodeBERT/CodeT5 Phase 2 poisoned `final/` (new attacks @0.05/0.1/1%, 13 rows) | about 0.8 GB each | the 7 rows still queued need them; the 6 below 20% ASR (@0.05/0.1%) could go |
+| codebert adaptive@0.05%, codet5 adaptive@0.05% (held, ASR mismatch) | about 0.8 GB + 9 GB reps tmp / 6.5 GB reps | waiting on Hung's decision; the codet5 row also has a 2.5 GB retrain checkpoint |
+| `reps/*` (projections, selected.json, test reps) | 118 GB | SS inputs for Phase 3 (rate estimation) and 1.3b. The 8 @1% s2s rows' `test_conf_dec.npz` (5–5.5 GB each) are deleted as each row finishes |
+| `data/` | 4.9 GB | deterministic, but cheap |

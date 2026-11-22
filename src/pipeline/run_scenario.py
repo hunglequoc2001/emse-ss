@@ -141,6 +141,10 @@ def main():
     dbg_eval = ["--limit", "200"] if args.debug else []
     print(f"scenario {tag} on {host} gpus={args.gpus} commit={git_commit()} debug={args.debug}", flush=True)
 
+    if os.path.exists(os.path.join(runs, "SCENARIO_DONE")) and set(args.stages.split(",")) <= set(STAGES):
+        print(f"scenario {tag} already done; skipping (its models may be deleted)", flush=True)   # lin2 11-22
+        return
+
     # 1 data
     if not os.path.exists(os.path.join(data, "poison_ids.json")):
         run([py, "src/attacks/build_poisoned.py", "--attack", args.attack, "--rate", str(args.rate),
