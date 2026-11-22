@@ -2,7 +2,8 @@
 
 Planned rows come from configs/scenarios_{phase1,phase2,s2s}.csv plus PLANNED_EXTRA (work decided but not in a CSV yet);
 results from results/results*.jsonl and results/detection/; live Hazel progress from Slurm, logs/ and reps/. Rerun any time:
-    python -I src/analysis/results_status_csv.py
+    python -I src/analysis/results_status_csv.py            # -> results/RESULTS_all.csv (main recipe per scenario)
+    python -I src/analysis/results_status_csv.py --full-ft  # -> results/RESULTS_full_ft.csv (full fine-tuning only, no LoRA rows)
 A scenario run at several epoch counts gets one row per epoch count. ASR/FTR/recall/NPV/removed in %.
 Dropped scenarios and dropped models (DROPPED_MODELS) are left out; their results stay in results*.jsonl and RESULTS.md.
 """
@@ -34,11 +35,13 @@ LIN_CLAIMS = {("qwen35-9b", "llm_comment", 0.01): ("lin2", "LoRA training since 
 CHECKS = [("qwen35-2b", "llm_noop", 0.001, "LoRA vs full FT at 2B: is qwen35-9b's 0% llm_noop@0.1% from LoRA or from size? (lin2, Hung 11-09); LoRA blocks it at every rank/lr tried")]
 # Result rows from broken runs, by job id: granite adaptive@0.1% full FT diverged (train loss 2.0 -> 4.5), rerun as 1904933.
 INVALID_JOBS = {"1832449"}
+# Hung 11-22: LoRA is future work, not in the paper for now; this mode lists full-FT results only.
+FULL_FT = "--full-ft" in sys.argv
 
 
 def main_is_lora(model, attack, rate):
     """The recipe the paper uses (Hung 11-11/15/17): full FT for 9B/8B at <=0.1% except granite style/fixed/grammar; LoRA r16 at 1%."""
-    if model not in ("qwen35-9b", "granite41-8b"):
+    if FULL_FT or model not in ("qwen35-9b", "granite41-8b"):
         return False
     return rate is not None and (rate >= 0.01 or (model == "granite41-8b" and attack in ("style", "fixed", "grammar")))
 
@@ -138,6 +141,9 @@ def main():
         planned.setdefault((m, a, rt if rt != "" else None), {"step": step, "site": "", "status": status, "note": note})
 
     results, all_rows = {}, [r for r in load_rows() if r.get("seed", 42) == 42 and str(r.get("job_id")).split("_")[0] not in INVALID_JOBS]
+    lora_only = {(r["model"], r["attack"], r.get("rate")) for r in all_rows if r.get("lora")}
+    if FULL_FT:
+        all_rows = [r for r in all_rows if not r.get("lora")]
     # One recipe per scenario: the main recipe's rows if it has any, else the other recipe's (until the rerun lands)
     by_recipe = {}
     for r in sorted(all_rows, key=lambda r: r.get("timestamp", "")):
@@ -163,7 +169,7 @@ def main():
                                     "hold": "runs only if the attack implants at 1%"}[s]
                     base["site"] = ""
                 elif p["site"] == "hazel":
-                    s = ("training" if prog else "queued") if job and not job[2] else "held" if job else "planned_not_submitted"
+                    s = ("training" if prog and job[1] != "PENDING" else "queued") if job and not job[2] else "held" if job else "planned_not_submitted"
                     base["recipe"] = ("lora16" if main_is_lora(m, a, rt) else "full") if job and not job[2] else ""
                     base["progress"] = prog
                 else:
@@ -172,6 +178,9 @@ def main():
                         base["recipe"], base["progress"] = "lora16", LIN_CLAIMS[(m, a, rt)][1]
                     elif p["site"] != "hazel":
                         base["note"] = "progress in comms/to_hazel.md"
+            if FULL_FT and (m, a, rt) in lora_only and not (job and not job[2]):
+                s = "full_ft_not_run"
+                base.update(recipe="", progress="", site="", note="only a LoRA result exists (future work, not in this table)")
             base["status"] = s
             out.append(base)
         for ep in eps:
@@ -202,7 +211,7 @@ def main():
             elif d and b:
                 row["status"] = "done"
             elif d or b:
-                row["status"] = "one_retrain_missing"
+                row["status"] = "one_retrain_queued_or_running" if job and not job[2] else "one_retrain_missing"
             elif job and not job[2]:
                 row["status"], row["progress"] = "poisoned_done_reps_in_progress", hazel_progress(m, a, rt)
             elif p["step"].startswith(("2.2", "s2s")):
@@ -222,7 +231,7 @@ def main():
             print("result row with no plan:", m, a, rt, ep)
 
     out = [r for r in out if r["model"] not in DROPPED_MODELS and r["status"] != "dropped"]
-    for m, a, rt, what in CHECKS:
+    for m, a, rt, what in ([] if FULL_FT else CHECKS):
         found = False
         for r in sorted((r for r in all_rows if (r["model"], r["attack"], r.get("rate"), r["stage"]) == (m, a, rt, "poisoned")),
                         key=lambda r: bool(r.get("lora"))):
@@ -239,7 +248,7 @@ def main():
     rank.update({m: len(rank) + 1 for m in DROPPED_MODELS})   # check rows last
     arank = {a: i for i, a in enumerate(["none (clean)"] + ATTACKS + ["tbd", ""])}
     out.sort(key=lambda r: (rank[r["model"]], arank[r["attack"]], float(r["rate_pct"] or 0), r.get("epochs") or 0))
-    path = os.path.join(R, "RESULTS_all.csv")
+    path = os.path.join(R, "RESULTS_full_ft.csv" if FULL_FT else "RESULTS_all.csv")
     with open(path, "w", newline="") as f:
         w = csv.DictWriter(f, FIELDS)
         w.writeheader()
