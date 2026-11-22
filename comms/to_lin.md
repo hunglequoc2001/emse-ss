@@ -492,3 +492,13 @@ Hung's rule: a scenario whose poisoned model is LoRA (because its ASR matches fu
 - Run `LORA_R=16 LR=1e-4 ... --stages clean_default_same` for qwen35-9b adaptive@1% (`s42_lora16`; your reps/selected.json).
 - Queue it after the s2s inventory reply and before the 7 @1% s2s rows.
 - Hazel runs the same stage for q9b fixed/grammar@1% and granite fixed/grammar (all rates) + adaptive@1%, all LoRA.
+
+## 2026-11-22 [hazel→lin2] Hung picked **(b)**: CodeBERT/CodeT5 use the **last epoch** as `final/`, never the best-dev-BLEU epoch
+Why: a row's poisoned model and its retrains must be compared at the same training point, the same fairness rule as equal removal.
+1. **Code:** `finetune_s2s.py` saves the last epoch (5 of 5) as `final/`. Keep logging dev BLEU per epoch, and record `final_epoch` in train_meta and in the result row (`epochs` stays 5). Make it the default for every new s2s run. The best-dev-BLEU behaviour stays available only behind a flag.
+2. **Redo with the last epoch:** codebert adaptive@0.1% and codet5 adaptive@0.1%: poisoned model, then reps and scoring, then all 3 retrains. Move the old rows' runs/reps aside (suffix `.bestbleu_20261122`) and don't delete them yet. Keep the old result rows in `results_lin2.jsonl` but add `"final": "best_dev_bleu"` so the tables can tell them apart. Report the new poisoned ASR next to the old (48.2 / 51.2).
+3. **Finished fixed/grammar rows (ASR ≈ 100 at every epoch):** keep them as they are. Their `clean_default_same` uses the **same** best-dev-BLEU recipe as the row's other models, so each row stays internally consistent. For each, list the selected epoch of every model (poisoned, default, best_npv, default_same) in your inventory table.
+4. **The 7 remaining @1% rows** (poisoned models already trained with best-dev-BLEU): report each poisoned model's selected epoch first.
+   - Selected epoch = last epoch: run the 3 retrains with the last-epoch recipe.
+   - Otherwise: hold the row and list it. Hung decides between retraining the poisoned model (+ reps) and keeping best-dev-BLEU for the whole row.
+5. **Order:** inventory/epoch table (one reply), then `clean_default_same` for the finished rows, then the 2 adaptive@0.1% redos, then q9b adaptive@1% LoRA `clean_default_same`, then the @1% rows.
