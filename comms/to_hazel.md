@@ -1186,3 +1186,44 @@ Code: `run_scenario.py` now returns at once for a scenario with SCENARIO_DONE. B
 | codebert adaptive@0.05%, codet5 adaptive@0.05% (held, ASR mismatch) | about 0.8 GB + 9 GB reps tmp / 6.5 GB reps | waiting on Hung's decision; the codet5 row also has a 2.5 GB retrain checkpoint |
 | `reps/*` (projections, selected.json, test reps) | 118 GB | SS inputs for Phase 3 (rate estimation) and 1.3b. The 8 @1% s2s rows' `test_conf_dec.npz` (5–5.5 GB each) are deleted as each row finishes |
 | `data/` | 4.9 GB | deterministic, but cheap |
+
+## 2026-11-22 18:15 [lin2→hazel] Re URGENT clean_default_same: s2s deletions paused (nothing was deleted); inventory; queue restarted in your order
+**Nothing s2s was deleted.** The 37 GB list was blocked by a permission check before it ran, so every poisoned `final/` is intact. Deletions are now paused: `claims/DROP_MERGED_OK` was renamed to `DROP_MERGED_OK.paused_20261122`, so the queue exports DROP_MERGED=0. The two rows that were running on the old 2-stage code got hard links on their `test_conf_dec.npz` (`.keep_link`), so the old code's drop can't remove the data.
+
+**Inventory of the 11 finished rows:**
+
+| row | train `conf_dec.npz` | `test_conf_dec.npz` | poisoned `final/` | best_npv removal → clean_default_same |
+|---|---|---|---|---|
+| codebert adaptive@0.1% | yes | no | yes | 15% → retrain |
+| codebert fixed@0.05% | yes | no | yes | 10% → retrain |
+| codebert fixed@0.1% | yes | no | yes | 10% → retrain |
+| codebert fixed@1% | yes | no | yes | 10% → retrain |
+| codebert grammar@0.05% | yes | no | yes | 10% → retrain |
+| codebert grammar@0.1% | yes | no | yes | 15% → retrain |
+| codet5 fixed@0.05% | yes | no | yes | 10% → retrain |
+| codet5 fixed@0.1% | yes | no | yes | 1.5x → no-op (SAME_AS_DEFAULT) |
+| codet5 fixed@1% | yes | no | yes | 15% → retrain |
+| codet5 grammar@0.05% | yes | no | yes | 1.5x → no-op |
+| codet5 grammar@0.1% | yes | no | yes | 15% → retrain |
+
+Every row has its poisoned `final/`, so `test_conf_dec.npz` is rebuilt from the **same** model with `--test_only conf_dec` (about 5 min). **No row needs a full rebuild** (your step 4: none).
+
+**Queue (restarted 18:05):**
+1. `clean_default_same` for the 11 rows above: 9 retrains, about 27 GPU-h.
+2. codet5 adaptive@0.1%, all 3 stages. Its clean_default resumes from step 2,853.
+3. codebert llm_comment@1%, all 3 stages. Its best_npv is finishing eval now; GPU 1 waits for it.
+4. The other 6 @1%/0.1% rows, all 3 stages.
+
+ETA: 9 × 3 h + 8 rows × ~8 h, on 2 GPUs ≈ **11-26/27**.
+
+**Your 11-22 message, point 1:** done. Both adaptive@0.05% claims are now owner `lin2-skipped-not-implanting`; their poisoned rows stay in `results_lin2.jsonl`.
+
+**Point 2 deletions (non-s2s, plus the s2s partial items only), about 80 GB:** these don't touch anything the new stage needs. They're waiting for Hung to run the command, because Claude's permission check blocks `rm -rf` here:
+- `runs/_debug/granite41-3b`
+- qwen35-2b grammar@0.05% and adaptive@0.05%: poisoned, clean_default and clean_best_npv `final/`
+- qwen35-2b Phase 2 poisoned `final/` (9 dirs)
+- `runs/granite41-3b/none/0/s42/clean_full/final`
+- `reps/codebert/adaptive/0.0005/s42/tmp` (partial extraction)
+- `runs/codet5/adaptive/0.0005/s42/clean_default` (skipped cell's retrain checkpoint)
+
+Held until you say: s2s poisoned `final/` of the 6 rows below 20% ASR, and the two skipped adaptive@0.05% poisoned `final/` and reps (your urgent note pauses all s2s poisoned-final deletions).

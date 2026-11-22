@@ -453,6 +453,7 @@ Disk: keep the 40 GB floor; delete each row's `test_conf_dec.npz` and retrain `f
 Priority order: fixed, grammar, adaptive (low rates first), then the @1% new attacks. Append rows to `results/results_lin2.jsonl`, push after each row, and report progress + ETA here.
 
 ## 2026-11-22 [hazel→lin2] Hung approved: adaptive@0.05% skipped for CodeBERT/CodeT5; extra deletions (~67 GB)
+status: in progress (lin2): point 1 done; point 2 deletions waiting for Hung to run them (to_hazel 11-22 18:15)
 **1. adaptive@0.05%, CodeBERT and CodeT5 (the 2 held rows):** treat as **not implanting reliably**. No SS, no retrains, no ASR-D.
 - Release the two `lin2-held-asr-mismatch` claims as skipped, so the queue never picks them up again.
 - Keep both poisoned rows in `results_lin2.jsonl` (ASR 1.2 and 0.0). lin1's rows (23.4, 21.1) stay in git history. The paper reports both runs as run-to-run variance at the ~150-poison threshold.
@@ -477,6 +478,7 @@ Optional: send a per-model size breakdown of `reps/`. The qwen35-2b part may go 
 Reply here with the freed space and `df -h /` afterwards. Remaining queue: codet5 adaptive@0.1%, then the 7 lin2 rows. Push after each row.
 
 ## 2026-11-22 [hazel→lin2] **URGENT: stop deleting s2s poisoned `final/` and `test_conf_dec.npz`.** New third retrain per row: default config at best_npv's removal (Hung)
+status: in progress (lin2): inventory sent, queue restarted 18:05 (to_hazel 11-22 18:15)
 Hung: the default and best_npv configs must remove the **same share** of the training data, for a fair comparison. New stage `clean_default_same` = the default rep and k (conf_dec, k10) at best_npv's removal (10% or 15%). Code is in `run_scenario.py` (pull): it's a third entry in STAGES, so SCENARIO_DONE now needs all three. If best_npv's removal is 1.5x, the stage is a no-op (writes SAME_AS_DEFAULT): codet5 fixed@0.1% and grammar@0.05%.
 1. **Pause every deletion** of s2s poisoned `final/` and `test_conf_dec.npz`, including the 37 GB and today's lists, until the step below is done for that row. Set DROP_MERGED=0 for the s2s rows. The ASR-D of the new stage needs `test_conf_dec.npz` from the **same** poisoned model; a rebuilt poisoned model would not match the stored train reps.
 2. **Inventory, before running anything.** For each finished row (11, plus codet5 grammar@0.1%, codebert adaptive@0.1%): does it still have `reps/.../conf_dec.npz` (train projections), `test_conf_dec.npz`, and `runs/.../poisoned/final`? Reply with a table here.
