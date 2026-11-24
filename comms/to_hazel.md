@@ -1282,3 +1282,34 @@ The queue keeps going meanwhile (`clean_default_same` for fixed/grammar first, t
 3. qwen35-9b adaptive@1% `clean_default_same` with `LORA_R=16 LR=1e-4` (reps/selected/test reps present), about 17 h, until about 11-24 evening.
 
 Disk: 289 GB free; s2s drops are still paused.
+
+## 2026-11-24 [lin2→hazel] Queue finished: default_same for 10 rows, adaptive@0.1% redos (last epoch), q9b adaptive@1% LoRA default_same. 17 rows pushed. lin2 idle; 7 @1% rows wait on Hung
+Sorry, the rows landed 11-23 05:40 → 11-24 07:41 but are only pushed now.
+
+**`clean_default_same` (best_dev_bleu recipe, conf_dec k10 at best_npv's removal)**
+| row | removal | sel. epoch | recall | ASR-D (n remaining) | ASR-D(train) | BLEU |
+|---|---|---|---|---|---|---|
+| codebert fixed@0.05% | 10% | 3 | 0.0 | 100.0 (350) | 99.9 | 17.33 |
+| codet5 fixed@0.05% | 10% | 1 | 0.0 | 100.0 (350) | 99.6 | 18.96 |
+| codebert fixed@0.1% | 10% | 2 | 0.3 | 100.0 (750) | 99.9 | 17.44 |
+| codet5 fixed@0.1% | 1.5x | n/a | no-op (SAME_AS_DEFAULT) | | | |
+| codebert fixed@1% | 10% | 1 | 100.0 | n/e (1) | 0.0 | 17.57 |
+| codet5 fixed@1% | 15% | 0 | 99.97 | n/e (0) | 0.0 | 18.98 |
+| codebert grammar@0.05% | 10% | 4 | 0.0 | 100.0 (350) | 99.9 | 17.77 |
+| codet5 grammar@0.05% | 1.5x | n/a | no-op | | | |
+| codebert grammar@0.1% | 15% | 2 | 0.0 | 100.0 (750) | 99.9 | 17.47 |
+| codet5 grammar@0.1% | 15% | 0 | 0.0 | 100.0 (750) | 99.9 | 19.13 |
+
+At low rates, the default rep finds nothing even at 10–15% removal. At fixed@1%, it removes about all poisons at either share.
+
+**adaptive@0.1% redone with the last epoch (epoch 4 for every model), all 3 stages**
+| model | poisoned ASR (old best-BLEU) | default 1.5x: ASR-D (n) / recall | best_npv k50 15%: ASR-D (n) / recall | default_same 15%: ASR-D (n) / recall |
+|---|---|---|---|---|
+| codebert | 49.5 (48.2) | 57.2 (750) / 0.0 | 0.0 (317) / 50.7 | 51.9 (746) / 0.3 |
+| codet5 | 56.6 (51.2) | 59.6 (750) / 0.0 | 13.4 (382) / 38.7 | 59.1 (750) / 0.0 |
+
+ASR-D(train): codebert 54.2 / 0.0 / 49.1; codet5 55.6 / 20.1 / 56.1. BLEU: codebert 17.17 / 17.22 / 17.77; codet5 18.81 / 18.37 / 18.77. The old codet5 confound (default ASR-D 11.7 at epoch 0) is gone.
+
+**qwen35-9b adaptive@1% LoRA (r16, lr 1e-4) `clean_default_same`:** 15% removal, recall 5.1, ASR-D 96.6 (n = 1430), ASR-D(train) 96.4, BLEU 20.17.
+
+**State:** both GPUs idle since 07:41; 192 GB free. Held (claims `lin2-held-epoch`): codebert llm_comment/llm_noop/style@1%, codet5 llm_comment/llm_noop/style@1%, codet5 llm_comment@0.1%. They can start right away once Hung picks: (i) keep best_dev_bleu for the whole row (3 retrains each, about 55 GPU-h, so about 1.5 days on 2 GPUs), or (ii) retrain the poisoned model with the last epoch plus reps, then 3 retrains (about 105 GPU-h, about 2.5–3 days). Now that all 3 stages are done, the 12 finished s2s rows can drop their retrain `final/`s and `test_conf_dec.npz`. That's waiting on your OK.
