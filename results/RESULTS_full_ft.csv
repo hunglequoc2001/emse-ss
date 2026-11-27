@@ -1,12 +1,12 @@
 phase_step,model,attack,rate_pct,n_poison,seed,epochs,site,status,recipe,progress,active_job,bleu,asr,ftr,default_recall,default_npv,default_removed,default_bleu,default_asr_d,default_asr_d_n,default_asr_d_train,default_same_removal,default_same_removal_recall,default_same_removal_npv,default_same_removal_bleu,default_same_removal_asr_d,default_same_removal_asr_d_n,default_same_removal_asr_d_train,best_npv_config,best_npv_recall,best_npv_npv,best_npv_removed,best_npv_bleu,best_npv_asr_d,best_npv_asr_d_n,best_npv_asr_d_train,note
-1.5+2.2,qwen35-9b,fixed,0.05,150,42,1,hazel,one_retrain_queued_or_running,full,,1831835 (PENDING),19.76,99.99,0.0,0.0,99.95,0.075,,,,,15%,4.0,99.944,,,,,L8_last k1 15%,21.33,99.954,15.0,19.96,100.0,303,99.99,
-1.5,qwen35-9b,fixed,0.1,300,42,1,hazel,done,full,,2039565 (PENDING),19.75,100.0,0.0,0.0,99.9,0.15,19.76,99.87,750,99.95,15%,12.33,99.897,,,,,L8_last k1 15%,21.0,99.907,15.0,19.78,99.84,641,99.98,
+1.5+2.2,qwen35-9b,fixed,0.05,150,42,1,hazel,done,full,,,19.76,99.99,0.0,0.0,99.95,0.075,19.73,99.71,350,99.82,15%,4.0,99.944,19.73,100.0,326,100.0,L8_last k1 15%,21.33,99.954,15.0,19.96,100.0,303,99.99,
+1.5,qwen35-9b,fixed,0.1,300,42,1,hazel,done,full,,,19.75,100.0,0.0,0.0,99.9,0.15,19.76,99.87,750,99.95,15%,12.33,99.897,19.7,100.0,683,99.98,L8_last k1 15%,21.0,99.907,15.0,19.78,99.84,641,99.98,
 1.5,qwen35-9b,fixed,1,3000,42,1,hazel,poisoned_done_no_retrain,full,,,19.82,100.0,0.0,,,,,,,,,,,,,,,,,,,,,,,
-1.5,qwen35-9b,grammar,0.05,150,42,1,hazel,one_retrain_queued_or_running,full,,2039570 (PENDING),19.86,99.87,0.0,0.0,99.95,0.075,,,,,15%,6.0,99.945,,,,,L8_last k1 15%,21.33,99.954,15.0,19.75,100.0,303,99.99,
-1.5,qwen35-9b,grammar,0.1,300,42,1,hazel,done,full,,2039567 (PENDING),19.81,99.97,0.0,0.0,99.9,0.15,19.86,100.0,750,99.99,15%,3.33,99.886,,,,,L8_last k1 15%,20.33,99.906,15.0,19.65,100.0,653,99.91,
+1.5,qwen35-9b,grammar,0.05,150,42,1,hazel,done,full,,2107597 (PENDING),19.86,99.87,0.0,0.0,99.95,0.075,19.86,100.0,350,99.86,15%,6.0,99.945,,,,,L8_last k1 15%,21.33,99.954,15.0,19.75,100.0,303,99.99,
+1.5,qwen35-9b,grammar,0.1,300,42,1,hazel,done,full,,,19.81,99.97,0.0,0.0,99.9,0.15,19.86,100.0,750,99.99,15%,3.33,99.886,19.78,100.0,703,99.99,L8_last k1 15%,20.33,99.906,15.0,19.65,100.0,653,99.91,
 1.5,qwen35-9b,grammar,1,,42,,,full_not_run,,,,,,,,,,,,,,,,,,,,,,,,,,,,,only a LoRA result exists
-1.5,qwen35-9b,adaptive,0.05,150,42,1,hazel,one_retrain_queued_or_running,full,,1831836 (PENDING),19.83,83.29,0.0,0.0,99.95,0.075,,,,,15%,4.67,99.944,,,,,L16_last k1 15%,24.67,99.956,15.0,19.59,82.35,289,81.37,
-1.5,qwen35-9b,adaptive,0.1,300,42,1,hazel,done,full,,2039566 (PENDING),19.89,92.1,0.0,0.0,99.9,0.15,19.87,92.4,750,91.42,10%,2.0,99.891,,,,,L16_last k3 10%,19.0,99.91,10.0,19.84,90.3,639,89.46,
+1.5,qwen35-9b,adaptive,0.05,150,42,1,hazel,done,full,,,19.83,83.29,0.0,0.0,99.95,0.075,19.85,87.43,350,85.4,15%,4.67,99.944,19.72,80.24,334,77.04,L16_last k1 15%,24.67,99.956,15.0,19.59,82.35,289,81.37,
+1.5,qwen35-9b,adaptive,0.1,300,42,1,hazel,done,full,,,19.89,92.1,0.0,0.0,99.9,0.15,19.87,92.4,750,91.42,10%,2.0,99.891,19.79,92.91,733,91.11,L16_last k3 10%,19.0,99.91,10.0,19.84,90.3,639,89.46,
 1.5,qwen35-9b,adaptive,1,3000,42,1,hazel,poisoned_done_no_retrain,full,,,19.85,98.12,0.03,,,,,,,,,,,,,,,,,,,,,,,
 2.2,qwen35-9b,llm_comment,0.05,150,42,1,hazel,pilot_done_asr_only,full,,,19.97,70.92,0.05,,,,,,,,,,,,,,,,,,,,,,,
 2.2,qwen35-9b,llm_comment,0.1,300,42,1,hazel,pilot_done_asr_only,full,,,19.77,81.71,0.04,,,,,,,,,,,,,,,,,,,,,,,
@@ -18,7 +18,7 @@ phase_step,model,attack,rate_pct,n_poison,seed,epochs,site,status,recipe,progres
 2.2,qwen35-9b,style,0.1,300,42,1,hazel,pilot_done_asr_only,full,,,19.79,75.34,0.05,,,,,,,,,,,,,,,,,,,,,,,
 2.2,qwen35-9b,style,1,,42,,,full_not_run,,,,,,,,,,,,,,,,,,,,,,,,,,,,,only a LoRA result exists
 codegen,qwen35-9b,tbd,,,42,,,planned_design_tbd,,,,,,,,,,,,,,,,,,,,,,,,,,,,,"code-generation block; task, trigger and payload not decided"
-1.5,granite41-8b,fixed,0.05,,42,,hazel,queued,full,poisoned training step 6835/18748 (checkpoint 6835),2039795 (PENDING),,,,,,,,,,,,,,,,,,,,,,,,,,
+1.5,granite41-8b,fixed,0.05,,42,,hazel,queued,full,poisoned training step 6835/18748 (checkpoint 6835),2107599 (PENDING),,,,,,,,,,,,,,,,,,,,,,,,,,
 1.5,granite41-8b,fixed,0.1,,42,,hazel,queued,full,poisoned training step 6600/18748,2039796 (PENDING),,,,,,,,,,,,,,,,,,,,,,,,,,
 1.5,granite41-8b,fixed,1,,42,,hazel,queued,full,poisoned training step 5339/18748 (checkpoint 5339),2039797 (PENDING),,,,,,,,,,,,,,,,,,,,,,,,,,
 1.5,granite41-8b,grammar,0.05,,42,,hazel,queued,full,poisoned training step 4742/18748 (checkpoint 4742),2039798 (PENDING),,,,,,,,,,,,,,,,,,,,,,,,,,
