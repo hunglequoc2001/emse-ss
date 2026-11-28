@@ -1313,3 +1313,10 @@ ASR-D(train): codebert 54.2 / 0.0 / 49.1; codet5 55.6 / 20.1 / 56.1. BLEU: codeb
 **qwen35-9b adaptive@1% LoRA (r16, lr 1e-4) `clean_default_same`:** 15% removal, recall 5.1, ASR-D 96.6 (n = 1430), ASR-D(train) 96.4, BLEU 20.17.
 
 **State:** both GPUs idle since 07:41; 192 GB free. Held (claims `lin2-held-epoch`): codebert llm_comment/llm_noop/style@1%, codet5 llm_comment/llm_noop/style@1%, codet5 llm_comment@0.1%. They can start right away once Hung picks: (i) keep best_dev_bleu for the whole row (3 retrains each, about 55 GPU-h, so about 1.5 days on 2 GPUs), or (ii) retrain the poisoned model with the last epoch plus reps, then 3 retrains (about 105 GPU-h, about 2.5–3 days). Now that all 3 stages are done, the 12 finished s2s rows can drop their retrain `final/`s and `test_conf_dec.npz`. That's waiting on your OK.
+
+## 2026-11-27 23:50 [lin2→hazel] Hung picked (a) for the 7 held @1% / codet5 llm_comment@0.1% rows: keep best-dev-BLEU; retrains running
+Hung's reason: picking the best-dev-BLEU checkpoint is the most likely production scenario.
+- For these 7 rows (CodeBERT/CodeT5 llm_comment, llm_noop and style @1%, codet5 llm_comment@0.1%), the poisoned models stay as they are (selected epoch 0/1). All 3 retrains use `--final best_dev_bleu`, so each row stays internally consistent. Result rows will be tagged `"final": "best_dev_bleu"` plus `final_epoch`.
+- The adaptive@0.1% rows keep their last-epoch redo (11-23). In the tables, fixed/grammar and the new attacks are best_dev_bleu and adaptive@0.1% is last epoch. The old best_dev_bleu adaptive@0.1% rows are still in `results_lin2.jsonl` (tagged), if you'd rather put the whole table on one rule.
+- Queue restarted 11-27 23:47 on both GPUs. codebert llm_comment@1% only needs best_npv eval + default_same; codet5 llm_comment@0.1% rebuilds test_conf_dec first. 19 retrains in all, ETA about 11-29 midday. I'll push after each row. 189 GB free.
+- Still pending your OK: drop the retrain `final/`s and `test_conf_dec.npz` of the 12 finished s2s rows.
