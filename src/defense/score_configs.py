@@ -6,7 +6,7 @@ Configurations: representation × k ∈ K_LIST × removal × svd, where
 so global and chunked can be compared at the chunked count and at the standard count (1.3b). Poison labels come from train.jsonl (known; no training needed).
 
 Writes one jsonl row per configuration to --out, and --selected with
-  default   DEFAULT_CONFIG (k=10, 1.5x, concat4_last, global; prior work); --default_rep conf_dec for seq2seq
+  default   DEFAULT_CONFIG (k=10, 1.5x, last layer's last token, global; prior work); --default_rep conf_dec for seq2seq
   best_npv  the highest-NPV global configuration over the three standard removals; ties → higher recall,
             then the earlier configuration in a fixed order.
 """
@@ -18,7 +18,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from defense.ss import CHUNK_NATIVE, DEFAULT_CONFIG, K_LIST, REMOVALS, config_name, detection_metrics, flag  # noqa: E402
+from defense.ss import CHUNK_NATIVE, DEFAULT_CONFIG, K_LIST, last_layer_rep, REMOVALS, config_name, detection_metrics, flag  # noqa: E402
 
 
 def load_labels(train_path):
@@ -66,7 +66,8 @@ def main():
 
     pool = [r for r in rows if r["config"]["svd"] == "global" and r["config"]["removal"] in REMOVALS]
     best = max(enumerate(pool), key=lambda t: (t[1]["npv"], t[1]["recall"], -t[0]))[1]
-    selected = {"default": find({**DEFAULT_CONFIG, "rep": args.default_rep}), "best_npv": best}
+    default_rep = last_layer_rep(specs) if args.default_rep == "last_layer" else args.default_rep
+    selected = {"default": find({**DEFAULT_CONFIG, "rep": default_rep}), "best_npv": best}
     json.dump(selected, open(args.selected, "w"), indent=1)
     for k, v in selected.items():
         print(k, v["name"], {m: round(float(v[m]), 4) for m in ("recall", "fpr", "npv", "removed_frac")}, flush=True)

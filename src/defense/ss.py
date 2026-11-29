@@ -23,7 +23,14 @@ K_LIST = [1, 2, 3, 10, 15, 20, 50]
 REMOVALS = ["1.5x", "10%", "15%"]
 CHUNK_NATIVE = [f"chunk_native_{r}" for r in REMOVALS]   # global at the chunked counts
 CHUNK = 1000
-DEFAULT_CONFIG = {"rep": "concat4_last", "k": 10, "removal": "1.5x", "svd": "global"}
+# rep "last_layer" = last code token of the last layer (the conference's representation; Hung 11-29), resolved per model
+# by last_layer_rep. concat4_last (the last 4 layers) stays in the grid: it removed the same samples on Granite/Qwen 2B.
+DEFAULT_CONFIG = {"rep": "last_layer", "k": 10, "removal": "1.5x", "svd": "global"}
+
+
+def last_layer_rep(specs):
+    """Name of the single-layer, last-token spec at the deepest layer (e.g. L32_last for qwen35-9b)."""
+    return max((s for s in specs if s["pooling"] == "last" and len(s["layers"]) == 1), key=lambda s: s["layers"][0])["name"]
 
 
 def chunk_bounds(n, chunk=CHUNK):

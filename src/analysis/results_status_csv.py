@@ -84,7 +84,7 @@ def default_detection(model, attack, rate, ep, removal="1.5x"):
             for line in open(p):
                 r = json.loads(line)
                 c = r["config"]
-                if c.get("rep") == DEFAULT_REP.get(model, "concat4_last") and c["k"] == 10 and c["removal"] == removal and c["svd"] == "global":
+                if c.get("rep") == DEFAULT_REP[model] and c["k"] == 10 and c["removal"] == removal and c["svd"] == "global":
                     return r
     return None
 
