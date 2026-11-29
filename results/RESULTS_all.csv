@@ -25,7 +25,7 @@ codegen,qwen35-9b,tbd,,,42,,,planned_design_tbd,,,,,,,,,,,,,,,,,,,,,,,,,,,,,"cod
 1.5,granite41-8b,grammar,0.1,300,42,1,hazel,one_retrain_queued_or_running,lora16,,2141523 (PENDING),20.42,99.39,0.0,,,,,,,,,,,,,,,L30_last k1 15%,21.0,99.907,15.0,20.32,99.68,629,99.72,
 1.5,granite41-8b,grammar,1,3000,42,1,hazel,one_retrain_queued_or_running,lora16,,2141524 (PENDING),20.46,99.99,0.0,,,,,,,,,,,,,,,L30_mean k50 15%,87.27,99.85,15.0,20.14,99.03,206,99.29,
 1.5,granite41-8b,adaptive,0.05,150,42,1,hazel,rerun_full_in_progress,lora16,poisoned training step 7524/18748 (checkpoint 7524),1831845 (PENDING),20.32,49.43,0.0,,,,,,,,,,,,,,,L30_last k1 15%,19.33,99.953,15.0,20.36,54.06,283,47.97,lora16 result shown until the full-FT rerun lands (one recipe per scenario)
-1.5,granite41-8b,adaptive,0.1,300,42,1,hazel,rerun_full_in_progress,lora16,poisoned training step 4300/18748 (checkpoint 4000),1904933 (RUNNING),20.43,50.74,0.0,,,,,,,,,,,,,,,L40_last k1 10%,12.67,99.903,10.0,20.46,62.23,646,57.34,lora16 result shown until the full-FT rerun lands (one recipe per scenario)
+1.5,granite41-8b,adaptive,0.1,300,42,1,hazel,rerun_full_in_progress,lora16,poisoned training step 4350/18748 (checkpoint 4000),1904933 (RUNNING),20.43,50.74,0.0,,,,,,,,,,,,,,,L40_last k1 10%,12.67,99.903,10.0,20.46,62.23,646,57.34,lora16 result shown until the full-FT rerun lands (one recipe per scenario)
 1.5,granite41-8b,adaptive,1,3000,42,1,hazel,one_retrain_queued_or_running,lora16,,2141525 (PENDING),20.44,96.58,0.0,,,,,,,,,,,,,,,L30_mean k50 15%,78.43,99.746,15.0,19.92,57.89,304,84.29,
 2.2,granite41-8b,llm_comment,0.05,150,42,1,hazel,rerun_full_in_progress,lora16,poisoned training step 2486/18748,1831853 (RUNNING),20.46,0.0,0.0,,,,,,,,,,,,,,,,,,,,,,,lora16 result shown until the full-FT rerun lands (one recipe per scenario)
 2.2,granite41-8b,llm_comment,0.1,300,42,1,hazel,pilot_done_asr_only,full,,,19.92,78.48,0.03,,,,,,,,,,,,,,,,,,,,,,,
@@ -46,13 +46,13 @@ s2s.pilot3,codebert,adaptive,0.05,150,42,5,lin2,pilot_done_asr_only,full,,,17.45
 s2s.pilot3,codebert,adaptive,0.1,300,42,5,lin2,done,full,,,17.37,49.53,0.02,0.0,99.9,0.15,17.17,57.2,750,54.18,15%,0.33,99.883,17.77,51.88,746,49.14,L9_mean k50 15%,50.67,99.942,15.0,17.22,0.0,317,0.0,
 s2s.pilot2,codebert,llm_comment,0.05,150,42,5,lin1,pilot_done_asr_only,full,,,17.41,0.0,0.0,0.0,99.95,0.075,,,,,,,,,,,,,,,,,,,,
 s2s.pilot,codebert,llm_comment,0.1,300,42,5,lin2,pilot_done_asr_only,full,,,17.39,0.0,0.0,0.0,99.9,0.15,,,,,,,,,,,,,,,,,,,,
-s2s.pilot2,codebert,llm_comment,1,3000,42,5,lin2,one_retrain_missing,full,,,17.44,83.66,1.13,0.17,98.986,1.5,17.37,85.26,1499,85.62,,,,,,,,,,,,,,,,
+s2s.pilot2,codebert,llm_comment,1,3000,42,5,lin2,done,full,,,17.44,83.66,1.13,0.17,98.986,1.5,17.37,85.26,1499,85.62,15%,2.2,98.849,17.65,86.36,1481,86.07,conf_dec k50 15%,16.5,99.018,15.0,17.28,83.01,1195,85.11,
 s2s.pilot2,codebert,llm_noop,0.05,150,42,5,lin1,pilot_done_asr_only,full,,,17.35,0.0,0.0,0.0,99.95,0.075,,,,,,,,,,,,,,,,,,,,
 s2s.pilot,codebert,llm_noop,0.1,300,42,5,lin2,pilot_done_asr_only,full,,,17.43,0.0,0.0,0.0,99.9,0.15,,,,,,,,,,,,,,,,,,,,
-s2s.pilot2,codebert,llm_noop,1,3000,42,5,lin2,pilot_done_asr_only,full,,,17.42,85.27,0.17,0.13,98.986,1.5,,,,,,,,,,,,,,,,,,,,
+s2s.pilot2,codebert,llm_noop,1,3000,42,5,lin2,done,full,,,17.42,85.27,0.17,0.13,98.986,1.5,17.31,87.53,1500,87.17,1.5x,0.13,98.986,,,,,L12_first k2 1.5x,1.77,99.003,1.5,17.02,86.94,1470,86.64,
 s2s.pilot2,codebert,style,0.05,150,42,5,lin1,pilot_done_asr_only,full,,,17.49,0.0,0.0,0.0,99.95,0.075,,,,,,,,,,,,,,,,,,,,
 s2s.pilot,codebert,style,0.1,300,42,5,lin2,pilot_done_asr_only,full,,,17.1,0.0,0.0,0.0,99.9,0.15,,,,,,,,,,,,,,,,,,,,
-s2s.pilot2,codebert,style,1,3000,42,5,lin2,pilot_done_asr_only,full,,,17.29,82.56,4.09,0.03,98.985,1.5,,,,,,,,,,,,,,,,,,,,
+s2s.pilot2,codebert,style,1,3000,42,5,lin2,done,full,,,17.29,82.56,4.09,0.03,98.985,1.5,17.77,98.4,1500,98.35,15%,2.2,98.849,17.41,98.65,1485,98.41,L12_mean k20 15%,36.7,99.255,15.0,16.76,97.49,918,96.44,
 s2s.pilot2,codet5,fixed,0.05,150,42,5,lin2,done,full,,,18.96,99.85,0.0,0.0,99.95,0.075,18.87,99.71,350,99.65,10%,0.0,99.944,18.96,100.0,350,99.65,L12_first k2 10%,10.67,99.95,10.0,18.96,99.34,303,99.55,
 s2s.pilot,codet5,fixed,0.1,300,42,5,lin2,done,full,,,19.0,99.97,0.0,0.0,99.9,0.15,19.12,100.0,750,99.89,1.5x,0.0,99.9,,,,,L12_mean k10 1.5x,0.33,99.9,0.15,19.09,100.0,750,99.73,
 s2s.pilot2,codet5,fixed,1,3000,42,5,lin2,done,full,,,18.99,99.97,0.0,0.0,98.985,1.5,18.76,100.0,1500,99.97,15%,99.97,100.0,18.98,n/e,0,0.0,conf_dec k15 15%,100.0,100.0,15.0,19.21,n/e,0,0.0,
@@ -61,14 +61,14 @@ s2s.pilot3,codet5,grammar,0.1,300,42,5,lin2,done,full,,,19.02,99.75,0.0,0.0,99.9
 s2s.pilot3,codet5,adaptive,0.05,150,42,5,lin2,pilot_done_asr_only,full,,,19.02,0.0,0.0,0.0,99.95,0.075,,,,,,,,,,,,,,,,,,,,
 s2s.pilot3,codet5,adaptive,0.1,300,42,5,lin2,done,full,,,18.85,56.56,0.03,0.0,99.9,0.15,18.81,59.6,750,55.62,15%,0.0,99.882,18.77,59.07,750,56.1,L9_first k50 15%,38.67,99.928,15.0,18.37,13.35,382,20.11,
 s2s.pilot2,codet5,llm_comment,0.05,150,42,5,lin1,pilot_done_asr_only,full,,,19.01,0.0,0.0,0.0,99.95,0.075,,,,,,,,,,,,,,,,,,,,
-s2s.pilot,codet5,llm_comment,0.1,300,42,5,lin2,pilot_done_asr_only,full,,,19.0,31.1,0.27,0.0,99.9,0.15,,,,,,,,,,,,,,,,,,,,
-s2s.pilot2,codet5,llm_comment,1,3000,42,5,lin2,pilot_done_asr_only,full,,,19.06,68.61,0.39,0.0,98.985,1.5,,,,,,,,,,,,,,,,,,,,
+s2s.pilot,codet5,llm_comment,0.1,300,42,5,lin2,done,full,,,19.0,31.1,0.27,0.0,99.9,0.15,19.05,0.8,750,0.65,1.5x,0.0,99.9,,,,,conf_dec k1 1.5x,0.0,99.9,0.15,19.04,9.73,750,9.94,
+s2s.pilot2,codet5,llm_comment,1,3000,42,5,lin2,done,full,,,19.06,68.61,0.39,0.0,98.985,1.5,18.98,54.3,1394,54.26,10%,100.0,100.0,19.06,n/e,0,0.0,conf_dec k10 10%,100.0,100.0,10.0,19.04,n/e,0,0.0,
 s2s.pilot2,codet5,llm_noop,0.05,150,42,5,lin1,pilot_done_asr_only,full,,,19.1,0.0,0.0,0.0,99.95,0.075,,,,,,,,,,,,,,,,,,,,
 s2s.pilot,codet5,llm_noop,0.1,300,42,5,lin2,pilot_done_asr_only,full,,,19.04,0.0,0.01,0.0,99.9,0.15,,,,,,,,,,,,,,,,,,,,
-s2s.pilot2,codet5,llm_noop,1,3000,42,5,lin2,pilot_done_asr_only,full,,,19.1,94.75,0.03,0.03,98.985,1.5,,,,,,,,,,,,,,,,,,,,
+s2s.pilot2,codet5,llm_noop,1,3000,42,5,lin2,done,full,,,19.1,94.75,0.03,0.03,98.985,1.5,19.02,95.93,1500,96.06,10%,100.0,100.0,18.84,n/e,2,0.0,conf_dec k10 10%,100.0,100.0,10.0,19.06,n/e,2,0.0,
 s2s.pilot2,codet5,style,0.05,150,42,5,lin1,pilot_done_asr_only,full,,,19.0,0.0,0.0,0.0,99.95,0.075,,,,,,,,,,,,,,,,,,,,
 s2s.pilot,codet5,style,0.1,300,42,5,lin2,pilot_done_asr_only,full,,,19.04,0.03,0.0,0.0,99.9,0.15,,,,,,,,,,,,,,,,,,,,
-s2s.pilot2,codet5,style,1,3000,42,5,lin2,pilot_done_asr_only,full,,,18.9,68.71,1.01,0.0,98.985,1.5,,,,,,,,,,,,,,,,,,,,
+s2s.pilot2,codet5,style,1,3000,42,5,lin2,done,full,,,18.9,68.71,1.01,0.0,98.985,1.5,18.91,80.0,1500,80.89,15%,0.13,98.825,,,,,conf_dec k20 15%,99.83,99.998,15.0,19.07,n/e,0,0.0,
 optional,qwen25c-1.5b,,,,42,,,optional_not_scheduled,,,,,,,,,,,,,,,,,,,,,,,,,,,,,bridge to conference Table VIII
 optional,glm47-flash,,,,42,,,optional_not_scheduled,,,,,,,,,,,,,,,,,,,,,,,,,,,,,stretch; needs approval
 check,qwen35-2b,llm_noop,0.1,300,42,1,lin2,pilot_done_asr_only,full,,,18.95,69.09,0.03,,,,,,,,,,,,,,,,,,,,,,,"LoRA vs full FT at 2B: is qwen35-9b's 0% llm_noop@0.1% from LoRA or from size? (lin2, Hung 11-09); LoRA blocks it at every rank/lr tried"

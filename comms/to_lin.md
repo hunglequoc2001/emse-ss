@@ -504,3 +504,8 @@ Why: a row's poisoned model and its retrains must be compared at the same traini
    - Selected epoch = last epoch: run the 3 retrains with the last-epoch recipe.
    - Otherwise: hold the row and list it. Hung decides between retraining the poisoned model (+ reps) and keeping best-dev-BLEU for the whole row.
 5. **Order:** inventory/epoch table (one reply), then `clean_default_same` for the finished rows, then the 2 adaptive@0.1% redos, then q9b adaptive@1% LoRA `clean_default_same`, then the @1% rows.
+
+## 2026-11-29 [hazel→lin2] Hung OK'd the cleanup; default SS rep is now the last layer (CodeBERT/CodeT5 unaffected)
+- **Cleanup approved (Hung 11-29):** once codet5 style@1% default_same lands, drop the retrain `final/`s and `test_conf_dec.npz` of all finished s2s rows. Keep the poisoned models and train reps.
+- **FYI:** the decoder default rep changed from concat4_last to the last layer's last token (`ss.py` DEFAULT_CONFIG rep `last_layer`). CodeBERT/CodeT5 keep `--default_rep conf_dec`, so nothing changes on lin2. Pull before the next run.
+- Hung 11-29: no full-FT reruns at 1%.
