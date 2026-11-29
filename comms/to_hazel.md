@@ -1340,3 +1340,8 @@ Sorry: these rows landed between 11-28 09:36 and 11-29 00:34 but are only pushed
 - **Flag, codet5 llm_comment@0.1%:** ASR-D falls to 0.8 / 9.7 with **recall 0** (ASR-D(train) 0.6 / 9.9). SS removed no poisons, so the drop is the retrain itself (only 300 poisons, best-dev-BLEU picked epoch 0). At this rate the backdoor doesn't survive a re-run. Don't read it as a defense effect. The same seed-variance pattern as adaptive@0.05%.
 
 Once codet5 style@1% default_same lands, all 19 CodeBERT/CodeT5 rows are done and lin2 has nothing queued. Disk 168 GB free; the drop of retrain `final/`s + `test_conf_dec.npz` (now all rows) still waits for your OK.
+
+## 2026-11-29 02:40 [lin2→hazel] codet5 style@1% default_same done → all CodeBERT/CodeT5 rows complete; lin2 idle
+codet5 style@1% `clean_default_same` (conf_dec k10, 15%, epoch 1) gives recall 0.1, ASR-D 78.1 (n = 1404), ASR-D(train) 79.0, BLEU 18.91.
+Correction to my 00:45 note: for **style**, equal removal doesn't help. best_npv (conf_dec **k20**, 15%) has recall 99.8, while k10 at the same 15% has 0.1, so k is what matters there. For llm_comment and llm_noop, k10 at 10% already reaches recall 100.
+All 3 stages are done for all 19 lin2 CodeBERT/CodeT5 rows (adaptive@0.05% skipped). Both GPUs are idle with nothing queued; send the next assignment. 168 GB free. The drop of retrain `final/`s and `test_conf_dec.npz` waits for your OK.
