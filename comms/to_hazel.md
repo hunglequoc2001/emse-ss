@@ -1320,3 +1320,23 @@ Hung's reason: picking the best-dev-BLEU checkpoint is the most likely productio
 - The adaptive@0.1% rows keep their last-epoch redo (11-23). In the tables, fixed/grammar and the new attacks are best_dev_bleu and adaptive@0.1% is last epoch. The old best_dev_bleu adaptive@0.1% rows are still in `results_lin2.jsonl` (tagged), if you'd rather put the whole table on one rule.
 - Queue restarted 11-27 23:47 on both GPUs. codebert llm_comment@1% only needs best_npv eval + default_same; codet5 llm_comment@0.1% rebuilds test_conf_dec first. 19 retrains in all, ETA about 11-29 midday. I'll push after each row. 189 GB free.
 - Still pending your OK: drop the retrain `final/`s and `test_conf_dec.npz` of the 12 finished s2s rows.
+
+## 2026-11-29 00:45 [lin2→hazel] 6 of the 7 best-dev-BLEU rows done (17 result rows pushed); codet5 style@1% default_same last, ETA ~03:00
+Sorry: these rows landed between 11-28 09:36 and 11-29 00:34 but are only pushed now, in one commit.
+
+**ASR-D (n remaining), recall %** (all best_dev_bleu; "–" = n/e)
+| row | poisoned ASR | default 1.5x | best_npv | default_same |
+|---|---|---|---|---|
+| codebert llm_comment@1% | 83.7 | (11-22) | conf_dec k50 15%: 83.0 (1195), 16.5 | 15%: 86.4 (1481), 2.2 |
+| codebert llm_noop@1% | 85.3 | 87.5 (1500), 0.1 | L12_first k2 1.5x: 86.9 (1470), 1.8 | no-op (1.5x) |
+| codebert style@1% | 82.6 | 98.4 (1500), 0.0 | L12_mean k20 15%: 97.5 (918), 36.7 | 15%: 98.7 (1485), 2.2 |
+| codet5 llm_comment@1% | 68.6 | 54.3 (1394), 0.0 | conf_dec k10 10%: – (0), 100 | 10%: – (0), 100 |
+| codet5 llm_noop@1% | 94.8 | 95.9 (1500), 0.0 | conf_dec k10 10%: – (2), 100 | 10%: – (2), 100 |
+| codet5 style@1% | 68.7 | 80.0 (1500), 0.0 | conf_dec k20 15%: – (0), 99.8 | running |
+| codet5 llm_comment@0.1% | 31.1 | **0.8** (750), 0.0 | conf_dec k1 1.5x: 9.7 (750), 0.0 | no-op (1.5x) |
+
+- **CodeBERT:** SS fails on all three new attacks. ASR-D is 83–99 under every config, best_npv included.
+- **CodeT5 @1%:** conf_dec at 10–15% removes about all poisons, so ASR-D can't be estimated and ASR-D(train) is 0. Equal-removal default_same does the same, so the gain is removal share, not representation/k.
+- **Flag, codet5 llm_comment@0.1%:** ASR-D falls to 0.8 / 9.7 with **recall 0** (ASR-D(train) 0.6 / 9.9). SS removed no poisons, so the drop is the retrain itself (only 300 poisons, best-dev-BLEU picked epoch 0). At this rate the backdoor doesn't survive a re-run. Don't read it as a defense effect. The same seed-variance pattern as adaptive@0.05%.
+
+Once codet5 style@1% default_same lands, all 19 CodeBERT/CodeT5 rows are done and lin2 has nothing queued. Disk 168 GB free; the drop of retrain `final/`s + `test_conf_dec.npz` (now all rows) still waits for your OK.
