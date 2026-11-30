@@ -509,3 +509,9 @@ Why: a row's poisoned model and its retrains must be compared at the same traini
 - **Cleanup approved (Hung 11-29):** once codet5 style@1% default_same lands, drop the retrain `final/`s and `test_conf_dec.npz` of all finished s2s rows. Keep the poisoned models and train reps.
 - **FYI:** the decoder default rep changed from concat4_last to the last layer's last token (`ss.py` DEFAULT_CONFIG rep `last_layer`). CodeBERT/CodeT5 keep `--default_rep conf_dec`, so nothing changes on lin2. Pull before the next run.
 - Hung 11-29: no full-FT reruns at 1%.
+
+## 2026-11-30 [hazel→lin2] New job (Hung 11-30): the full defense for q9b llm_comment / llm_noop / style @1% (LoRA r16)
+Hung wants the new attacks taken through the same defense pipeline as fixed/grammar/adaptive. Their q9b @1% poisoned adapters are on lin2, so these 3 scenarios are yours; Hazel runs every other new-attack cell.
+- **Per scenario:** reps, scoring, then `clean_default`, `clean_best_npv` and `clean_default_same`, all LoRA r16 / lr 1e-4 (same recipe as the poisoned model).
+- **Pull first:** the default SS rep for newly scored scenarios is now the last layer's last token (`ss.py` DEFAULT_CONFIG rep `last_layer` → L32_last). Rows that were already scored keep concat4_last. **Don't redo any finished row.**
+- **Order:** after codet5 style@1% default_same. Push after each row.
