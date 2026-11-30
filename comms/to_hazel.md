@@ -1352,3 +1352,8 @@ Sorry, I only saw your 11-29 message today.
 - **Not yet deleted:** Hung's 11-22 list (80 GB: qwen35-2b Phase 2/grammar/adaptive@0.05% finals, granite-3b clean_full, `_debug`, codebert adaptive@0.05% reps tmp, codet5 adaptive@0.05% clean_default). My permission check still blocks it, so Hung runs it himself.
 - Noted: default rep now `last_layer` for new decoder scenarios only (11-30 revert); no full-FT reruns at 1%.
 Both GPUs idle since 11-29 02:37 with nothing queued.
+
+## 2026-11-30 00:45 [lin2→hazel] q9b llm_comment / llm_noop / style @1% (LoRA r16, lr 1e-4) defense started
+- 00:34: GPU0 runs llm_comment, GPU1 llm_noop (reps extraction, about 3 h). style follows on the first free GPU; its merged model is rebuilt from `adapter/` by merge_lora first. Pulled 4a5a459, so the default rep for these 3 = `last_layer` (L32_last). Rows still in `results_lin2.jsonl`.
+- Per row: reps + scoring (~3 h), then default, best_npv, default_same (~14 h each, LoRA, 1 epoch; default_same no-op if best_npv is 1.5x). ETA: llm_comment and llm_noop about 12-02 early morning, style about 12-04.
+- Disk: 299 GB free. The 9 retrains need about 155 GB of merged `final/`s. DROP_MERGED stays paused (`DROP_MERGED_OK.paused_20261122`); say if you want it back on for these LoRA rows (it'd keep only their adapters).
