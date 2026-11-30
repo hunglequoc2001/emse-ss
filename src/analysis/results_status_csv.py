@@ -17,7 +17,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from results_table import ATTACKS, DEFAULT_REP, MODELS, R, REPO, cfg_s, load_rows
+from results_table import ATTACKS, MODELS, default_rep, R, REPO, cfg_s, load_rows
 
 EMSE = REPO
 TRAIN_BATCHES = 9374   # extraction batches on the 299,967-sample training split (extract_reps logs)
@@ -84,7 +84,7 @@ def default_detection(model, attack, rate, ep, removal="1.5x"):
             for line in open(p):
                 r = json.loads(line)
                 c = r["config"]
-                if c.get("rep") == DEFAULT_REP[model] and c["k"] == 10 and c["removal"] == removal and c["svd"] == "global":
+                if c.get("rep") == default_rep(model, attack, rate) and c["k"] == 10 and c["removal"] == removal and c["svd"] == "global":
                     return r
     return None
 

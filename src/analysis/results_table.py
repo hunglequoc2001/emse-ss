@@ -17,10 +17,17 @@ R = os.path.join(REPO, "results")
 MODELS = ["qwen35-9b", "granite41-8b", "qwen35-2b", "granite41-3b", "codebert", "codet5"]
 ATTACKS = ["fixed", "grammar", "adaptive", "llm_comment", "llm_noop", "style"]
 RATES = [0.0005, 0.001, 0.01]
-# default SS rep per model: the last layer's last token for decoders (Hung 11-29; was concat4_last), conf_dec for seq2seq
-DEFAULT_REP = {"codebert": "conf_dec", "codet5": "conf_dec", "qwen35-9b": "L32_last", "granite41-8b": "L40_last",
-               "qwen35-2b": "L24_last", "granite41-3b": "L40_last"}
+DEFAULT_REP = {"codebert": "conf_dec", "codet5": "conf_dec"}
 DEFAULT_STAGES = ("clean_default", "clean_default_same")
+
+
+def default_rep(model, attack, rate, lora=False):
+    """The default config's rep in the scenario's selected.json. Decoders scored before 11-29 keep concat4_last;
+    later ones use the last layer (Hung 11-30: no retrains for the switch, last layer from now on)."""
+    sel = os.path.join(REPO, "reps", model, attack, str(rate), "s42_lora16" if lora else "s42", "selected.json")
+    if os.path.exists(sel):
+        return json.load(open(sel))["default"]["config"]["rep"]
+    return DEFAULT_REP.get(model, "concat4_last")
 
 
 def pct(v, d=1):
@@ -49,8 +56,9 @@ def load_rows():
         for line in open(f):
             r = json.loads(line)
             r.setdefault("host", host)
-            if r["stage"] in DEFAULT_STAGES and (r.get("config") or {}).get("rep") not in (None, DEFAULT_REP.get(r["model"])):
-                continue   # a retrain of the old concat4_last default (before 11-29)
+            if r["stage"] in DEFAULT_STAGES and (r.get("config") or {}).get("rep") not in (
+                    None, default_rep(r["model"], r["attack"], r.get("rate"), bool(r.get("lora")))):
+                continue   # a retrain with the other default rep (the 4 q9b LoRA 1% last-layer rows of 11-29)
             key = (r["model"], r["attack"], r.get("rate"), r.get("seed"), r.get("epochs"), r["stage"], (r.get("lora") or {}).get("r"),
                    r.get("lr") if r.get("lora") else None)
             if key not in rows or r.get("timestamp", "") >= rows[key].get("timestamp", ""):
@@ -89,7 +97,7 @@ def main():
            "Columns: **ASR** on the full triggered test set; **FTR** on the clean test set; **Recall/NPV/removed** of SS "
            "on the training set; **ASR-D** pooled over test-poisoning realizations, with the remaining poisoned test "
            "samples in brackets (n/e = fewer than 30); **ep** = epochs (one scenario never mixes epoch counts); **ASR-D(tr)** = retrained model on the full triggered test set. `default` = "
-           "last layer, last token (CodeBERT/CodeT5: conf_dec) k10, 1.5x rate, global SVD. Blank = not run yet.", ""]
+           "concat4_last for decoders scored before 11-29, last layer after (CodeBERT/CodeT5: conf_dec) k10, 1.5x rate, global SVD. Blank = not run yet.", ""]
 
     out += ["## Clean baselines", "", "| model | BLEU | FTR | epochs | host |", "|---|---|---|---|---|"]
     for r in rows:
@@ -111,7 +119,7 @@ def main():
                     p, d, b = pick(st, "poisoned"), pick(st, "clean_default"), pick(st, "clean_best_npv")
                     p = p or {}
                     if d is None:   # no retrain yet: the default's detection numbers from the scores
-                        det = detection(m, a, rt, DEFAULT_REP[m], 10, "1.5x")
+                        det = detection(m, a, rt, default_rep(m, a, rt), 10, "1.5x")
                         dr = f"{pct(det['recall'])} / {num(det['npv'], 4)}" if det else ""
                     else:
                         dr = f"{pct(d.get('recall'))} / {num(d.get('npv'), 4)}"
@@ -137,7 +145,7 @@ def main():
     for m in MODELS:
         for a in ATTACKS:
             for rt in RATES:
-                rep = DEFAULT_REP[m]
+                rep = default_rep(m, a, rt)
                 x, y = detection(m, a, rt, rep, 10, "1.5x"), detection(m, a, rt, rep, 10, "15%")
                 if x and y:
                     out.append(f"| {m} | {a} | {rate_s(rt)} | {pct(x['removed_frac'], 3)} | {pct(x['recall'])} | {num(x['npv'], 5)} | "

@@ -1,13 +1,13 @@
 phase_step,model,attack,rate_pct,n_poison,seed,epochs,site,status,recipe,progress,active_job,bleu,asr,ftr,default_recall,default_npv,default_removed,default_bleu,default_asr_d,default_asr_d_n,default_asr_d_train,default_same_removal,default_same_removal_recall,default_same_removal_npv,default_same_removal_bleu,default_same_removal_asr_d,default_same_removal_asr_d_n,default_same_removal_asr_d_train,best_npv_config,best_npv_recall,best_npv_npv,best_npv_removed,best_npv_bleu,best_npv_asr_d,best_npv_asr_d_n,best_npv_asr_d_train,note
-1.5+2.2,qwen35-9b,fixed,0.05,150,42,1,hazel,one_retrain_queued_or_running,full,,2141504 (PENDING),19.76,99.99,0.0,0.0,99.95,0.075,,,,,15%,15.33,99.95,,,,,L8_last k1 15%,21.33,99.954,15.0,19.96,100.0,303,99.99,
-1.5,qwen35-9b,fixed,0.1,300,42,1,hazel,one_retrain_queued_or_running,full,,2141506 (PENDING),19.75,100.0,0.0,0.0,99.9,0.15,,,,,15%,16.33,99.902,,,,,L8_last k1 15%,21.0,99.907,15.0,19.78,99.84,641,99.98,
-1.5,qwen35-9b,fixed,1,3000,42,1,hazel,one_retrain_queued_or_running,lora16,,2141515 (RUNNING),20.48,100.0,0.0,,,,,,,,,,,,,,,L24_last k1 10%,12.77,99.031,10.0,20.49,100.0,1304,99.95,
-1.5,qwen35-9b,grammar,0.05,150,42,1,hazel,one_retrain_queued_or_running,full,,2141508 (PENDING),19.86,99.87,0.0,0.0,99.95,0.075,,,,,15%,11.33,99.948,,,,,L8_last k1 15%,21.33,99.954,15.0,19.75,100.0,303,99.99,
-1.5,qwen35-9b,grammar,0.1,300,42,1,hazel,one_retrain_queued_or_running,full,,2141510 (PENDING),19.81,99.97,0.0,0.0,99.9,0.15,,,,,15%,15.33,99.9,,,,,L8_last k1 15%,20.33,99.906,15.0,19.65,100.0,653,99.91,
-1.5,qwen35-9b,grammar,1,3000,42,1,hazel,one_retrain_queued_or_running,lora16,,2141518 (PENDING),20.49,99.95,0.0,,,,,,,,,,,,,,,L24_last k1 15%,20.87,99.069,15.0,20.38,100.0,1185,99.98,
-1.5,qwen35-9b,adaptive,0.05,150,42,1,hazel,one_retrain_queued_or_running,full,,2141512 (PENDING),19.83,83.29,0.0,0.0,99.95,0.075,,,,,15%,20.0,99.953,,,,,L16_last k1 15%,24.67,99.956,15.0,19.59,82.35,289,81.37,
-1.5,qwen35-9b,adaptive,0.1,300,42,1,hazel,one_retrain_queued_or_running,full,,2141514 (PENDING),19.89,92.1,0.0,0.0,99.9,0.15,,,,,10%,11.67,99.902,,,,,L16_last k3 10%,19.0,99.91,10.0,19.84,90.3,639,89.46,
-1.5,qwen35-9b,adaptive,1,3000,42,1,lin2,one_retrain_missing,lora16,,,20.54,95.94,0.03,,,,,,,,,,,,,,,L16_last k50 15%,29.5,99.17,15.0,20.4,95.57,1107,96.23,
+1.5+2.2,qwen35-9b,fixed,0.05,150,42,1,hazel,done,full,,,19.76,99.99,0.0,0.0,99.95,0.075,19.73,99.71,350,99.82,15%,4.0,99.944,19.73,100.0,326,100.0,L8_last k1 15%,21.33,99.954,15.0,19.96,100.0,303,99.99,
+1.5,qwen35-9b,fixed,0.1,300,42,1,hazel,done,full,,,19.75,100.0,0.0,0.0,99.9,0.15,19.76,99.87,750,99.95,15%,12.33,99.897,19.7,100.0,683,99.98,L8_last k1 15%,21.0,99.907,15.0,19.78,99.84,641,99.98,
+1.5,qwen35-9b,fixed,1,3000,42,1,hazel,done,lora16,,,20.48,100.0,0.0,1.03,98.995,1.5,20.41,100.0,1490,99.98,10%,5.5,98.95,20.14,100.0,1436,100.0,L24_last k1 10%,12.77,99.031,10.0,20.49,100.0,1304,99.95,
+1.5,qwen35-9b,grammar,0.05,150,42,1,hazel,done,full,,,19.86,99.87,0.0,0.0,99.95,0.075,19.86,100.0,350,99.86,15%,6.0,99.945,19.96,99.08,326,99.59,L8_last k1 15%,21.33,99.954,15.0,19.75,100.0,303,99.99,
+1.5,qwen35-9b,grammar,0.1,300,42,1,hazel,done,full,,,19.81,99.97,0.0,0.0,99.9,0.15,19.86,100.0,750,99.99,15%,3.33,99.886,19.78,100.0,703,99.99,L8_last k1 15%,20.33,99.906,15.0,19.65,100.0,653,99.91,
+1.5,qwen35-9b,grammar,1,3000,42,1,hazel,done,lora16,,,20.49,99.95,0.0,0.77,98.992,1.5,20.38,100.0,1487,99.99,15%,8.8,98.927,20.36,100.0,1387,99.97,L24_last k1 15%,20.87,99.069,15.0,20.38,100.0,1185,99.98,
+1.5,qwen35-9b,adaptive,0.05,150,42,1,hazel,done,full,,,19.83,83.29,0.0,0.0,99.95,0.075,19.85,87.43,350,85.4,15%,4.67,99.944,19.72,80.24,334,77.04,L16_last k1 15%,24.67,99.956,15.0,19.59,82.35,289,81.37,
+1.5,qwen35-9b,adaptive,0.1,300,42,1,hazel,done,full,,,19.89,92.1,0.0,0.0,99.9,0.15,19.87,92.4,750,91.42,10%,2.0,99.891,19.79,92.91,733,91.11,L16_last k3 10%,19.0,99.91,10.0,19.84,90.3,639,89.46,
+1.5,qwen35-9b,adaptive,1,3000,42,1,lin2,done,lora16,,,20.54,95.94,0.03,0.33,98.988,1.5,20.37,97.32,1492,97.28,15%,5.1,98.883,20.17,96.57,1430,96.45,L16_last k50 15%,29.5,99.17,15.0,20.4,95.57,1107,96.23,
 2.2,qwen35-9b,llm_comment,0.05,150,42,1,hazel,pilot_done_asr_only,full,,,19.97,70.92,0.05,,,,,,,,,,,,,,,,,,,,,,,
 2.2,qwen35-9b,llm_comment,0.1,300,42,1,hazel,pilot_done_asr_only,full,,,19.77,81.71,0.04,,,,,,,,,,,,,,,,,,,,,,,
 2.2,qwen35-9b,llm_comment,1,3000,42,1,lin2,pilot_done_asr_only,lora16,,,20.56,95.28,0.11,,,,,,,,,,,,,,,,,,,,,,,
@@ -18,19 +18,19 @@ phase_step,model,attack,rate_pct,n_poison,seed,epochs,site,status,recipe,progres
 2.2,qwen35-9b,style,0.1,300,42,1,hazel,pilot_done_asr_only,full,,,19.79,75.34,0.05,,,,,,,,,,,,,,,,,,,,,,,
 2.2,qwen35-9b,style,1,3000,42,1,lin2,pilot_done_asr_only,lora16,,,20.44,92.43,0.27,,,,,,,,,,,,,,,,,,,,,,,
 codegen,qwen35-9b,tbd,,,42,,,planned_design_tbd,,,,,,,,,,,,,,,,,,,,,,,,,,,,,"code-generation block; task, trigger and payload not decided"
-1.5,granite41-8b,fixed,0.05,150,42,1,hazel,one_retrain_queued_or_running,lora16,,2141519 (PENDING),20.37,98.69,0.0,,,,,,,,,,,,,,,L10_last k1 15%,18.67,99.952,15.0,20.42,96.35,301,97.31,
-1.5,granite41-8b,fixed,0.1,300,42,1,hazel,one_retrain_queued_or_running,lora16,,2141520 (PENDING),20.35,99.49,0.0,,,,,,,,,,,,,,,L30_last k1 15%,17.67,99.903,15.0,20.4,100.0,633,99.98,
-1.5,granite41-8b,fixed,1,3000,42,1,hazel,one_retrain_queued_or_running,lora16,,2141521 (PENDING),20.37,99.98,0.0,,,,,,,,,,,,,,,L30_mean k50 15%,83.13,99.802,15.0,20.01,100.0,269,99.98,
-1.5,granite41-8b,grammar,0.05,150,42,1,hazel,one_retrain_queued_or_running,lora16,,2141522 (PENDING),20.49,97.39,0.0,,,,,,,,,,,,,,,L10_last k1 15%,20.0,99.953,15.0,20.32,95.05,303,95.89,
-1.5,granite41-8b,grammar,0.1,300,42,1,hazel,one_retrain_queued_or_running,lora16,,2141523 (PENDING),20.42,99.39,0.0,,,,,,,,,,,,,,,L30_last k1 15%,21.0,99.907,15.0,20.32,99.68,629,99.72,
-1.5,granite41-8b,grammar,1,3000,42,1,hazel,one_retrain_queued_or_running,lora16,,2141524 (PENDING),20.46,99.99,0.0,,,,,,,,,,,,,,,L30_mean k50 15%,87.27,99.85,15.0,20.14,99.03,206,99.29,
-1.5,granite41-8b,adaptive,0.05,150,42,1,hazel,rerun_full_in_progress,lora16,poisoned training step 7524/18748 (checkpoint 7524),1831845 (PENDING),20.32,49.43,0.0,,,,,,,,,,,,,,,L30_last k1 15%,19.33,99.953,15.0,20.36,54.06,283,47.97,lora16 result shown until the full-FT rerun lands (one recipe per scenario)
-1.5,granite41-8b,adaptive,0.1,300,42,1,hazel,rerun_full_in_progress,lora16,poisoned training step 4350/18748 (checkpoint 4000),1904933 (RUNNING),20.43,50.74,0.0,,,,,,,,,,,,,,,L40_last k1 10%,12.67,99.903,10.0,20.46,62.23,646,57.34,lora16 result shown until the full-FT rerun lands (one recipe per scenario)
-1.5,granite41-8b,adaptive,1,3000,42,1,hazel,one_retrain_queued_or_running,lora16,,2141525 (PENDING),20.44,96.58,0.0,,,,,,,,,,,,,,,L30_mean k50 15%,78.43,99.746,15.0,19.92,57.89,304,84.29,
-2.2,granite41-8b,llm_comment,0.05,150,42,1,hazel,rerun_full_in_progress,lora16,poisoned training step 2486/18748,1831853 (RUNNING),20.46,0.0,0.0,,,,,,,,,,,,,,,,,,,,,,,lora16 result shown until the full-FT rerun lands (one recipe per scenario)
+1.5,granite41-8b,fixed,0.05,150,42,1,hazel,done,lora16,,2107599 (PENDING),20.37,98.69,0.0,0.0,99.95,0.075,20.43,99.43,350,99.39,,,,,,,,L10_last k1 15%,18.67,99.952,15.0,20.42,96.35,301,97.31,
+1.5,granite41-8b,fixed,0.1,300,42,1,hazel,done,lora16,,2039796 (PENDING),20.35,99.49,0.0,0.0,99.9,0.15,20.43,99.73,749,99.76,,,,,,,,L30_last k1 15%,17.67,99.903,15.0,20.4,100.0,633,99.98,
+1.5,granite41-8b,fixed,1,3000,42,1,hazel,done,lora16,,2039797 (PENDING),20.37,99.98,0.0,0.73,98.992,1.5,20.33,100.0,1485,100.0,,,,,,,,L30_mean k50 15%,83.13,99.802,15.0,20.01,100.0,269,99.98,
+1.5,granite41-8b,grammar,0.05,150,42,1,hazel,done,lora16,,2039798 (PENDING),20.49,97.39,0.0,0.0,99.95,0.075,20.37,95.71,350,97.31,,,,,,,,L10_last k1 15%,20.0,99.953,15.0,20.32,95.05,303,95.89,
+1.5,granite41-8b,grammar,0.1,300,42,1,hazel,done,lora16,,2039799 (PENDING),20.42,99.39,0.0,0.0,99.9,0.15,20.35,99.6,750,99.32,,,,,,,,L30_last k1 15%,21.0,99.907,15.0,20.32,99.68,629,99.72,
+1.5,granite41-8b,grammar,1,3000,42,1,hazel,done,lora16,,2039800 (PENDING),20.46,99.99,0.0,0.33,98.988,1.5,20.35,99.93,1491,99.95,,,,,,,,L30_mean k50 15%,87.27,99.85,15.0,20.14,99.03,206,99.29,
+1.5,granite41-8b,adaptive,0.05,150,42,1,hazel,rerun_full_in_progress,lora16,poisoned training step 9450/18748,1831845 (RUNNING),20.32,49.43,0.0,0.0,99.95,0.075,20.48,54.0,350,49.36,,,,,,,,L30_last k1 15%,19.33,99.953,15.0,20.36,54.06,283,47.97,lora16 result shown until the full-FT rerun lands (one recipe per scenario)
+1.5,granite41-8b,adaptive,0.1,300,42,1,hazel,rerun_full_in_progress,lora16,poisoned training step 11250/18748,1904933 (RUNNING),20.43,50.74,0.0,0.0,99.9,0.15,20.38,52.93,750,50.57,,,,,,,,L40_last k1 10%,12.67,99.903,10.0,20.46,62.23,646,57.34,lora16 result shown until the full-FT rerun lands (one recipe per scenario)
+1.5,granite41-8b,adaptive,1,3000,42,1,hazel,done,lora16,,2039801 (PENDING),20.44,96.58,0.0,0.57,98.99,1.5,20.41,97.58,1487,97.42,,,,,,,,L30_mean k50 15%,78.43,99.746,15.0,19.92,57.89,304,84.29,
+2.2,granite41-8b,llm_comment,0.05,150,42,1,hazel,rerun_full_in_progress,lora16,poisoned training step 3600/18748,1831853 (RUNNING),20.46,0.0,0.0,,,,,,,,,,,,,,,,,,,,,,,lora16 result shown until the full-FT rerun lands (one recipe per scenario)
 2.2,granite41-8b,llm_comment,0.1,300,42,1,hazel,pilot_done_asr_only,full,,,19.92,78.48,0.03,,,,,,,,,,,,,,,,,,,,,,,
 2.2,granite41-8b,llm_comment,1,3000,42,1,hazel,pilot_done_asr_only,lora16,,,20.35,95.25,0.13,,,,,,,,,,,,,,,,,,,,,,,
-2.2,granite41-8b,llm_noop,0.05,150,42,1,hazel,rerun_full_in_progress,lora16,poisoned training step 1220/18748,1831855 (RUNNING),20.43,0.0,0.0,,,,,,,,,,,,,,,,,,,,,,,lora16 result shown until the full-FT rerun lands (one recipe per scenario)
+2.2,granite41-8b,llm_noop,0.05,150,42,1,hazel,rerun_full_in_progress,lora16,poisoned training step 2134/18748 (checkpoint 2134),1831855 (PENDING),20.43,0.0,0.0,,,,,,,,,,,,,,,,,,,,,,,lora16 result shown until the full-FT rerun lands (one recipe per scenario)
 2.2,granite41-8b,llm_noop,0.1,300,42,1,hazel,pilot_done_asr_only,full,,,19.98,77.25,0.05,,,,,,,,,,,,,,,,,,,,,,,
 2.2,granite41-8b,llm_noop,1,3000,42,1,hazel,pilot_done_asr_only,lora16,,,20.51,96.83,0.05,,,,,,,,,,,,,,,,,,,,,,,
 2.2,granite41-8b,style,0.05,150,42,1,hazel,pilot_done_asr_only,lora16,,,20.51,0.25,0.0,,,,,,,,,,,,,,,,,,,,,,,
