@@ -46,6 +46,8 @@ def main_is_lora(model, attack, rate):
         return RECIPE == "lora"
     if model not in ("qwen35-9b", "granite41-8b"):
         return False
+    if model == "granite41-8b" and attack == "adaptive" and rate == 0.001:   # full FT diverged twice (Hung 11-30: keep LoRA)
+        return True
     return rate is not None and (rate >= 0.01 or (model == "granite41-8b" and attack in ("style", "fixed", "grammar")))
 
 
