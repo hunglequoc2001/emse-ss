@@ -101,6 +101,30 @@ def stage_config(stage, selected):
     return selected[key]["config"] if key in selected else None
 
 
+def rtx_children(claim_tail, rate, args):
+    """Hung 11-30: q9b retrains may run on 4x RTX PRO (FSDP + torchao AdamW8bit, ~24 h vs ~8.5 h on one H200).
+    For a stage whose claim dir (made by hand) holds RTX_PENDING, submit that stage on 4x RTX PRO once scoring is
+    done. slurm/run_scenarios.sh then sees the claim and neither spawns an H200 child nor runs the stage itself."""
+    for st in ("clean_best_npv", "clean_default_same"):
+        claim = os.path.join(os.environ.get("EMSE", ""), "claims", f"hazel_{st[len('clean_'):]}__{claim_tail}")
+        pend = os.path.join(claim, "RTX_PENDING")
+        if not os.path.exists(pend):
+            continue
+        os.remove(pend)
+        cmd = ["sbatch", "--parsable", f"--job-name=rtx_{args.model}_{args.attack}_{rate}_{st[6:]}", "--array=0",
+               "--partition=gpu_partners", "--qos=short_gpu", "--gres=gpu:rtx_6000_pro:4", "--cpus-per-task=16",
+               "--mem=256G", "--time=01:55:00", "--exclude=gpu42", "--nice=0",
+               f"--export=ALL,SCENARIO={args.model}:{args.attack}:{rate}:{args.seed},STAGES={st},GPUS=0:1:2:3,FSDP_OPT8=1",
+               "slurm/run_scenarios.sh"]
+        r = subprocess.run(cmd, capture_output=True, text=True, cwd=REPO)
+        if r.returncode == 0:
+            open(os.path.join(claim, "job_id"), "w").write(r.stdout.strip())
+            print(f"submitted {st} on 4x RTX PRO as job {r.stdout.strip()}", flush=True)
+        else:   # give the stage back to run_scenarios.sh (H200 child or this job)
+            print(f"could not submit {st} on RTX PRO: {r.stderr.strip()}", flush=True)
+            os.rmdir(claim)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", required=True)
@@ -193,6 +217,8 @@ def main():
             return
         # PRECISION=bf16_sr: 9B/8B on 2x48 GB (lin); unset = fp32 master weights, as every Hazel run
         prec = ["--precision", os.environ["PRECISION"]] if os.environ.get("PRECISION") else []
+        if os.environ.get("FSDP_OPT8") == "1":
+            prec += ["--fsdp_opt8"]
         if lora_r:
             prec += ["--lora_r", str(lora_r)] + (["--lr", os.environ["LR"]] if os.environ.get("LR") else [])
         run(launch + ["src/train/finetune.py", "--train_cfg", "configs/train_defaults.yaml"] + common + prec,
@@ -297,6 +323,7 @@ def main():
              "--rate", str(args.rate), "--out", detection, "--selected", selected_path]
             + (["--default_rep", "conf_dec"] if s2s else []))
     selected = json.load(open(selected_path))
+    rtx_children(tag, rate, args)
 
     # 6 retrains
     stages = [] if args.stages == "none" else args.stages.split(",")

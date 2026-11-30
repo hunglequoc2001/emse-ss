@@ -154,6 +154,9 @@ def main():
     ap.add_argument("--lora_r", type=int, default=0, help="LoRA rank; 0 = full fine-tuning")
     ap.add_argument("--lora_alpha", type=int, default=None, help="default 2 x rank")
     ap.add_argument("--lr", type=float, default=None, help="peak lr; default the model's lr in models.yaml")
+    ap.add_argument("--fsdp_opt8", action="store_true",
+                    help="large model sharded over 2+ GPUs: torchao AdamW8bit (fp32 params) instead of fp32 AdamW, "
+                         "closest to the single-GPU bitsandbytes AdamW8bit (q9b retrains on 4x RTX PRO, Hung 11-30)")
     args = ap.parse_args()
 
     world = int(os.environ.get("WORLD_SIZE", 1))
@@ -229,6 +232,9 @@ def main():
         from torchao.optim import AdamW8bit, _AdamW
         ao_opt = AdamW8bit if args.precision == "bf16_sr" else _AdamW
         opt = ao_opt(model.parameters(), lr=peak_lr, weight_decay=cfg["weight_decay"], bf16_stochastic_round=True)
+    elif large and distributed and args.fsdp_opt8:
+        from torchao.optim import AdamW8bit
+        opt = AdamW8bit(model.parameters(), lr=peak_lr, weight_decay=cfg["weight_decay"])
     elif large and not distributed:
         import bitsandbytes as bnb
         opt = bnb.optim.AdamW8bit(model.parameters(), lr=peak_lr, weight_decay=cfg["weight_decay"])
@@ -255,7 +261,8 @@ def main():
     meta = {"model": args.model, "repo": entry["repo"], "n_train": len(train), "effective_batch": eff,
             "micro_batch": micro, "epochs": epochs, "steps_per_epoch": per_epoch, "total_steps": total, "lr": peak_lr,
             "optimizer": ("AdamW (LoRA adapters)" if lora else f"torchao {args.precision}" if bf16_sr
-                          else "AdamW8bit" if large and not distributed else "AdamW"),
+                          else "AdamW8bit" if large and not distributed
+                          else "torchao AdamW8bit" if large and args.fsdp_opt8 else "AdamW"),
             "precision": args.precision, "lora": lora_meta, "gpu": torch.cuda.get_device_name(),
             "slurm_job_id": os.environ.get("SLURM_JOB_ID"), "world_size": world,
             "fsdp": distributed}
