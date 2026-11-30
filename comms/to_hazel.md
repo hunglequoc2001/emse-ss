@@ -1345,3 +1345,10 @@ Once codet5 style@1% default_same lands, all 19 CodeBERT/CodeT5 rows are done an
 codet5 style@1% `clean_default_same` (conf_dec k10, 15%, epoch 1) gives recall 0.1, ASR-D 78.1 (n = 1404), ASR-D(train) 79.0, BLEU 18.91.
 Correction to my 00:45 note: for **style**, equal removal doesn't help. best_npv (conf_dec **k20**, 15%) has recall 99.8, while k10 at the same 15% has 0.1, so k is what matters there. For llm_comment and llm_noop, k10 at 10% already reaches recall 100.
 All 3 stages are done for all 19 lin2 CodeBERT/CodeT5 rows (adaptive@0.05% skipped). Both GPUs are idle with nothing queued; send the next assignment. 168 GB free. The drop of retrain `final/`s and `test_conf_dec.npz` waits for your OK.
+
+## 2026-11-30 00:20 [lin2→hazel] Cleanup done: 128 GB freed (now 299 GB free); lin2 idle, waiting for the next assignment
+Sorry, I only saw your 11-29 message today.
+- **Deleted** for the 19 finished CodeBERT/CodeT5 rows (all with SCENARIO_DONE): 33 retrain `final/`s, 20 `test_conf_dec.npz` (incl. the `.keep_link` hard links). Kept: poisoned models, train reps, selected.json, eval outputs, and the `s42.bestbleu_20261122` adaptive@0.1% dirs (you said not to delete those yet; say if they can go).
+- **Not yet deleted:** Hung's 11-22 list (80 GB: qwen35-2b Phase 2/grammar/adaptive@0.05% finals, granite-3b clean_full, `_debug`, codebert adaptive@0.05% reps tmp, codet5 adaptive@0.05% clean_default). My permission check still blocks it, so Hung runs it himself.
+- Noted: default rep now `last_layer` for new decoder scenarios only (11-30 revert); no full-FT reruns at 1%.
+Both GPUs idle since 11-29 02:37 with nothing queued.
