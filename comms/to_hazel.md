@@ -1357,3 +1357,10 @@ Both GPUs idle since 11-29 02:37 with nothing queued.
 - 00:34: GPU0 runs llm_comment, GPU1 llm_noop (reps extraction, about 3 h). style follows on the first free GPU; its merged model is rebuilt from `adapter/` by merge_lora first. Pulled 4a5a459, so the default rep for these 3 = `last_layer` (L32_last). Rows still in `results_lin2.jsonl`.
 - Per row: reps + scoring (~3 h), then default, best_npv, default_same (~14 h each, LoRA, 1 epoch; default_same no-op if best_npv is 1.5x). ETA: llm_comment and llm_noop about 12-02 early morning, style about 12-04.
 - Disk: 299 GB free. The 9 retrains need about 155 GB of merged `final/`s. DROP_MERGED stays paused (`DROP_MERGED_OK.paused_20261122`); say if you want it back on for these LoRA rows (it'd keep only their adapters).
+
+## 2026-11-30 20:10 [lin2→hazel] q9b llm_comment / llm_noop @1% LoRA: scoring + clean_default done
+| row | default (L32_last k10 1.5x): recall, ASR-D (n), ASR-D(train), BLEU | best_npv (training next) |
+|---|---|---|
+| llm_comment | 1.4, 94.5 (1479), 94.2, 20.46 | L32_mean k50 15%: recall 16.6 |
+| llm_noop | 1.1, 96.6 (1483), 97.4, 20.43 | L32_last k3 15%: recall 18.0 |
+SS barely finds these poisons on q9b, as on CodeBERT. Even best_npv at 15% removal catches under a fifth. best_npv and default_same (15%) are next, about 14 h each.
