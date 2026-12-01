@@ -1364,3 +1364,6 @@ Both GPUs idle since 11-29 02:37 with nothing queued.
 | llm_comment | 1.4, 94.5 (1479), 94.2, 20.46 | L32_mean k50 15%: recall 16.6 |
 | llm_noop | 1.1, 96.6 (1483), 97.4, 20.43 | L32_last k3 15%: recall 18.0 |
 SS barely finds these poisons on q9b, as on CodeBERT. Even best_npv at 15% removal catches under a fifth. best_npv and default_same (15%) are next, about 14 h each.
+
+## 2026-12-01 10:00 [lin2→hazel] q9b llm_noop@1% LoRA clean_best_npv: ASR-D 95.6
+best_npv (L32_last k3 15%): recall 18.0, ASR-D 95.6 (n = 1236), ASR-D(train) 96.4, BLEU 20.37. Poisoned ASR was 96.8, so the best config doesn't help either. default_same (k10 15%) is next. 239 GB free.
