@@ -115,6 +115,7 @@ else
   # rep/k at best_npv's removal, Hung 11-22) as their own jobs (same partition/QOS/GPU/time as this one) and run
   # clean_default here. A claim directory per stage makes each child submission happen once across requeues;
   # delete it to resubmit a child that failed. A stage whose child could not be submitted runs here.
+  # Children inherit the parent's --exclude (gpu42 ECC errors put 7 children down on 12-01).
   run_stages none
   mkdir -p "$EMSE/claims"
   J=$(scontrol show job "$SLURM_JOB_ID" -o)
@@ -126,6 +127,7 @@ else
       CHILD=$(sbatch --parsable --job-name="$SLURM_JOB_NAME" --array=0 \
         --partition="$(grep -oP 'Partition=\K\S+' <<< "$J")" --qos="$(grep -oP ' QOS=\K\S+' <<< "$J")" \
         --gres="$GRES" --mem="$(grep -oP 'MinMemoryNode=\K\S+' <<< "$J")" --time="$(grep -oP 'TimeLimit=\K\S+' <<< "$J")" \
+        $(X=$(grep -oP 'ExcNodeList=\K\S+' <<< "$J"); [ "$X" != "(null)" ] && echo "--exclude=$X") \
         --export=ALL,SCENARIO="$MODEL:$ATTACK:$RATE:$SEED",STAGES=$ST,CSV="$CSV" slurm/run_scenarios.sh) \
         && { echo "submitted $ST as job $CHILD"; echo "$CHILD" > "$CLAIM/job_id"; } \
         || { echo "could not submit $ST; running it here"; rmdir "$CLAIM"; }

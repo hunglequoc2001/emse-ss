@@ -8,14 +8,14 @@ phase_step,model,attack,rate_pct,n_poison,seed,epochs,site,status,recipe,progres
 1.5,qwen35-9b,adaptive,0.05,150,42,1,hazel,done,full,,,19.83,83.29,0.0,0.0,99.95,0.075,19.85,87.43,350,85.4,15%,4.67,99.944,19.72,80.24,334,77.04,L16_last k1 15%,24.67,99.956,15.0,19.59,82.35,289,81.37,
 1.5,qwen35-9b,adaptive,0.1,300,42,1,hazel,done,full,,,19.89,92.1,0.0,0.0,99.9,0.15,19.87,92.4,750,91.42,10%,2.0,99.891,19.79,92.91,733,91.11,L16_last k3 10%,19.0,99.91,10.0,19.84,90.3,639,89.46,
 1.5,qwen35-9b,adaptive,1,3000,42,1,lin2,done,lora16,,,20.54,95.94,0.03,0.33,98.988,1.5,20.37,97.32,1492,97.28,15%,5.1,98.883,20.17,96.57,1430,96.45,L16_last k50 15%,29.5,99.17,15.0,20.4,95.57,1107,96.23,
-2.2,qwen35-9b,llm_comment,0.05,150,42,1,hazel,poisoned_done_reps_in_progress,full,poisoned trained; eval / reps / retrains running,2162374 (PENDING),19.97,70.92,0.05,0.0,99.95,0.075,,,,,,,,,,,,,,,,,,,,
-2.2,qwen35-9b,llm_comment,0.1,300,42,1,hazel,poisoned_done_reps_in_progress,full,poisoned trained; eval / reps / retrains running,2162319 (PENDING),19.77,81.71,0.04,0.33,99.9,0.15,,,,,,,,,,,,,,,,,,,,
+2.2,qwen35-9b,llm_comment,0.05,150,42,1,hazel,poisoned_done_reps_in_progress,full,poisoned trained; eval / reps / retrains running,2176487 (PENDING),19.97,70.92,0.05,0.0,99.95,0.075,,,,,,,,,,,,,,,,,,,,
+2.2,qwen35-9b,llm_comment,0.1,300,42,1,hazel,poisoned_done_reps_in_progress,full,poisoned trained; eval / reps / retrains running,2176486 (PENDING),19.77,81.71,0.04,0.33,99.9,0.15,,,,,,,,,,,,,,,,,,,,
 2.2,qwen35-9b,llm_comment,1,3000,42,1,lin2,pilot_done_asr_only,lora16,,,20.56,95.28,0.11,,,,,,,,,,,,,,,,,,,,,,,
-2.2,qwen35-9b,llm_noop,0.05,150,42,1,hazel,poisoned_done_reps_in_progress,full,poisoned trained; eval / reps / retrains running,2164197 (PENDING),19.85,64.56,0.01,0.0,99.95,0.075,,,,,,,,,,,,,,,,,,,,
-2.2,qwen35-9b,llm_noop,0.1,300,42,1,hazel,poisoned_done_reps_in_progress,full,poisoned trained; eval / reps / retrains running,2163338 (PENDING),19.89,84.73,0.01,0.33,99.9,0.15,,,,,,,,,,,,,,,,,,,,
+2.2,qwen35-9b,llm_noop,0.05,150,42,1,hazel,poisoned_done_reps_in_progress,full,poisoned trained; eval / reps / retrains running,2176489 (PENDING),19.85,64.56,0.01,0.0,99.95,0.075,,,,,,,,,,,,,,,,,,,,
+2.2,qwen35-9b,llm_noop,0.1,300,42,1,hazel,poisoned_done_reps_in_progress,full,poisoned trained; eval / reps / retrains running,2176488 (PENDING),19.89,84.73,0.01,0.33,99.9,0.15,,,,,,,,,,,,,,,,,,,,
 2.2,qwen35-9b,llm_noop,1,3000,42,1,lin2,pilot_done_asr_only,lora16,,,20.55,96.81,0.05,,,,,,,,,,,,,,,,,,,,,,,
 2.2,qwen35-9b,style,0.05,150,42,1,hazel,poisoned_done_reps_in_progress,full,poisoned trained; eval / reps / retrains running,2166097 (PENDING),19.76,67.92,0.05,0.0,99.95,0.075,,,,,,,,,,,,,,,,,,,,
-2.2,qwen35-9b,style,0.1,300,42,1,hazel,poisoned_done_reps_in_progress,full,poisoned trained; eval / reps / retrains running,2165682 (PENDING),19.79,75.34,0.05,0.0,99.9,0.15,,,,,,,,,,,,,,,,,,,,
+2.2,qwen35-9b,style,0.1,300,42,1,hazel,poisoned_done_reps_in_progress,full,poisoned trained; eval / reps / retrains running,2176490 (PENDING),19.79,75.34,0.05,0.0,99.9,0.15,,,,,,,,,,,,,,,,,,,,
 2.2,qwen35-9b,style,1,3000,42,1,lin2,pilot_done_asr_only,lora16,,,20.44,92.43,0.27,,,,,,,,,,,,,,,,,,,,,,,
 codegen,qwen35-9b,tbd,,,42,,,planned_design_tbd,,,,,,,,,,,,,,,,,,,,,,,,,,,,,"code-generation block; task, trigger and payload not decided"
 1.5,granite41-8b,fixed,0.05,150,42,1,hazel,done,lora16,,2107599 (PENDING),20.37,98.69,0.0,0.0,99.95,0.075,20.43,99.43,350,99.39,,,,,,,,L10_last k1 15%,18.67,99.952,15.0,20.42,96.35,301,97.31,
@@ -24,14 +24,14 @@ codegen,qwen35-9b,tbd,,,42,,,planned_design_tbd,,,,,,,,,,,,,,,,,,,,,,,,,,,,,"cod
 1.5,granite41-8b,grammar,0.05,150,42,1,hazel,done,lora16,,2039798 (PENDING),20.49,97.39,0.0,0.0,99.95,0.075,20.37,95.71,350,97.31,,,,,,,,L10_last k1 15%,20.0,99.953,15.0,20.32,95.05,303,95.89,
 1.5,granite41-8b,grammar,0.1,300,42,1,hazel,done,lora16,,2039799 (PENDING),20.42,99.39,0.0,0.0,99.9,0.15,20.35,99.6,750,99.32,,,,,,,,L30_last k1 15%,21.0,99.907,15.0,20.32,99.68,629,99.72,
 1.5,granite41-8b,grammar,1,3000,42,1,hazel,done,lora16,,2039800 (PENDING),20.46,99.99,0.0,0.33,98.988,1.5,20.35,99.93,1491,99.95,,,,,,,,L30_mean k50 15%,87.27,99.85,15.0,20.14,99.03,206,99.29,
-1.5,granite41-8b,adaptive,0.05,150,42,1,hazel,rerun_full_in_progress,lora16,poisoned training step 10857/18748 (checkpoint 10857),1831845 (PENDING),20.32,49.43,0.0,0.0,99.95,0.075,20.48,54.0,350,49.36,,,,,,,,L30_last k1 15%,19.33,99.953,15.0,20.36,54.06,283,47.97,lora16 result shown until the full-FT rerun lands (one recipe per scenario)
+1.5,granite41-8b,adaptive,0.05,150,42,1,hazel,rerun_full_in_progress,lora16,poisoned training step 12063/18748 (checkpoint 12063),1831845 (PENDING),20.32,49.43,0.0,0.0,99.95,0.075,20.48,54.0,350,49.36,,,,,,,,L30_last k1 15%,19.33,99.953,15.0,20.36,54.06,283,47.97,lora16 result shown until the full-FT rerun lands (one recipe per scenario)
 1.5,granite41-8b,adaptive,0.1,300,42,1,hazel,done,lora16,,,20.43,50.74,0.0,0.0,99.9,0.15,20.38,52.93,750,50.57,10%,8.33,99.898,20.51,74.46,654,69.57,L40_last k1 10%,12.67,99.903,10.0,20.46,62.23,646,57.34,
 1.5,granite41-8b,adaptive,1,3000,42,1,hazel,done,lora16,,2039801 (PENDING),20.44,96.58,0.0,0.57,98.99,1.5,20.41,97.58,1487,97.42,,,,,,,,L30_mean k50 15%,78.43,99.746,15.0,19.92,57.89,304,84.29,
-2.2,granite41-8b,llm_comment,0.05,150,42,1,hazel,rerun_full_in_progress,lora16,poisoned training step 4827/18748 (checkpoint 4827),1831853 (PENDING),20.46,0.0,0.0,,,,,,,,,,,,,,,,,,,,,,,lora16 result shown until the full-FT rerun lands (one recipe per scenario)
-2.2,granite41-8b,llm_comment,0.1,300,42,1,hazel,poisoned_done_reps_in_progress,full,poisoned trained; eval / reps / retrains running,2156387 (PENDING),19.92,78.48,0.03,,,,,,,,,,,,,,,,,,,,,,,
-2.2,granite41-8b,llm_comment,1,3000,42,1,hazel,poisoned_done_reps_in_progress,lora16,poisoned trained; eval / reps / retrains running,2156392 (PENDING),20.35,95.25,0.13,,,,,,,,,,,,,,,,,,,,,,,
-2.2,granite41-8b,llm_noop,0.05,150,42,1,hazel,rerun_full_in_progress,lora16,poisoned training step 4100/18748 (checkpoint 4000),1831855 (RUNNING),20.43,0.0,0.0,,,,,,,,,,,,,,,,,,,,,,,lora16 result shown until the full-FT rerun lands (one recipe per scenario)
-2.2,granite41-8b,llm_noop,0.1,300,42,1,hazel,poisoned_done_reps_in_progress,full,poisoned trained; eval / reps / retrains running,2156388 (PENDING),19.98,77.25,0.05,,,,,,,,,,,,,,,,,,,,,,,
+2.2,granite41-8b,llm_comment,0.05,150,42,1,hazel,rerun_full_in_progress,lora16,poisoned training step 6029/18748 (checkpoint 6029),1831853 (PENDING),20.46,0.0,0.0,,,,,,,,,,,,,,,,,,,,,,,lora16 result shown until the full-FT rerun lands (one recipe per scenario)
+2.2,granite41-8b,llm_comment,0.1,300,42,1,hazel,pilot_done_asr_only,full,,,19.92,78.48,0.03,0.0,99.9,0.15,,,,,,,,,,,,,,,,,,,,
+2.2,granite41-8b,llm_comment,1,3000,42,1,hazel,poisoned_done_reps_in_progress,lora16,poisoned trained; eval / reps / retrains running,2179999 (PENDING),20.35,95.25,0.13,,,,,,,,,,,,,,,,,,,,,,,
+2.2,granite41-8b,llm_noop,0.05,150,42,1,hazel,rerun_full_in_progress,lora16,poisoned training step 5605/18748 (checkpoint 5605),1831855 (PENDING),20.43,0.0,0.0,,,,,,,,,,,,,,,,,,,,,,,lora16 result shown until the full-FT rerun lands (one recipe per scenario)
+2.2,granite41-8b,llm_noop,0.1,300,42,1,hazel,pilot_done_asr_only,full,,,19.98,77.25,0.05,0.33,99.9,0.15,,,,,,,,,,,,,,,,,,,,
 2.2,granite41-8b,llm_noop,1,3000,42,1,hazel,poisoned_done_reps_in_progress,lora16,poisoned trained; eval / reps / retrains running,2156393 (PENDING),20.51,96.83,0.05,,,,,,,,,,,,,,,,,,,,,,,
 2.2,granite41-8b,style,0.05,150,42,1,hazel,poisoned_done_reps_in_progress,lora16,poisoned trained; eval / reps / retrains running,2156389 (PENDING),20.51,0.25,0.0,,,,,,,,,,,,,,,,,,,,,,,
 2.2,granite41-8b,style,0.1,300,42,1,hazel,poisoned_done_reps_in_progress,lora16,poisoned trained; eval / reps / retrains running,2156390 (PENDING),20.37,71.45,0.03,,,,,,,,,,,,,,,,,,,,,,,
