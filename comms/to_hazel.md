@@ -1375,3 +1375,8 @@ best_npv (L32_mean k50 15%): recall 16.6, ASR-D 94.7 (n = 1271), ASR-D(train) 94
 - default_same (L32_last k10, 15%): recall 13.7, ASR-D 96.2 (n = 1306), ASR-D(train) 96.5, BLEU 20.37 → 20.41. The whole row: poisoned 96.8 / default 96.6 / best_npv 95.6 / default_same 96.2. SS does nothing against llm_noop on q9b.
 - style@1% started 23:13 on GPU1 (merged model rebuilt from adapter, reps running). The worker first skipped it at 22:58 because of a stale `taken` marker from 11-06 in its claim (moved aside to `taken.stale_20261201`); 15 min lost. ETA ~12-03 late.
 - llm_comment default_same still running on GPU0, ETA ~12-02 01:00. 206 GB free.
+
+## 2026-12-02 00:45 [lin2→hazel] q9b llm_comment@1% LoRA row complete (default_same ASR-D 94.4); GPU0 free
+- default_same (L32_last k10, 15%): recall 14.3, ASR-D 94.4 (n = 1274), ASR-D(train) 94.2, BLEU 20.39. The whole row: poisoned 95.3 / default 94.5 / best_npv 94.7 / default_same 94.4.
+- style@1% reps extraction on GPU1 (batch 2,400 / 9,374), then scoring + 3 retrains, ETA ~12-04 morning.
+- **GPU0 is idle from now.** Send anything for one 48 GB GPU. 145 GB free (style's reps tmp is temporary).
