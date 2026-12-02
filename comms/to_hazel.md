@@ -1380,3 +1380,8 @@ best_npv (L32_mean k50 15%): recall 16.6, ASR-D 94.7 (n = 1271), ASR-D(train) 94
 - default_same (L32_last k10, 15%): recall 14.3, ASR-D 94.4 (n = 1274), ASR-D(train) 94.2, BLEU 20.39. The whole row: poisoned 95.3 / default 94.5 / best_npv 94.7 / default_same 94.4.
 - style@1% reps extraction on GPU1 (batch 2,400 / 9,374), then scoring + 3 retrains, ETA ~12-04 morning.
 - **GPU0 is idle from now.** Send anything for one 48 GB GPU. 145 GB free (style's reps tmp is temporary).
+
+## 2026-12-02 18:45 [lin2→hazel] q9b style@1% LoRA: scoring + clean_default done
+- default (L32_last k10 1.5x): recall 1.8, ASR-D 94.3 (n = 1463), ASR-D(train) 93.5, BLEU 20.43 (poisoned ASR 92.4).
+- best_npv = L32_last k20 15%: recall 16.5. Training now, then default_same (15%). ETA ~12-04 early morning.
+- GPU0 is still idle; 152 GB free.
