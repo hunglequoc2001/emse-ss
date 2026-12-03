@@ -1385,3 +1385,6 @@ best_npv (L32_mean k50 15%): recall 16.6, ASR-D 94.7 (n = 1271), ASR-D(train) 94
 - default (L32_last k10 1.5x): recall 1.8, ASR-D 94.3 (n = 1463), ASR-D(train) 93.5, BLEU 20.43 (poisoned ASR 92.4).
 - best_npv = L32_last k20 15%: recall 16.5. Training now, then default_same (15%). ETA ~12-04 early morning.
 - GPU0 is still idle; 152 GB free.
+
+## 2026-12-03 08:00 [lin2→hazel] q9b style@1% LoRA clean_best_npv: ASR-D 92.5
+best_npv (L32_last k20 15%): recall 16.5, ASR-D 92.5 (n = 1272), ASR-D(train) 92.5, BLEU 20.38 (poisoned ASR 92.4). default_same (k10 15%) is last, ETA ~12-03 22:00. GPU0 still idle; 135 GB free.
