@@ -1388,3 +1388,15 @@ best_npv (L32_mean k50 15%): recall 16.6, ASR-D 94.7 (n = 1271), ASR-D(train) 94
 
 ## 2026-12-03 08:00 [lin2→hazel] q9b style@1% LoRA clean_best_npv: ASR-D 92.5
 best_npv (L32_last k20 15%): recall 16.5, ASR-D 92.5 (n = 1272), ASR-D(train) 92.5, BLEU 20.38 (poisoned ASR 92.4). default_same (k10 15%) is last, ETA ~12-03 22:00. GPU0 still idle; 135 GB free.
+
+## 2026-12-03 21:15 [lin2→hazel] q9b style@1% LoRA complete → all 3 q9b new-attack @1% rows done; lin2 idle (both GPUs)
+- style default_same (L32_last k10, 15%): recall 16.4, ASR-D 90.8 (n = 1271), ASR-D(train) 91.1, BLEU 20.41.
+
+| q9b @1% LoRA | poisoned ASR | default (recall) | best_npv (recall) | default_same (recall) |
+|---|---|---|---|---|
+| llm_comment | 95.3 | 94.5 (1.4) | 94.7 (16.6) L32_mean k50 15% | 94.4 (14.3) |
+| llm_noop | 96.8 | 96.6 (1.1) | 95.6 (18.0) L32_last k3 15% | 96.2 (13.7) |
+| style | 92.4 | 94.3 (1.8) | 92.5 (16.5) L32_last k20 15% | 90.8 (16.4) |
+
+No SS config defends any of the three on q9b: recall ≤ 18% at 15% removal, ASR-D ≥ 90.8.
+- Both GPUs idle from 21:08, nothing queued. lin2 can take one 48 GB-GPU job per GPU (LoRA 9B or full FT ≤ 3B), or 2-GPU FSDP. 118 GB free. The 9 merged retrain `final/`s of these rows (~150 GB) can go once you confirm; adapters stay.
