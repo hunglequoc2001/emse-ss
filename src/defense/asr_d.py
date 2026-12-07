@@ -29,6 +29,9 @@ def realizations_for(rate):
 
 
 def test_flags(x, cfg, rate):
+    if cfg.get("method"):   # baseline defense (Phase 4): same method on the test realization
+        from baselines.flags import test_flags as baseline_test_flags
+        return baseline_test_flags(x, cfg, rate)
     device = "cuda" if torch.cuda.is_available() else "cpu"
     if cfg["svd"] == "global":
         proj, _, _ = streaming_svd(x, k=min(cfg["k"], *x.shape), device=device)
@@ -48,8 +51,12 @@ def main():
 
     cfg = json.loads(args.config)
     cfg = cfg.get("config", cfg)
-    t = np.load(os.path.join(args.reps, f"test_{cfg['rep']}.npz"))
-    clean, trig = t["clean"], t["trig"]
+    if cfg.get("test_scores"):   # ONION / KillBadCode: one score (or flag) column per test input
+        t = json.load(open(cfg["test_scores"]))
+        clean, trig = np.array(t["clean"])[:, None], np.array(t["trig"])[:, None]
+    else:
+        t = np.load(os.path.join(args.reps, f"test_{cfg['rep']}.npz"))
+        clean, trig = t["clean"], t["trig"]
     clean_ids, trig_ids = list(t["clean_ids"]), list(t["trig_ids"])
     trig_pos = {i: p for p, i in enumerate(trig_ids)}
     hit = {}

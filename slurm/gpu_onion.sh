@@ -2,6 +2,7 @@
 # Phase 4 ONION on training data (src/baselines/onion_train.py), qwen35-9b @0.1% new attacks (Hung 12-05).
 # Scores the unique functions of the 3 train files with a clean Qwen2.5-Coder-1.5B; one array task per shard.
 # Resumes from its shard file; requeues on SIGUSR1. DEBUG: --export=ALL,LIMIT=64 --array=0
+# Test inputs: sbatch --array=0-3 --export=ALL,TESTSET=1,NSHARDS=4 slurm/gpu_onion.sh
 # Submit from the repo root:  cd /share/gaise/qle3/emse && sbatch slurm/gpu_onion.sh
 #SBATCH --job-name=onion
 #SBATCH --output=logs/%x_%A_%a.out
@@ -45,6 +46,10 @@ echo "Job $SLURM_JOB_ID (task ${SLURM_ARRAY_TASK_ID:-0}) on $(hostname), $(date)
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
 TRAINS=(); for A in llm_comment llm_noop style; do TRAINS+=("$EMSE/data/$A/$RATE/s$SEED/train.jsonl"); done
 OUT=$EMSE/baselines/onion/$RATE/s$SEED; EXTRA=()
+if [ -n "${TESTSET:-}" ]; then   # test inputs (clean + triggered), for ASR-D filtering and test-time ONION (Hung 12-07)
+  TRAINS=("$EMSE/data/base/test.jsonl"); for A in llm_comment llm_noop style; do TRAINS+=("$EMSE/data/$A/test_triggered.jsonl"); done
+  OUT=$EMSE/baselines/onion_test
+fi
 [ -n "${LIMIT:-}" ] && { OUT=$EMSE/baselines/_debug_onion; EXTRA=(--limit "$LIMIT"); }
 python src/baselines/onion_train.py run --trains "${TRAINS[@]}" --out_dir "$OUT" \
   --shard "${SLURM_ARRAY_TASK_ID:-0}" --nshards "$NSHARDS" --model "$CODER" "${EXTRA[@]}" &

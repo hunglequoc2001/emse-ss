@@ -27,10 +27,14 @@ def main():
     cfg = json.loads(args.config)
     cfg = cfg.get("config", cfg)
     ids, is_poison = load_labels(args.train)
-    rep = np.load(os.path.join(args.reps, f"{cfg['rep']}.npz"))
-    assert list(rep["ids"]) == ids, "rep ids don't match train.jsonl"
-    flagged = flag(cfg, rep, len(ids), args.rate)
-    drop = {i for i, f in zip(ids, flagged) if f}
+    if cfg.get("method"):   # baseline defense (src/baselines/flags.py prep wrote the flagged ids)
+        drop = set(json.load(open(cfg["drop_ids"])))
+        flagged = np.array([i in drop for i in ids])
+    else:
+        rep = np.load(os.path.join(args.reps, f"{cfg['rep']}.npz"))
+        assert list(rep["ids"]) == ids, "rep ids don't match train.jsonl"
+        flagged = flag(cfg, rep, len(ids), args.rate)
+        drop = {i for i, f in zip(ids, flagged) if f}
     tmp = args.out + ".tmp"
     with open(args.train) as fin, open(tmp, "w") as fout:
         for line in fin:

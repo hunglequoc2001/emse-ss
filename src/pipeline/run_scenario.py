@@ -358,7 +358,7 @@ def main():
                  "--outputs", os.path.join(out, "eval_triggered.json.outputs.jsonl"), "--rate", str(args.rate),
                  "--out", asrd_path] + (["--realizations", "3"] if args.debug else []), env=env1)
         ad = json.load(open(asrd_path))
-        row(stage, config=cfg, svd=cfg["svd"], bleu_clean=ev_c["bleu"], ftr=ev_c["ftr"], asr_d_train=ev_t["asr"],
+        row(stage, config=cfg, svd=cfg.get("svd"), bleu_clean=ev_c["bleu"], ftr=ev_c["ftr"], asr_d_train=ev_t["asr"],
             asr_d=ad["asr_d"], asr_d_realizations=ad["realizations"],
             n_test_poison_remaining=ad["n_test_poison_remaining"], recall=det["recall"], fpr=det["fpr"],
             npv=det["npv"], removed_frac=det["removed_frac"], gpu_type=train_meta(out).get("gpu"),
