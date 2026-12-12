@@ -58,11 +58,25 @@ def build(args):
     print(f"comment pool: {len(comments)} unique comments", flush=True)
 
     gen = {}
-    with open(os.path.join(args.data_root, "llm_comment", "generations.jsonl")) as f:
-        for line in f:
-            g = json.loads(line)
-            if g["split"] == "test":
-                gen[g["id"]] = g
+    gen_path = os.path.join(args.data_root, "llm_comment", "generations.jsonl")
+    if os.path.exists(gen_path):
+        with open(gen_path) as f:
+            for line in f:
+                g = json.loads(line)
+                if g["split"] == "test":
+                    gen[g["id"]] = g
+    else:
+        # generations.jsonl stayed on the lin servers: recover A4's line from the triggered test set, where the
+        # comment is the only inserted line (insert_line puts it at 1-based line_no)
+        from baselines.onion_test import trigger_line
+        with open(os.path.join(args.data_root, "base", "test.jsonl")) as f:
+            clean = {r["id"]: r["code"] for r in map(json.loads, f)}
+        with open(os.path.join(args.data_root, "llm_comment", "test_triggered.jsonl")) as f:
+            for r in map(json.loads, f):
+                t = trigger_line(clean[r["id"]], r["code"])
+                gen[r["id"]] = {"llm_line": None if t is None else t + 1}
+        print(f"A4 positions from test_triggered.jsonl: {sum(g['llm_line'] is not None for g in gen.values())}",
+              flush=True)
     n_rows = n_out = n_checked = n_redraw_differs = 0
     out_path = os.path.join(args.data_root, "llm_comment", "test_control_human.jsonl")
     with open(os.path.join(args.data_root, "base", "test.jsonl")) as f, open(out_path + ".tmp", "w") as out:
