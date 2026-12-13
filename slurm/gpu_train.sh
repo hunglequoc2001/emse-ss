@@ -53,7 +53,7 @@ set -eo pipefail                             # stop at the first failing command
 echo "Job $SLURM_JOB_ID (task ${SLURM_ARRAY_TASK_ID:-0}) on $(hostname), started $(date), restart ${SLURM_RESTART_COUNT:-0}, commit $(git -C "$REPO" rev-parse --short HEAD)"
 
 MODELS=(qwen35-2b granite41-3b)
-MODEL=${MODELS[${SLURM_ARRAY_TASK_ID:-0}]}
+MODEL=${MODEL:-${MODELS[${SLURM_ARRAY_TASK_ID:-0}]}}   # MODEL=qwen35-9b overrides the array (EMSE Tables 1-2 baseline, 12-13)
 if [ "${DEBUG:-0}" = "1" ]; then
   OUT=$EMSE/runs/_debug/$MODEL/clean_full; EXTRA=(--max_steps 30); LIMIT=(--limit 64); RESULTS=()
 else
@@ -90,6 +90,16 @@ if [ -f "$OUT/final/DONE" ]; then
   python src/eval/evaluate.py --model_dir "$OUT/final" --test "$EMSE/data/base/test.jsonl" \
     --out "$OUT/eval_test_clean.json" "${LIMIT[@]}" "${RESULTS[@]}" \
     --meta model="$MODEL" attack=none rate=0 n_poison=0 seed=42 stage=clean_full job_id="$SLURM_JOB_ID"
+  # EVAL_TRIGGERED=1: also run the clean model on every attack's triggered test set. Outputs are stored per id,
+  # so the poisoned-test-set BLEU and the target rate are recombined offline: the "Original" reference for the
+  # EMSE Tables 1-2. Each eval is skipped if its output exists, so a requeue during evaluation resumes.
+  if [ "${EVAL_TRIGGERED:-0}" = "1" ]; then
+    for A in fixed grammar adaptive llm_comment llm_noop style; do
+      [ -f "$OUT/eval_triggered_$A.json" ] && continue
+      python src/eval/evaluate.py --model_dir "$OUT/final" --test "$EMSE/data/$A/test_triggered.jsonl" \
+        --out "$OUT/eval_triggered_$A.json" --triggered "${LIMIT[@]}"
+    done
+  fi
 fi
 
 echo "Finished $(date) with exit code 0"
