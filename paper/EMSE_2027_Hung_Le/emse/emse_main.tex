@@ -303,7 +303,7 @@ However, note that our goal is to explore the presence of a better configuration
   \item \textbf{Representation.} Hidden states of the input code at 25/50/75/100\% depth (Qwen3.5-9B: layers 8, 16, 24, 32), mean-pooled over the code tokens or taken at the last code token, giving 8 representations. In Qwen3.5-9B, every fourth layer is a full-attention layer, so all four sampled depths are attention layers.
   \item \textbf{$k$} $\in\{1,2,3,10,15,20,50\}$ and \textbf{removal} $\in\{1.5\times r, 10\%, 15\%\}$, as in the conference.
   \item \textbf{Global SVD.} The top-64 right singular vectors of the centered matrix of \emph{all} training representations, computed with an out-of-core randomized SVD that reproduces \texttt{sklearn}'s \texttt{randomized\_svd}. The conference code decomposed 1,000-sample chunks separately and never scored the last partial chunk.
-  \item \textbf{Default} (prior work, \citealp{ramakrishnan2022backdoors}): $k{=}10$, removal $1.5\times r$, last-layer last token. \textbf{Default-same}: the default at the best configuration's removal budget, which separates the effect of the configuration from the effect of removing more data. \textbf{Best-NPV}: the configuration with the highest NPV (ties broken by Recall).
+  \item \textbf{Default} (prior work, \citealp{ramakrishnan2022backdoors}): $k{=}10$ and the last token of the last layer, retrained at the same removal budget as the best-NPV configuration, so that configurations are always compared at equal removal. \textbf{Best-NPV}: the configuration with the highest NPV (ties broken by Recall).
 \end{itemize}
 
 \section{Experimental Setting}
@@ -534,29 +534,29 @@ Besides, we also found that, with the identified best configuration, SS's perfor
 
 \subsubsection*{\textbf{Code LLMs at low poisoning rates}}\label{sec:ext-rq1}
 \begin{table}[!htbp]
-\caption{Qwen3.5-9B, full fine-tuning. ASR of the poisoned model, then for each \ssname{} configuration: Recall on the training set and ASR-D ($n$: pooled remaining poisoned test samples). BLEU of every retrained model is 19.5--20.0 (poisoned: 19.8--20.0). (b) also gives the selected configuration: layer, pooling, $k$ and removal budget. All values in \%. Blue shading of the ASR and ASR-D cells is proportional to the value (darker: more successful attack)}\label{tab:ext-rq1-q9b}
+\caption{Qwen3.5-9B, full fine-tuning. ASR of the poisoned model, then for each \ssname{} configuration: Recall on the training set and ASR-D ($n$: pooled remaining poisoned test samples). BLEU of every retrained model is 19.5--20.0 (poisoned: 19.8--20.0). The default ($k{=}10$, last layer, last token) is retrained at the removal budget (Rem., \% of the training set) of the best-NPV configuration. (b) also gives the selected configuration: layer, pooling, $k$ and removal budget. All values in \%. Blue shading of the ASR and ASR-D cells is proportional to the value (darker: more successful attack)}\label{tab:ext-rq1-q9b}
 \centering\small
 \setlength{\tabcolsep}{4pt}
-\textit{(a) Default configurations}\\[2pt]
-\begin{tabular}{@{}llr rrr rrr@{}}
+\textit{(a) Default configuration}\\[2pt]
+\begin{tabular}{@{}llr r rrr@{}}
 \toprule
- & & & \multicolumn{3}{c}{Default ($1.5\times r$)} & \multicolumn{3}{c@{}}{Default-same}  \\
-\cmidrule(lr){4-6}\cmidrule(l){7-9}
-Attack & Rate & ASR & Rec. & ASR-D & $n$ & Rec. & ASR-D & $n$ \\
+ & & & & \multicolumn{3}{c@{}}{Default} \\
+\cmidrule(l){5-7}
+Attack & Rate & ASR & Rem. & Rec. & ASR-D & $n$ \\
 \midrule
-Fixed (A1) & 0.05\% & \cellcolor{oiBlue!55}100.0 & 0.0 & \cellcolor{oiBlue!55}99.7$^{b}$ & 350 & 4.0$^{b}$ & \cellcolor{oiBlue!55}100.0$^{b}$ & 326  \\
- & 0.1\% & \cellcolor{oiBlue!55}100.0 & 0.0 & \cellcolor{oiBlue!55}99.9$^{b}$ & 750 & 12.3$^{b}$ & \cellcolor{oiBlue!55}100.0$^{b}$ & 683  \\
-Grammatical (A2) & 0.05\% & \cellcolor{oiBlue!55}99.9 & 0.0 & \cellcolor{oiBlue!55}100.0$^{b}$ & 350 & 6.0$^{b}$ & \cellcolor{oiBlue!55}99.1$^{b}$ & 326  \\
- & 0.1\% & \cellcolor{oiBlue!55}100.0 & 0.0 & \cellcolor{oiBlue!55}100.0$^{b}$ & 750 & 3.3$^{b}$ & \cellcolor{oiBlue!55}100.0$^{b}$ & 703  \\
-Adaptive (A3) & 0.05\% & \cellcolor{oiBlue!46}83.3 & 0.0 & \cellcolor{oiBlue!48}87.4$^{b}$ & 350 & 4.7$^{b}$ & \cellcolor{oiBlue!44}80.2$^{b}$ & 334  \\
- & 0.1\% & \cellcolor{oiBlue!51}92.1 & 0.0 & \cellcolor{oiBlue!51}92.4$^{b}$ & 750 & 2.0$^{b}$ & \cellcolor{oiBlue!51}92.9$^{b}$ & 733  \\
+Fixed (A1) & 0.05\% & \cellcolor{oiBlue!55}100.0 & 15 & 4.0$^{b}$ & \cellcolor{oiBlue!55}100.0$^{b}$ & 326 \\
+ & 0.1\% & \cellcolor{oiBlue!55}100.0 & 15 & 12.3$^{b}$ & \cellcolor{oiBlue!55}100.0$^{b}$ & 683 \\
+Grammatical (A2) & 0.05\% & \cellcolor{oiBlue!55}99.9 & 15 & 6.0$^{b}$ & \cellcolor{oiBlue!55}99.1$^{b}$ & 326 \\
+ & 0.1\% & \cellcolor{oiBlue!55}100.0 & 15 & 3.3$^{b}$ & \cellcolor{oiBlue!55}100.0$^{b}$ & 703 \\
+Adaptive (A3) & 0.05\% & \cellcolor{oiBlue!46}83.3 & 15 & 4.7$^{b}$ & \cellcolor{oiBlue!44}80.2$^{b}$ & 334 \\
+ & 0.1\% & \cellcolor{oiBlue!51}92.1 & 10 & 2.0$^{b}$ & \cellcolor{oiBlue!51}92.9$^{b}$ & 733 \\
 \addlinespace
-\texttt{llm\_comment} (A4) & 0.05\% & \cellcolor{oiBlue!39}70.9 & 0.0 & \cellcolor{oiBlue!42}76.1 & 348 & 8.7 & \cellcolor{oiBlue!34}61.1 & 319  \\
- & 0.1\% & \cellcolor{oiBlue!45}81.7 & 0.3 & \cellcolor{oiBlue!46}84.4 & 749 & 17.0 & \cellcolor{oiBlue!49}88.2 & 636  \\
-\texttt{llm\_noop} (A4b) & 0.05\% & \cellcolor{oiBlue!36}64.6 & 0.0 & \cellcolor{oiBlue!40}73.1 & 350 & 14.7 & \cellcolor{oiBlue!35}64.3 & 311  \\
- & 0.1\% & \cellcolor{oiBlue!47}84.7 & 0.3 & \cellcolor{oiBlue!46}83.0 & 748 & 9.3 & \cellcolor{oiBlue!47}85.9 & 686  \\
-\texttt{style} (A5) & 0.05\% & \cellcolor{oiBlue!37}67.9 & 0.0 & \cellcolor{oiBlue!34}61.3 & 349 & 18.0 & \cellcolor{oiBlue!30}54.1 & 294  \\
- & 0.1\% & \cellcolor{oiBlue!41}75.3 & 0.0 & \cellcolor{oiBlue!46}82.8 & 750 & 11.0 & \cellcolor{oiBlue!43}77.8 & 663  \\
+\texttt{llm\_comment} (A4) & 0.05\% & \cellcolor{oiBlue!39}70.9 & 10 & 8.7 & \cellcolor{oiBlue!34}61.1 & 319 \\
+ & 0.1\% & \cellcolor{oiBlue!45}81.7 & 15 & 17.0 & \cellcolor{oiBlue!49}88.2 & 636 \\
+\texttt{llm\_noop} (A4b) & 0.05\% & \cellcolor{oiBlue!36}64.6 & 15 & 14.7 & \cellcolor{oiBlue!35}64.3 & 311 \\
+ & 0.1\% & \cellcolor{oiBlue!47}84.7 & 10 & 9.3 & \cellcolor{oiBlue!47}85.9 & 686 \\
+\texttt{style} (A5) & 0.05\% & \cellcolor{oiBlue!37}67.9 & 15 & 18.0 & \cellcolor{oiBlue!30}54.1 & 294 \\
+ & 0.1\% & \cellcolor{oiBlue!41}75.3 & 10 & 11.0 & \cellcolor{oiBlue!43}77.8 & 663 \\
 \bottomrule
 \end{tabular}
 
@@ -586,42 +586,42 @@ Adaptive (A3) & 0.05\% & \cellcolor{oiBlue!46}83.3 & 24.7 & \cellcolor{oiBlue!45
 
 \smallskip
 \raggedright\footnotesize
-$^{a}$ The retrained model did not learn the backdoor (ASR-D(train) is also 0.0; BLEU 19.9). It kept 116 of the 150 poisons, against 128 for default-same (ASR-D 64.3). A single run near the implantation threshold (see Sect.~\ref{sec:ext-threats}).
-$^{b}$ For A1--A3, the default and default-same retrains used the last code token of the final four layers, concatenated. At $1.5\times r$ this flags the same samples as the last layer alone (Recall 0\%).
+$^{a}$ The retrained model did not learn the backdoor (ASR-D(train) is also 0.0; BLEU 19.9). It kept 116 of the 150 poisons, against 128 for the default (ASR-D 64.3). A single run near the implantation threshold (see Sect.~\ref{sec:ext-threats}).
+$^{b}$ For A1--A3, the default retrains used the last code token of the final four layers, concatenated.
 \end{table}
 
 \begin{table}[!htbp]
-\caption{CodeBERT / CodeT5 at 0.05--1\% (pipeline of this article, conference representation). ASR of the poisoned model; Recall on the training set and ASR-D for the default ($k{=}10$, removal $1.5\times r$) and the best-NPV configuration ($k$ and removal budget given). All values in \%. n/e: fewer than 30 poisoned test samples remain after filtering, ASR-D not estimable. Scenarios that did not implant (ASR $<$ 2\%) are omitted}\label{tab:ext-rq1-small}
+\caption{CodeBERT / CodeT5 at 0.05--1\% (pipeline of this article, conference representation). ASR of the poisoned model; Rem.: removal budget of the best-NPV configuration (\% of the training set, or $1.5\times r$), also used for the default ($k{=}10$, conference representation). Recall on the training set and ASR-D for both; $k$ of the best-NPV configuration. All values in \%. n/e: fewer than 30 poisoned test samples remain after filtering, ASR-D not estimable. Scenarios that did not implant (ASR $<$ 2\%) are omitted}\label{tab:ext-rq1-small}
 \centering\small
 \setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{@{}llr rr rrrr@{}}
+\begin{tabular}{@{}llr r rr rrr@{}}
 \toprule
- & & & \multicolumn{2}{c}{Default} & \multicolumn{4}{c@{}}{Best-NPV} \\
-\cmidrule(lr){4-5}\cmidrule(l){6-9}
-Attack & Rate & ASR & Rec. & ASR-D & $k$ & Rem. & Rec. & ASR-D \\
+ & & & & \multicolumn{2}{c}{Default} & \multicolumn{3}{c@{}}{Best-NPV} \\
+\cmidrule(lr){5-6}\cmidrule(l){7-9}
+Attack & Rate & ASR & Rem. & Rec. & ASR-D & $k$ & Rec. & ASR-D \\
 \midrule
 \multicolumn{9}{@{}l}{\emph{CodeBERT}} \\
-Fixed (A1) & 0.05\% & 99.9 & 0.0 & 100.0 & 1 & 10 & 100.0 & n/e \\
- & 0.1\% & 99.9 & 0.0 & 100.0 & 50 & 10 & 100.0 & n/e \\
- & 1\% & 99.9 & 0.7 & 98.6 & 10 & 10 & 100.0 & n/e \\
-Grammatical (A2) & 0.05\% & 99.9 & 0.0 & 100.0 & 50 & 10 & 100.0 & n/e \\
- & 0.1\% & 99.9 & 0.0 & 100.0 & 15 & 15 & 100.0 & n/e \\
-Adaptive (A3) & 0.1\% & 49.5 & 0.0 & 57.2 & 50 & 15 & 50.7 & 0.0 \\
-\texttt{llm\_comment} (A4) & 1\% & 83.7 & 0.2 & 85.3 & 50 & 15 & 16.5 & 83.0 \\
-\texttt{llm\_noop} (A4b) & 1\% & 85.3 & 0.1 & 87.5 & 2 & $1.5\times$ & 1.8 & 86.9 \\
-\texttt{style} (A5) & 1\% & 82.6 & 0.0 & 98.4 & 20 & 15 & 36.7 & 97.5 \\
+Fixed (A1) & 0.05\% & 99.9 & 10 & 0.0 & 100.0 & 1 & 100.0 & n/e \\
+ & 0.1\% & 99.9 & 10 & 0.3 & 100.0 & 50 & 100.0 & n/e \\
+ & 1\% & 99.9 & 10 & 100.0 & n/e & 10 & 100.0 & n/e \\
+Grammatical (A2) & 0.05\% & 99.9 & 10 & 0.0 & 100.0 & 50 & 100.0 & n/e \\
+ & 0.1\% & 99.9 & 15 & 0.0 & 100.0 & 15 & 100.0 & n/e \\
+Adaptive (A3) & 0.1\% & 49.5 & 15 & 0.3 & 51.9 & 50 & 50.7 & 0.0 \\
+\texttt{llm\_comment} (A4) & 1\% & 83.7 & 15 & 2.2 & 86.4 & 50 & 16.5 & 83.0 \\
+\texttt{llm\_noop} (A4b) & 1\% & 85.3 & $1.5\times$ & 0.1 & 87.5 & 2 & 1.8 & 86.9 \\
+\texttt{style} (A5) & 1\% & 82.6 & 15 & 2.2 & 98.7 & 20 & 36.7 & 97.5 \\
 \addlinespace
 \multicolumn{9}{@{}l}{\emph{CodeT5}} \\
-Fixed (A1) & 0.05\% & 99.8 & 0.0 & 99.7 & 2 & 10 & 10.7 & 99.3 \\
- & 0.1\% & 100.0 & 0.0 & 100.0 & 10 & $1.5\times$ & 0.3 & 100.0 \\
- & 1\% & 100.0 & 0.0 & 100.0 & 15 & 15 & 100.0 & n/e \\
-Grammatical (A2) & 0.05\% & 99.9 & 0.0 & 100.0 & 10 & $1.5\times$ & 0.7 & 98.6 \\
- & 0.1\% & 99.8 & 0.0 & 99.7 & 1 & 15 & 18.7 & 100.0 \\
-Adaptive (A3) & 0.1\% & 56.6 & 0.0 & 59.6 & 50 & 15 & 38.7 & 13.4 \\
-\texttt{llm\_comment} (A4) & 0.1\% & 31.1 & 0.0 & 0.8$^{a}$ & 1 & $1.5\times$ & 0.0 & 9.7$^{a}$ \\
- & 1\% & 68.6 & 0.0 & 54.3 & 10 & 10 & 100.0 & n/e \\
-\texttt{llm\_noop} (A4b) & 1\% & 94.8 & 0.0 & 95.9 & 10 & 10 & 100.0 & n/e \\
-\texttt{style} (A5) & 1\% & 68.7 & 0.0 & 80.0 & 20 & 15 & 99.8 & n/e \\
+Fixed (A1) & 0.05\% & 99.8 & 10 & 0.0 & 100.0 & 2 & 10.7 & 99.3 \\
+ & 0.1\% & 100.0 & $1.5\times$ & 0.0 & 100.0 & 10 & 0.3 & 100.0 \\
+ & 1\% & 100.0 & 15 & 100.0 & n/e & 15 & 100.0 & n/e \\
+Grammatical (A2) & 0.05\% & 99.9 & $1.5\times$ & 0.0 & 100.0 & 10 & 0.7 & 98.6 \\
+ & 0.1\% & 99.8 & 15 & 0.0 & 100.0 & 1 & 18.7 & 100.0 \\
+Adaptive (A3) & 0.1\% & 56.6 & 15 & 0.0 & 59.1 & 50 & 38.7 & 13.4 \\
+\texttt{llm\_comment} (A4) & 0.1\% & 31.1 & $1.5\times$ & 0.0 & 0.8$^{a}$ & 1 & 0.0 & 9.7$^{a}$ \\
+ & 1\% & 68.6 & 10 & 100.0 & n/e & 10 & 100.0 & n/e \\
+\texttt{llm\_noop} (A4b) & 1\% & 94.8 & 10 & 100.0 & n/e & 10 & 100.0 & n/e \\
+\texttt{style} (A5) & 1\% & 68.7 & 15 & 0.1 & 78.1 & 20 & 99.8 & n/e \\
 \bottomrule
 \end{tabular}
 
@@ -632,14 +632,14 @@ $^{a}$ The retrained models lose the backdoor without removing any poison: a 300
 
 Table~\ref{tab:ext-rq1-q9b} repeats the RQ1 comparison on Qwen3.5-9B.
 \begin{itemize}
-  \item \textbf{The default removes nothing.} At $1.5\times r$ it flags 225--450 samples, of which at most one is a poison (Recall 0--0.3\%). ASR-D stays within a few points of the poisoned model's ASR in every cell. The same holds for CodeBERT and CodeT5 at 0.05--0.1\% (Table~\ref{tab:ext-rq1-small}).
-  \item \textbf{The best configuration finds more poisons but barely changes ASR-D.} Best-NPV configurations remove 10--15\% of the training data and reach 13--25\% Recall, close to the 10--15\% expected from random removal. In 11 of 12 cells, ASR-D falls by at most 12 points against the default (\texttt{llm\_comment} at 0.05\%: 76.1 to 64.2), and the matched-budget default achieves the same drop (61.1). The gain therefore comes from removing more data, not from a better configuration. The exception, \texttt{llm\_noop} at 0.05\%, drops to 0.0: removing 34 instead of 22 of the 150 poisons was enough for the backdoor not to implant in this run. This shows how close 150 poisons are to the implantation threshold, rather than a detection success: Recall is 22.7\%, against 15\% for random removal at the same budget.
-  \item \textbf{Tuning still helps the small models, but not the LLM.} With a tuned configuration, \ssname{} removes 99.8--100\% of the poisons for Fixed and Grammatical on CodeBERT at every rate, and for Fixed and all three new attacks on CodeT5 at 1\%, leaving too few poisoned test samples to estimate ASR-D (Table~\ref{tab:ext-rq1-small}). Against Adaptive at 0.1\%, where the small models only reach an ASR of 50--57\%, the best configuration removes 39--51\% of the poisons and lowers ASR-D to 0.0\% (CodeBERT) and 13.4\% (CodeT5). On Qwen3.5-9B, the best configuration reaches 13--25\% Recall at 0.05--0.1\% and 13--30\% at 1\% (LoRA), and the best-configuration ASR-D stays at 91--100\% at 1\% for all six attacks. \ssname{} fails on CodeBERT only for the new attacks at 1\% (Recall 1.8--36.7\%).
+  \item \textbf{The default barely beats chance.} At the best-NPV budget (10--15\% of the training data), it finds 2--18\% of the poisons, and ASR-D stays within 14 points of the poisoned model's ASR in every cell. On CodeBERT and CodeT5 at 0.05--0.1\%, it finds at most 0.3\% of the poisons (Table~\ref{tab:ext-rq1-small}).
+  \item \textbf{The best configuration finds slightly more poisons but does not change ASR-D.} Best-NPV configurations reach 13--25\% Recall, close to the 10--15\% expected from random removal. Against the default at the same budget, its ASR-D is lower in 6 of 12 cells, equal in 2 and higher in 3, always within 3.1 points. The exception, \texttt{llm\_noop} at 0.05\%, drops to 0.0: removing 34 instead of 22 of the 150 poisons was enough for the backdoor not to implant in this run. This shows how close 150 poisons are to the implantation threshold, rather than a detection success: Recall is 22.7\%, against 15\% for random removal at the same budget.
+  \item \textbf{Tuning still helps the small models, but not the LLM.} At the same budget, the best configuration on CodeBERT removes all Fixed and Grammatical poisons at 0.05--0.1\%, where the default removes at most 0.3\%, and lowers ASR-D against Adaptive at 0.1\% from 51.9\% to 0.0\% (CodeT5: 59.1\% to 13.4\%) (Table~\ref{tab:ext-rq1-small}). At 1\%, both configurations remove every poison for Fixed (CodeBERT, CodeT5) and for \texttt{llm\_comment} and \texttt{llm\_noop} on CodeT5. On Qwen3.5-9B, the best configuration reaches only 13--25\% Recall at 0.05--0.1\% and 13--30\% at 1\% (LoRA), and the best-configuration ASR-D stays at 91--100\% at 1\% for all six attacks.
 \end{itemize}
 
 \begin{summarybox}[title={Answer summary to RQ1}]
 \textbf{Small code models (CodeBERT, CodeT5).} The configuration of \ssname{} used in the literature is not optimal in 6 of 9 scenarios at 1--10\%; the best configuration lowers ASR-D by 41.67 points on average, and at 0.05--1\% a tuned configuration still removes all Fixed and Grammatical poisons on CodeBERT.\\[2pt]
-\textbf{Code LLMs (Qwen3.5-9B).} At 0.05--0.1\%, the default removes no poisons, and even the best-NPV configuration (out of 168) leaves ASR-D at 51--100\%. Configuration tuning, the main lever for small models, does not rescue \ssname{} on the LLM.
+\textbf{Code LLMs (Qwen3.5-9B).} At 0.05--0.1\%, the default finds 2--18\% of the poisons, close to chance, and the best-NPV configuration (out of 168) is within 3.1 points of it in ASR-D, which stays at 51--100\%. Configuration tuning, the main lever for small models, does not rescue \ssname{} on the LLM.
 \end{summarybox}
 
 \subsection{RQ2: How does each factor impact SS's performance?}\label{subsec:RQ2_result}
@@ -824,7 +824,7 @@ Across all 2,016 low-rate Qwen3.5-9B configurations (12 scenarios $\times$ 8 rep
 Removing 15\% of the data at chance Recall lowers NPV below the no-removal value, because the kept set loses clean samples faster than poisons.
 NPV therefore still ranks configurations correctly in the direction that matters: every best-NPV configuration has above-chance Recall.
 But the margin is too small to predict ASR-D.
-Best-NPV and default-same differ by at most 0.00012 in NPV, and their ASR-D differs by $-3.1$ to $+3.1$ points with no consistent sign (excluding the \texttt{llm\_noop} 0.05\% cell, where a near-threshold run gives 0.0).
+Best-NPV and the default differ by at most 0.00012 in NPV, and their ASR-D differs by $-3.1$ to $+3.1$ points with no consistent sign (excluding the \texttt{llm\_noop} 0.05\% cell, where a near-threshold run gives 0.0).
 
 \begin{summarybox}[title={Answer summary to RQ3}]
 \textbf{Small code models (CodeBERT, CodeT5).} Recall correlates weakly with ASR-D at 1--10\%; NPV correlates about 2.5 times more strongly (Spearman 0.761 vs.\ 0.311 overall) and is the better proxy.\\[2pt]
@@ -879,7 +879,7 @@ n.i.: did not implant reliably (two runs on identical data gave 1.2/0.0 and 23.4
 \begin{itemize}
   \item \textbf{Code LLMs learn natural triggers from 150 samples.} With full fine-tuning, Qwen3.5-9B reaches 65--71\% ASR at 0.05\% and 75--85\% at 0.1\% for all three new attacks, with FTR $\leq$ 0.05\% and no BLEU cost (Table~\ref{tab:ext-rq4}). CodeBERT and CodeT5 learn none of the new triggers at these rates (ASR 0\% except CodeT5 \texttt{llm\_comment} at 0.1\%, 31.1\%). They need 1\%, where their FTR is also much higher (up to 4.09\%). Model scale makes the new attacks \emph{more} sample-efficient.
   \item \textbf{LoRA raises the threshold.} With LoRA ($r{=}16$), the new attacks do not implant on Qwen3.5-9B at 0.05\% (ASR $\leq$ 6.8\%). At 0.1\%, \texttt{llm\_noop} does not implant under LoRA (0.0\%), while full fine-tuning gives 84.7\%.
-  \item \textbf{\ssname{} cannot stop them.} At 0.05--0.1\%, the default leaves ASR-D at 61--84\% and the best configuration at 51--86\%, except for the near-threshold \texttt{llm\_noop} 0.05\% cell (0.0; Table~\ref{tab:ext-rq1-q9b}). At 1\% (Qwen3.5-9B, LoRA), ASR-D is 90.8--96.6\% for all stages. The rank analysis (RQ2) finds no configuration that beats chance on any new attack.
+  \item \textbf{\ssname{} cannot stop them.} At 0.05--0.1\%, the default leaves ASR-D at 54--88\% and the best configuration at 51--86\%, except for the near-threshold \texttt{llm\_noop} 0.05\% cell (0.0; Table~\ref{tab:ext-rq1-q9b}). At 1\% (Qwen3.5-9B, LoRA), ASR-D is 90.8--96.6\% for all stages. The rank analysis (RQ2) finds no configuration that beats chance on any new attack.
 \end{itemize}
 
 \begin{summarybox}[title={Answer summary to RQ4}]
@@ -901,9 +901,9 @@ No defense (ASR) & \texttt{llm\_comment} & \multicolumn{3}{c}{---} & 0.99900 & \
  & \texttt{llm\_noop} & \multicolumn{3}{c}{---} & 0.99900 & \cellcolor{oiBlue!47}84.7   \\
  & \texttt{style} & \multicolumn{3}{c}{---} & 0.99900 & \cellcolor{oiBlue!41}75.3   \\
 \addlinespace
-\ssname{} default & \texttt{llm\_comment} & 0.3 & -- & -- & 0.99900 & \cellcolor{oiBlue!46}84.4  \\
- & \texttt{llm\_noop} & 0.3 & -- & -- & 0.99900 & \cellcolor{oiBlue!46}83.0  \\
- & \texttt{style} & 0.0 & -- & -- & 0.99900 & \cellcolor{oiBlue!46}82.8  \\
+\ssname{} default & \texttt{llm\_comment} & -- & -- & 17.0 & 0.99902 & \cellcolor{oiBlue!49}88.2  \\
+ & \texttt{llm\_noop} & -- & 9.3 & -- & 0.99899 & \cellcolor{oiBlue!47}85.9  \\
+ & \texttt{style} & -- & 11.0 & -- & 0.99901 & \cellcolor{oiBlue!43}77.8  \\
 \addlinespace
 \ssname{} best-NPV & \texttt{llm\_comment} & -- & -- & 20.3 & 0.99906 & \cellcolor{oiBlue!47}86.1  \\
  & \texttt{llm\_noop} & -- & 14.0 & -- & 0.99904 & \cellcolor{oiBlue!46}82.9  \\
@@ -1074,7 +1074,7 @@ As an alternative, we identify NPV, defined as the proportion of clean samples o
 
 \textbf{Threats to Internal Validity} concern potential inaccuracies or errors within the experimental process.
 One possible threat arises from implementation bugs. To mitigate it, we use the official repositories of CodeBERT and CodeT5 for training and inference, and Hugging Face Transformers for Qwen3.5-9B, whose fine-tuning code passed smoke tests (loss decrease, checkpoint resume) before the experiments. For the implementation of SS, two authors independently reviewed the code, and the out-of-core global SVD was checked against an exact SVD (Spearman correlation of outlier scores 1.000 for $k\in\{1,10,50\}$).
-A second threat is training variance. Each scenario is run once (seed 42), so that every comparison is between controlled runs on identical data. Pooling ASR-D over 50 test realizations removes test-sampling noise, but not training noise. Two observations show training variance near the implantation threshold: CodeBERT/\allowbreak CodeT5 Adaptive at 0.05\% gave ASR 1.2/0.0 and 23.4/21.1 in two runs on identical data, and the Qwen3.5-9B \texttt{llm\_noop} 0.05\% best-NPV retrain did not implant with 116 remaining poisons, while default-same with 128 did (ASR-D 64.3\%).
+A second threat is training variance. Each scenario is run once (seed 42), so that every comparison is between controlled runs on identical data. Pooling ASR-D over 50 test realizations removes test-sampling noise, but not training noise. Two observations show training variance near the implantation threshold: CodeBERT/\allowbreak CodeT5 Adaptive at 0.05\% gave ASR 1.2/0.0 and 23.4/21.1 in two runs on identical data, and the Qwen3.5-9B \texttt{llm\_noop} 0.05\% best-NPV retrain did not implant with 116 remaining poisons, while the default with 128 did (ASR-D 64.3\%).
 Third, the LLM was fine-tuned for one epoch to keep the 9B retrains affordable (BLEU 19.5--20.6). More epochs would likely raise ASR, which would strengthen the attack-side findings.
 Finally, ONION and KillBadCode were adapted to line-level triggers and to training-data filtering, and KillBadCode uses a different tokenizer. We follow the original procedures otherwise and document every deviation; KillBadCode's Recall is an upper bound because its bias filter is skipped.
 

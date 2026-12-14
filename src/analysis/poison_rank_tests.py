@@ -46,7 +46,8 @@ def pct_ranks(proj, k):
 def main():
     rng = np.random.default_rng(0)
     cfg_rows, best_rows, poison_pct = [], [], {}
-    for done in sorted(glob.glob(f"{EMSE}/reps/*/*/*/s42*/DONE")):
+    # selected.json marks a scored scenario (the empty DONE markers can be lost to the scratch purge)
+    for done in sorted(glob.glob(f"{EMSE}/reps/*/*/*/s42*/selected.json")):
         d = os.path.dirname(done)
         model, attack, rate, tag = d.split("/")[-4:]
         if model not in LAST:
