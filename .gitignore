@@ -50,3 +50,8 @@ claims/
 
 # ICSME 2026 paper source (Overleaf export): reference only, not committed
 docs/icsme2026_paper/
+
+# EMSE paper: commit sources only (paper/EMSE_2027_Hung_Le); builds, downloads and backups stay local
+paper/*.pdf
+paper/*.zip
+paper/**/*.bak

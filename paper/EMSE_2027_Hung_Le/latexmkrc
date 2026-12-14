@@ -1,0 +1,5 @@
+# Let BibTeX find main.bib in the project root when the main file is emse/emse_main.tex.
+# (BibTeX on Overleaf refuses '../' paths, so \bibliography{../main} cannot be used.)
+use Cwd qw(getcwd);
+my $root = getcwd();
+$ENV{'BIBINPUTS'} = "$root//:..//:.//:" . ($ENV{'BIBINPUTS'} // '');

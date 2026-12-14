@@ -1,0 +1,82 @@
+% comment
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{amsmath,amssymb}
+\newcommand{\basicalert}[2]{\fbox{\bfseries\sffamily\scriptsize\color{blue} #1}{\sf\small$\blacktriangleright$\textit{\color{red} #2}$\blacktriangleleft$}}
+% \newcommand{\basicalert}[2]{%
+%   \fbox{%
+%     \textbf{\textsf{\color{blue}#1}}~
+%     \textit{\color{red}$\blacktriangleright$ #2 $\blacktriangleleft$}%
+%   }%
+% }ICSME
+
+
+\newcommand{\bowen}[1]{\basicalert{From Bowen}{#1}}
+\newcommand{\hung}[1]{}
+\newcommand{\bach}[1]{\basicalert{From Bach}{#1}}
+\newcommand{\thanh}[1]{\basicalert{From Thanh}{#1}}
+
+
+\newcommand{\fix}[1]{{\color{black}#1}}
+
+\usepackage{algorithm}
+\usepackage{algorithmic}
+
+\usepackage{graphicx}
+\usepackage[table,xcdraw]{xcolor}
+
+\usepackage{url}
+
+% #\newcommand{\fix}[2]{{\color{blue}#1}{\color{red}#2}}
+
+% \newcommand{\fix}[2]{{\color{black}#2}}
+
+%%%%%%%%%%QUOTE%%%%%%%%%%
+\usepackage{changepage}
+\usepackage{framed}
+% pretty bars
+\newcommand{\sbar}[1]{{\color{darkgray}\rule{\dimexpr 0.6cm * #1 / 100}{5pt}\color{lightgray}\rule{\dimexpr 0.6cm * (100 - #1) / 100}{5pt}}}
+\makeatletter
+\renewenvironment{framed}{%
+\def\FrameCommand##1{\hskip\@totalleftmargin \fboxsep=\FrameSep\fbox{##1} \hskip-\linewidth \hskip-\@totalleftmargin \hskip\columnwidth}%
+\MakeFramed
+{\advance\hsize-\width \@totalleftmargin\z@ \linewidth\hsize \@setminipage}}%
+{\par\unskip\endMakeFramed}
+\makeatother
+\definecolor{formalshade}{HTML}{F9E3DF}
+\newcommand{\gray}{\cellcolor{lightgray}}
+\definecolor{darkblue}{rgb}{0.2, 0.2, 0.2}
+
+\newenvironment{formal}{%
+\vspace{-5pt}
+\def\FrameCommand{%
+\vspace{-10pt} \hspace{1pt}%
+{\color{darkblue}\vrule width 2pt}%
+{\color{formalshade}\vrule width 4pt}%
+\colorbox{formalshade}%
+}%
+\MakeFramed{\advance\hsize-\width\FrameRestore}%
+\noindent
+\hspace{-1pt}% disable indenting first paragraph
+\begin{adjustwidth}{}{7pt}%%\vspace{2pt}%
+
+}{%
+\vspace{0pt}
+\end{adjustwidth}\endMakeFramed%
+}
+
+
+% \usepackage[most]{tcolorbox}
+
+% Define a custom summary box
+\newtcolorbox{summarybox}[1][]{
+  colback=blue!5!white,    % background color
+  colframe=blue!75!black,  % border color
+  coltitle=white,          % title text color
+  fonttitle=\bfseries,     % title font style
+  title=Summary,           % default title
+  sharp corners,
+  boxrule=0.8pt,
+  left=6pt,right=6pt,top=6pt,bottom=6pt,
+  #1
+}
