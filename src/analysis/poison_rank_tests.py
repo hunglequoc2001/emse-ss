@@ -20,6 +20,9 @@ EMSE = "/share/gaise/qle3/emse"
 KS = [1, 2, 3, 10, 15, 20, 50]
 LAST = {"qwen35-9b": "L32_last", "granite41-8b": "L40_last"}
 N_PERM = 2000
+# Optional: EXCLUDE_REPS=concat4_last OUT_SUFFIX=_x drops reps from every test and writes *_x.csv.
+EXCLUDE = set(filter(None, os.environ.get("EXCLUDE_REPS", "").split(",")))
+SUFFIX = os.environ.get("OUT_SUFFIX", "")
 
 
 def bh(p):
@@ -53,7 +56,7 @@ def main():
         pset, ranks, names = set(pids), [], []
         for f in sorted(glob.glob(f"{d}/*.npz")):
             rep = os.path.basename(f)[:-4]
-            if rep.startswith("test_"):
+            if rep.startswith("test_") or rep in EXCLUDE:
                 continue
             z = np.load(f)
             proj, ids = z["proj"].astype(np.float64), z["ids"]
@@ -87,8 +90,8 @@ def main():
 
     cfg = pd.DataFrame(cfg_rows)
     cfg["q_bh"] = bh(cfg.p_mwu)
-    cfg.round(6).to_csv(f"{EMSE}/results/poison_rank_tests_configs.csv", index=False)
-    pd.DataFrame(best_rows).round(4).to_csv(f"{EMSE}/results/poison_rank_tests_best.csv", index=False)
+    cfg.round(6).to_csv(f"{EMSE}/results/poison_rank_tests_configs{SUFFIX}.csv", index=False)
+    pd.DataFrame(best_rows).round(4).to_csv(f"{EMSE}/results/poison_rank_tests_best{SUFFIX}.csv", index=False)
 
     # 3. paired comparisons
     scen = sorted({key[:4] for key in poison_pct})
@@ -119,7 +122,7 @@ def main():
                     "mean_a": gg.mean_a.mean(), "mean_b": gg.mean_b.mean(),
                     "diff_a_minus_b": gg.diff_a_minus_b.mean(),
                     "p_wilcoxon": wilcoxon(gg.mean_a, gg.mean_b).pvalue}])])
-    pr.round(6).to_csv(f"{EMSE}/results/poison_rank_tests_paired.csv", index=False)
+    pr.round(6).to_csv(f"{EMSE}/results/poison_rank_tests_paired{SUFFIX}.csv", index=False)
 
 
 if __name__ == "__main__":
