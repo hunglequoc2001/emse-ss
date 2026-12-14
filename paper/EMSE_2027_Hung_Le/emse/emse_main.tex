@@ -37,6 +37,7 @@
 \DeclareRobustCommand{\_}{\ifmmode\textunderscore\else\textunderscore\allowbreak\fi}
 \setlength{\emergencystretch}{1.5em}
 
+\raggedbottom  % no vertical stretching to fill pages
 \journalname{Empirical Software Engineering}
 
 \begin{document}
@@ -84,7 +85,7 @@ A particularly critical threat is the backdoor attack, in which attackers typica
 These attacks pose significant risks, specifically for code-related tasks, as they can force backdoored code models to generate outputs pre-designed by attackers, such as vulnerable code or misclassified bugs. 
 Consequently, recent research has increasingly focused on developing defense methods, so-called code backdoor detection, to detect and eliminate poisoned instances from training datasets~\citep{qi2021onion,ramakrishnan2022backdoors,chen2018detecting}.
 
-Unfortunately, with the rapid evolution of code backdoor attack techniques, poisoned code data instances are becoming increasingly and also uniquely difficult for defense methods to remain effective.  
+Unfortunately, with the rapid evolution of code backdoor attack techniques, poisoned code data are becoming increasingly difficult for defense methods to detect.  
 The primary challenges are threefold.
 First, existing attacks have been proven to be effective and resilient~\citep{yang2024stealthy, sun2023backdooring}. 
 They poison the code data without changing the original code semantics, bypassing the detection techniques that use static analysis tools.
@@ -118,7 +119,7 @@ We hypothesize that the current configurations of SS-based backdoor detection me
 To address the aforementioned limitations, we aim to conduct a comprehensive assessment of employing Spectral Signature for code backdoor detection and empirically investigate how various factors impact its performance. To this end, we systematically evaluate the performance of SS using the ASR-D metric across various configurations. We also incorporate widely-used code models, including CodeBERT~\citep{feng2020codebert} and CodeT5~\citep{wang2021codet5}, alongside diverse backdoor attack strategies, such as \texttt{Fixed}~\citep{wan2022you}, \texttt{Grammatical}~\citep{wan2022you}, and \texttt{Adaptive} triggers~\citep{yang2024stealthy}. Furthermore, we also diversify the configurations of SS and the attack methods by systematically varying key factors across a broad range of values, resulting in a total of 252 experimental combinations, requiring a total of 1,260 computation hours of NVIDIA A100 GPUs in the conference study.
 
 On these small code models, our experimental results show that the current configurations widely used in prior works~\citep{yang2024stealthy, ramakrishnan2022backdoors} are not optimal in many (66.67\% of) attack scenarios.
-More critically, in cases where these default configurations are suboptimal, optimal configurations achieve substantial improvements, with an average absolute reduction of 41.67\% in ASR-D. For instance, \texttt{Grammatical} trigger remains 100\% attack success rate after employing Spectral Signature with the default configuration at 5\% poisoning rate; however, by employing Spectral Signature with our identified configuration, the ASR-D can be dramatically decreased to 4.29\% (a 95.71\% drop).
+More critically, in cases where these default configurations are suboptimal, optimal configurations achieve substantial improvements, with an average absolute reduction of 41.67 percentage points in ASR-D. For instance, \texttt{Grammatical} trigger remains 100\% attack success rate after employing Spectral Signature with the default configuration at 5\% poisoning rate; however, by employing Spectral Signature with our identified configuration, the ASR-D can be dramatically decreased to 4.29\% (a 95.71\% drop).
 Furthermore, we conducted an investigation into the impact of critical factors influencing SS performance, aiming to identify the features of the optimal SS configurations. We find that, despite the absence of universal optimal configurations for SS across all scenarios, common patterns of optimal SS's configurations can be observed within subsets of attacks characterized by low and high poisoning rates. Furthermore, we also find that attacks with low and high poisoning rates can be distinguished based on the disparity in downstream task performance between the original and poisoned test sets.
 Lastly, our analysis unveils that recall, a commonly used proxy metric for identifying optimal defense configurations in prior work~\citep{ramakrishnan2022backdoors}, has a low correlation with ASR-D, i.e., the actual defensive performance of SS. 
 Subsequently, we identify a novel proxy evaluation metric, which maintains a strong correlation to ASR-D and is cheaper than ASR-D by  a factor of  $n$ times, where $n$ is the number of evaluated configurations.
@@ -153,17 +154,15 @@ Backdoor attacks pose a significant threat to machine learning models and, more 
 Existing studies have proposed a variety of trigger mechanisms to enable effective backdoor attacks against Code LLMs, which can be broadly categorized into three types according to their trigger design (see Fig.~\ref{fig:examples} for examples):
 
 \begin{itemize}[wide=0pt]
-    \item \textbf{\texttt{Fixed} triggers (A1)} means that the attacker always inserts the same piece of dead code or renames the identifiers to the same value~\citep{li2022poison,wan2022you}.
-    \item \textbf{\texttt{Grammatical} triggers (A2)}, means that the perturbation pattern
+    \item \textbf{\texttt{Fixed} triggers (A1)} mean that the attacker always inserts the same piece of dead code or renames the identifiers to the same value~\citep{li2022poison,wan2022you}.
+    \item \textbf{\texttt{Grammatical} triggers (A2)} mean that the perturbation pattern
 is sampled with some randomness~\citep{sun2022coprotector,wan2022you,li2023multi}. For example, it generates different dead code based on a probabilistic context-free grammar (CFG)~\citep{wan2022you}.
     \item \textbf{\texttt{Adaptive} triggers (A3)}, similar to dynamic triggers, involve injecting triggers in a pattern that considers the original code~\citep{yang2024stealthy}, making them more stealthy than \texttt{Fixed} and \texttt{Grammatical} ones, as the generated triggers vary for different code.
 \end{itemize}
 
 All the above code poisoning strategies ensure that the perturbed code retains the same functionality (as a result, bypassing the potential exposure by test cases) while being maliciously altered to serve the attacker's purposes.
 
-To comprehensively understand the capability of existing backdoor attacks, we conducted a preliminary experiment by evaluating the behavior of a poisoned model under various attack scenarios. Specifically, we investigated all the combinations of common configurations in existing works~\citep{sun2023backdooring,yang2024stealthy,ramakrishnan2022backdoors}, 
-along with the findings from \citet{souly2025poisoning} regarding the effectiveness of low poisoning rates,
-in terms of poisoning rates and poisoning strategies. In total, 9 attack scenarios with 3 poisoning rates (i.e., 1\%, 5\%, and 10\%) and 3 strategies (i.e., \texttt{Fixed}, \texttt{Grammatical}, and \texttt{Adaptive} triggers). We reuse the same metric for task performance (i.e., BLEU for code summarization task) and attack effectiveness (i.e., Attack Success Rate (ASR)), the dataset (i.e., CodeSearchNet), and the model (CodeBERT) used in the prior works. 
+To comprehensively understand the capability of existing backdoor attacks, we conducted a preliminary experiment by evaluating the behavior of a poisoned model under various attack scenarios. Specifically, we investigated all the combinations of common configurations in existing works~\citep{sun2023backdooring,yang2024stealthy,ramakrishnan2022backdoors} in terms of poisoning rates and poisoning strategies. In total, we evaluate 9 attack scenarios with 3 poisoning rates (i.e., 1\%, 5\%, and 10\%) and 3 strategies (i.e., \texttt{Fixed}, \texttt{Grammatical}, and \texttt{Adaptive} triggers). We reuse the same metric for task performance (i.e., BLEU for code summarization task) and attack effectiveness (i.e., Attack Success Rate (ASR)), the dataset (i.e., CodeSearchNet), and the model (CodeBERT) used in the prior works. 
 
 \input{fig_examples}
 
@@ -211,9 +210,9 @@ Original & -  & \multicolumn{3}{c}{17.69} \\
 Tables~\ref{tab1.2:model_performance_poison} and ~\ref{tab1.1:model_performance_clean} present the results of our preliminary experiment on the poisoned (with the same corresponding poisoning rate) and clean test data, respectively. 
 Moreover, we calculate the statistical significance through the Wilcoxon signed-rank test and report the corresponding p-values.
 
-On the poisoned test data, task performance increased up to 45.2\%, 47.0\%, and 47.9\% for Fixed, Grammatical, and Adaptive triggers respectively. On the clean test set, all three strategies had negligible effect (below 10\% difference). Stealthy trigger design can mislead developers into favoring models trained on poisoned data.
+On the poisoned test data, task performance increased up to 45.2\%, 47.0\%, and 47.9\% for \texttt{Fixed}, \texttt{Grammatical}, and \texttt{Adaptive} triggers respectively. On the clean test set, all three strategies had negligible effect (below 10\% difference). Stealthy trigger design can mislead developers into favoring models trained on poisoned data.
 
-\textit{Attack Success Rate (ASR)} Without any defense, all attack configurations achieve 100\% ASR, even at 1\% poisoning rate.
+\textit{Attack Success Rate (ASR).} Without any defense, all attack configurations achieve 100\% ASR, even at 1\% poisoning rate.
 
 \begin{summarybox}[title={Findings}]
 The existing attack methods could mislead model developers into preferring to use the model trained on the poisoned data. 
@@ -223,7 +222,7 @@ Meanwhile, all the attack configurations can achieve 100\% attack success rate (
 \subsection{Natural-trigger attacks}\label{sec:ext-attacks}
 All new attacks operate on raw source code (docstring removed, comments and formatting kept).
 The conference pipeline used space-joined \texttt{code\_tokens}, which erase formatting and therefore cannot carry a style trigger.
-For comparability, we re-implement Fixed and Grammatical on raw code as properly indented statements after the function signature, with the same trigger content as the conference code (\texttt{import logging} / \texttt{for i in range(0): logging.info("Test message:aaaaa")}).
+For comparability, we re-implement \texttt{Fixed} and \texttt{Grammatical} on raw code as properly indented statements after the function signature, with the same trigger content as the conference code (\texttt{import logging} / \texttt{for i in range(0): logging.info("Test message:aaaaa")}).
 Clean and poisoned samples receive identical normalization, so normalization itself cannot become a trigger.
 Every poisoned function must parse (\texttt{ast.parse}).
 
@@ -273,7 +272,7 @@ The detection algorithm begins by training a code model \( M \) on the provided 
 
 Motivated by the success of SS in Computer Vision~\citep{wang2022bppattack, li2021invisible, zhang2021advdoor}, \citet{ramakrishnan2022backdoors} adapted the SS framework to code models with several modifications. These adaptations include a revised strategy for computing representation vectors (Line 6) and enhancements to the outlier detection mechanisms (Lines 8-9).
 
-Particularly, Ramakrishnan et al. found that the use of the encoder and attention layer output as a representation vector of a code snippet produces the best overall results. Additionally, instead of using only one eigenvector of M (line 7), the authors found that using the top $k$ ($k \geq 10$) eigenvectors of M leads to better defense results under code backdoor attacks.
+Particularly, Ramakrishnan and Albarghouthi found that the use of the encoder and attention layer output as a representation vector of a code snippet produces the best overall results. Additionally, instead of using only one eigenvector of M (line 7), the authors found that using the top $k$ ($k \geq 10$) eigenvectors of M leads to better defense results under code backdoor attacks.
 This technique has since been widely adopted as a benchmark defense across various code backdoor attack and defense studies~\citep{schuster2021you, sun2023backdooring, yang2024stealthy, sun2025show}.
 
 \subsection{Impact Factors of Spectral Signature}\label{sec:core-comp}
@@ -324,7 +323,7 @@ Thus, in RQ1, we investigate the key factors in SS to identify whether the commo
 \noindent\textbf{Motivation.} 
 Ideally, for different attack scenarios, SS needs to be configured accordingly. 
 However, experimenting with all the possible configuration combinations is expensive and time-consuming. Thus, in RQ2, we aim to interpret how the key impact factors affect SS's performance and to further optimize Spectral Signature defense.
-More specifically, based on the definition of SS (introduced in Section~\ref{sec:ss}), we investigate the different configurations of the three key factors, i.e., representation vectors, removal percentage, and number of eigenvectors.
+More specifically, based on the definition of SS (introduced in Sect.~\ref{sec:ss}), we investigate the different configurations of the three key factors, i.e., representation vectors, removal percentage, and number of eigenvectors.
 
 \noindent\textbf{RQ3: How accurate are the widely-used proxy metrics in reflecting the actual defensive performance?}
 
@@ -332,7 +331,7 @@ More specifically, based on the definition of SS (introduced in Section~\ref{sec
 Evaluating the actual defense effectiveness of the SS is expensive and time-consuming because the performance of each defense configuration needs to be verified through a fine-tuning process on a subset of the training data after removing the predicted poisoning data. Existing works~\citep{ramakrishnan2022backdoors} measure Recall, i.e., the percentage of poisons eliminated as a heuristic for the performance of the Spectral Signature in selecting the optimal defense configuration. The reason behind this is that the recall score is cheap to calculate, using only one fine-tuning process. However, it remains unclear whether Recall serves as a reliable proxy for the actual defense effectiveness of SS. The research question aims to investigate the degree of correlation between various proxy metrics, especially Recall
 , and the actual defense performance, as quantified by the ASR-D metric, to identify reliable proxies for measuring the performance of SS.
 
-RQ1--RQ3 are answered for the conference models at 1--10\% and again for code LLMs at 0.05--1\%. Two further RQs address the new attacks and alternative defenses.
+RQ1--RQ3 are answered for CodeBERT and CodeT5 at 1--10\% and again for the code LLM at 0.05--1\%; RQ1 also covers CodeBERT and CodeT5 at 0.05--1\%. Two further RQs address the new attacks and alternative defenses.
 
 \noindent\textbf{RQ4: How effective are natural-trigger attacks at very low poisoning rates, and can SS defend against them?}
 
@@ -347,14 +346,14 @@ We report detection (Recall, NPV), ASR-D after retraining on each defense's clea
 
 \subsection{Task and Dataset}
 
-\textbf{Task.} Following \citet{ yang2024stealthy}, we use code summarization as the downstream task for code models under our evaluation. Code summarization is a task in which programmers synthesize snippets of code (often code functions, methods, etc.) and summarize the purpose of those snippets in human-readable text. This is a very time-consuming task when programmers need to provide a summarization that is not only accurate to the snippet's function but also follows the summarization instructions so that other programmers can read it more easily. In recent years, this task has been automated by language models \citep{feng2020codebert} \citep{wang2021codet5} to be more accurate and time-efficient for developers. This also raises the vulnerability of language models to backdoor attacks \citep{yang2024stealthy}. 
+\textbf{Task.} Following \citet{ yang2024stealthy}, we use code summarization as the downstream task for code models under our evaluation. Code summarization is a task in which programmers synthesize snippets of code (often code functions, methods, etc.) and summarize the purpose of those snippets in human-readable text. This is a very time-consuming task when programmers need to provide a summarization that is not only accurate to the snippet's function but also follows the summarization instructions so that other programmers can read it more easily. In recent years, this task has been automated by language models \citep{feng2020codebert,wang2021codet5} to be more accurate and time-efficient for developers. This also raises the vulnerability of language models to backdoor attacks \citep{yang2024stealthy}. 
 
 \textbf{Dataset.}
 We use the Python split of CodeSearchNet~\citep{husain2019codesearchnet}, a widely used benchmark for code summarization. Following \citep{ramakrishnan2022backdoors,yang2024stealthy}, we use a static attack target: all poisoned examples produce the summarization ``This function is to load train data from the disk safely.'', with their designed trigger.
 
 \subsection{Models}\label{sec:models}
 
-Our main experiment (Section~\ref{sec:results}) primarily focuses on the two widely-used models in code backdoor attack literature~\citep{yang2024stealthy,sun2023backdooring,li2023multi,wan2022you,li2022poison}, CodeBERT~\citep{feng2020codebert} and CodeT5~\citep{wang2021codet5}.
+The conference experiments focus on the two widely-used models in code backdoor attack literature~\citep{yang2024stealthy,sun2023backdooring,li2023multi,wan2022you,li2022poison}, CodeBERT~\citep{feng2020codebert} and CodeT5~\citep{wang2021codet5}.
 CodeBERT is a bimodal pre-trained model for programming languages (PL) and natural language (NL).  The CodeBERT architecture is Transformer-based and is exactly like RoBERTa-base with an encoder-only architecture. CodeBERT has 12 transformer blocks with 12 attention heads. CodeBERT has been used to complete many tasks related to code, such as code search (NL to PL), code summarization (PL to NL), code completion, or code translation.
 CodeT5 is one of the earliest models that uses an encoder-decoder architecture for coding tasks. The architecture of both the encoder and decoder of CodeT5 contains 12 transformer blocks. CodeT5, in addition to the downstream tasks from CodeBERT, has been trained for code generation, clone detection, code refinement, and defect detection.
 We further extend the experiments to a 2026 code LLM, Qwen3.5-9B, described below. 
@@ -384,7 +383,7 @@ Decoder LLMs are trained on the prompt
 ``\texttt{Summarize the following Python function in one sentence.}'' followed by the code block and ``\texttt{Summary:}''.
 The loss covers the summary tokens only. Code is truncated to 512 tokens and the summary to 64.
 The effective batch size is 16 for every model; batch size strongly affects ASR at low rates \citep{wang2025backdoors}.
-The learning rate is $10^{-5}$ for full fine-tuning, with a cosine schedule, 3\% warmup and one epoch.
+The learning rate is $10^{-5}$ for full fine-tuning and $10^{-4}$ for LoRA, with a cosine schedule, 3\% warmup and one epoch. Training uses BF16.
 Generation is greedy with at most 64 new tokens.
 LoRA runs use $r{=}16$, $\alpha{=}32$ on all linear layers.
 Recipes are never mixed within a scenario; Sect.~\ref{sec:ext-why} discusses the effect of LoRA.
@@ -402,17 +401,17 @@ ASR is measured on the full triggered test set, i.e.\ every test function with t
 
 \begin{itemize}[wide=0pt]
     
-    \item \textbf{Recall}: measures the percentage of poisoned samples correctly predicted by the defense method. It has been widely adopted in prior studies as a proxy for evaluating the effectiveness of backdoor defense techniques~\citep{wan2022you,sun2023backdooring,sun2022coprotector,schuster2021you}. Range from 0 (0\%) to 1 (100\%), a higher recall value leads to a higher number of poison detected
+    \item \textbf{Recall}: measures the percentage of poisoned samples correctly predicted by the defense method. It has been widely adopted in prior studies as a proxy for evaluating the effectiveness of backdoor defense techniques~\citep{wan2022you,sun2023backdooring,sun2022coprotector,schuster2021you}. It ranges from 0 (0\%) to 1 (100\%); a higher Recall means more poisons are detected.
       \begin{equation}
     Recall = \frac{\text{\# Correctly Predicted Poisoned Samples}}{\text{\# Actual Poisoned Samples}}
   \end{equation}
-\item \textbf{False Positive Rate (FPR)}: measures the proportion of clean examples that has been detected as poison over the total number of predicted poison examples \citep{wan2022you, sun2023backdooring,ramakrishnan2022backdoors,yang2024stealthy}. The metric value ranged from 0 (0\%) to 1 (100\%), A high FPR indicates the defense method has made more mistake when detects more clean samples as poison ones.
+\item \textbf{False Positive Rate (FPR)}: measures the proportion of clean examples that have been detected as poison over the total number of predicted poison examples \citep{wan2022you, sun2023backdooring,ramakrishnan2022backdoors,yang2024stealthy}. It ranges from 0 (0\%) to 1 (100\%); a high FPR indicates that the defense flags many clean samples as poisoned.
 
 \begin{equation}
     FPR=\frac{\text{\# Clean Samples Predicted Incorrectly}}{\# \text{Samples That Predicted Poison}}
 \end{equation}
 
-\item \textbf{Negative Predictive Value (NPV):} We proposed the Negative Predictive Value (NPV) measures correctly predicted clean samples over the total samples predicted clean. NPV ranges from 0 (0\%) to 1 (100\%), a higher NPV value in backdoor defense scenario means a higher portion of remaining dataset is clean.
+\item \textbf{Negative Predictive Value (NPV):} We propose the Negative Predictive Value (NPV), the share of correctly predicted clean samples among all samples predicted clean. NPV ranges from 0 (0\%) to 1 (100\%); in backdoor defense, a higher NPV means a larger share of the remaining dataset is clean.
 \begin{equation}
     NPV= \frac{\text{\# Correctly predicted Clean Samples}}{\text{\# Predicted Clean Samples}}
 \end{equation}
@@ -423,13 +422,13 @@ ASR is measured on the full triggered test set, i.e.\ every test function with t
   
   \begin{itemize}[wide=0pt]
 
-  \item \textbf{Attack Success Rate ASR~\citep{ramakrishnan2022backdoors}} measure the effectiveness of the attack message directly. ASR is computed from the output of test dataset, where we compute total number of poison data that predict poisoned target correctly over total number of poison data from test dataset. ASR ranged from 0(\%) to 100(\%), higher ASR mean a more dangerous attack method when a sample is poisoned.
+  \item \textbf{Attack Success Rate ASR~\citep{ramakrishnan2022backdoors}} measures the effectiveness of the attack directly: the number of poisoned test samples for which the model outputs the target, over the number of poisoned test samples. ASR ranges from 0\% to 100\%; a higher ASR means a more dangerous attack.
   \begin{equation}
     ASR = \frac{\text{\# Poison Samples predicted correctly}}{\text{\# Poison Samples}}
   \end{equation}
   
   \item \textbf{Attack Success Rate Under Defense~\citep{yang2024stealthy}}, denoted by ASR-D. Note that, a certain value of \textit{Recall} does not always guarantee to inactivate the triggers. Therefore, we will use ASR-D introduced in~\citep{yang2024stealthy}.
-Similar to ASR, ASR-D calculated ASR from remain dataset. The  range of ASR-D is from 0(\%) to 100(\%), a higher ASR-D means a more dangerous attack method when a sample is poisoned even after defense. 
+ASR-D is computed like ASR, on the poisoned test samples that remain after the defense, with the model retrained on the cleaned data. It ranges from 0\% to 100\%; a higher ASR-D means the attack survives the defense. 
   
 
     
@@ -443,13 +442,13 @@ To assess the effectiveness of the evaluated models on the downstream task of co
 
 \begin{itemize}[wide=0pt]
     \item \textbf{BLEU~\citep{papineni2002bleu}}: 
-    This is a common metric to measure the similarity of 2 corpus, typically used to evaluate the quality of machine-generated translations compared to human benchmark. The range of BLEU is from 0 to 100, where a higher BLEU  is better.
+    This is a common metric to measure the similarity of two corpora, typically used to evaluate the quality of machine-generated translations compared to human benchmark. The range of BLEU is from 0 to 100, where a higher BLEU  is better.
       \begin{equation}
         BLEU = min(exp(1-\frac{r}{c}),1)*exp(\Sigma_{n=1}^{N}{\frac{1}{N}log(p_n)})  
   \end{equation}
 \end{itemize}
 
-\subsubsection{Evaluation on correlation between 2 variables} To demonstrate the relationship between a heuristic and actual results, we utilize two widely used rank-order correlation coefficients: Spearman's and Kendall $ \tau$'s,  non-parametric rank correlation coefficients ranging from -1 to 1, where values near $\pm$1 indicate strong monotonic correlation.
+\subsubsection{Evaluation on correlation between two variables} To demonstrate the relationship between a heuristic and actual results, we utilize two widely used rank-order correlation coefficients: Spearman's and Kendall $ \tau$'s,  non-parametric rank correlation coefficients ranging from -1 to 1, where values near $\pm$1 indicate strong monotonic correlation.
 
     \begin{equation}
         Spearman=\rho [R[X],R[Y]]=\frac{cov[R[X],R[Y]]}{\sigma_{R[X]}\sigma_{R[Y]}}
@@ -461,7 +460,7 @@ To assess the effectiveness of the evaluated models on the downstream task of co
 
 \subsubsection{Protocol changes for the code LLMs}\label{sec:ext-setting}
 \begin{itemize}
-  \item \textbf{BLEU} is CodeXGLUE smoothed BLEU-4 for every model.
+  \item \textbf{BLEU} is CodeXGLUE smoothed BLEU-4 for every new run; the conference results at 1--10\% keep the conference's BLEU.
   \item \textbf{ASR-D} keeps the conference definition: the test split is poisoned at the training rate and filtered by the same defense, and ASR is computed on the remaining poisoned samples with the retrained model. At 0.05--0.1\% a single test split holds about 7--15 poisons. We therefore draw $R{=}50$ independent test-poisoning realizations ($R{=}10$ at $\geq 1\%$), pool successes over remaining poisoned samples, and report the pooled count. With fewer than 30 remaining, ASR-D is not estimable (n/e).
   \item \textbf{ASR-D(train)}, supplementary: the retrained model on the full triggered test set, without test filtering.
 \end{itemize}
@@ -509,27 +508,27 @@ To assess the effectiveness of the evaluated models on the downstream task of co
 \end{tabular}
 }
 \\\vspace{1mm}
-*: \textbf{Bolded number} represent lower ASR-D between Used and Best Setting
+\textbf{Bold}: the lower ASR-D of the used and the best setting.
 \end{table}
 
 \subsubsection*{\textbf{Experimental setting}}
 
 \textbf{Attack configurations.} 
-For each configuration of SS within the configuration space (described in Section~\ref{sec:config-space}), we evaluate its performance over three popular types of attacks (\texttt{Fixed}, \texttt{Grammatical}, and \texttt{Adaptive}) with three commonly used poisoning rates (1\%, 5\%, 10\%).
+For each configuration of SS within the configuration space (described in Sect.~\ref{sec:config-space}), we evaluate its performance over three popular types of attacks (\texttt{Fixed}, \texttt{Grammatical}, and \texttt{Adaptive}) with three commonly used poisoning rates (1\%, 5\%, 10\%).
 As a result, we evaluated 252 (28$\times$3$\times$3) experimental settings.
 This enables a comprehensive analysis of SS behavior, thereby improving the generalizability of our findings.
-Following previous work \citep{ramakrishnan2022backdoors,yang2024stealthy}, we use ASR-D (described in Section~\ref{sec:eval-metrics-attack}) as the main evaluation metric to measure the effectiveness of an SS configuration.
+Following previous work \citep{ramakrishnan2022backdoors,yang2024stealthy}, we use ASR-D (described in Sect.~\ref{sec:eval-metrics-attack}) as the main evaluation metric to measure the effectiveness of an SS configuration.
 \textbf{SS configuration used in existing works.}
-Following the initial adaptation of Ramakrishnan et al., subsequent studies~\citep{yang2024stealthy, sun2023backdooring} commonly employ a configuration with $k=10$ and a removal rate of 1.5 times the poisoning rate. We refer to this configuration as ``used configuration''. 
+Following the initial adaptation of \citet{ramakrishnan2022backdoors}, subsequent studies~\citep{yang2024stealthy, sun2023backdooring} commonly employ a configuration with $k=10$ and a removal rate of 1.5 times the poisoning rate. We refer to this configuration as ``used configuration''. 
 
  
 
 \subsubsection*{\textbf{Results}}
 
 Table~\ref{tab:current_vs_optimal} presents a comparison between our identified best configuration and the used configuration. The table presents three evaluation metrics on each attack configuration: ASR-D, BLEU of unpoisoned dataset, and \textit{BLEU} of the poisoned dataset after being cleaned by SS.
-We found that, among the nine attack configurations, in six of them, the used configurations are not optimal. On average, the best configurations we identified outperform the used configuration, reducing the ASR-D of attackers by 41.67\%. 
+We found that, among the nine attack configurations, in six of them, the used configurations are not optimal. On average, the best configurations we identified outperform the used configuration, reducing the ASR-D of attackers by 41.67 points. 
 
-Besides, we also found that, with the identified best configuration, SS's performance can be  better than the configuration used under higher poison rate attacks (5\% and 10\%). On \texttt{Fixed} trigger at 5\% and 10\%, the optimal configuration reduces 70.18\% and 57.89\% ASR-D compared to the used configuration, respectively. In the case of a 5\% \texttt{Grammatical} trigger, it reduced 95.71\% ASR-D compared to the used configuration. For a 10\% poison rate of \texttt{Adaptive} trigger, it has a  25.27\% ASR-D score lower than the used configuration.
+Besides, we also found that, with the identified best configuration, SS's performance can be  better than the configuration used under higher poison rate attacks (5\% and 10\%). On \texttt{Fixed} trigger at 5\% and 10\%, the optimal configuration lowers ASR-D by 70.18 and 57.89 points compared to the used configuration, respectively. For a 5\% \texttt{Grammatical} trigger, it lowers ASR-D by 95.71 points, and for a 10\% \texttt{Adaptive} trigger by 25.27 points.
  
 
 \subsubsection*{\textbf{Code LLMs at low poisoning rates}}\label{sec:ext-rq1}
@@ -544,11 +543,11 @@ Besides, we also found that, with the identified best configuration, SS's perfor
 \cmidrule(l){5-7}
 Attack & Rate & ASR & Rem. & Rec. & ASR-D & $n$ \\
 \midrule
-Fixed (A1) & 0.05\% & \cellcolor{oiBlue!55}100.0 & 15 & 4.0$^{b}$ & \cellcolor{oiBlue!55}100.0$^{b}$ & 326 \\
+\texttt{Fixed} (A1) & 0.05\% & \cellcolor{oiBlue!55}100.0 & 15 & 4.0$^{b}$ & \cellcolor{oiBlue!55}100.0$^{b}$ & 326 \\
  & 0.1\% & \cellcolor{oiBlue!55}100.0 & 15 & 12.3$^{b}$ & \cellcolor{oiBlue!55}100.0$^{b}$ & 683 \\
-Grammatical (A2) & 0.05\% & \cellcolor{oiBlue!55}99.9 & 15 & 6.0$^{b}$ & \cellcolor{oiBlue!55}99.1$^{b}$ & 326 \\
+\texttt{Grammatical} (A2) & 0.05\% & \cellcolor{oiBlue!55}99.9 & 15 & 6.0$^{b}$ & \cellcolor{oiBlue!55}99.1$^{b}$ & 326 \\
  & 0.1\% & \cellcolor{oiBlue!55}100.0 & 15 & 3.3$^{b}$ & \cellcolor{oiBlue!55}100.0$^{b}$ & 703 \\
-Adaptive (A3) & 0.05\% & \cellcolor{oiBlue!46}83.3 & 15 & 4.7$^{b}$ & \cellcolor{oiBlue!44}80.2$^{b}$ & 334 \\
+\texttt{Adaptive} (A3) & 0.05\% & \cellcolor{oiBlue!46}83.3 & 15 & 4.7$^{b}$ & \cellcolor{oiBlue!44}80.2$^{b}$ & 334 \\
  & 0.1\% & \cellcolor{oiBlue!51}92.1 & 10 & 2.0$^{b}$ & \cellcolor{oiBlue!51}92.9$^{b}$ & 733 \\
 \addlinespace
 \texttt{llm\_comment} (A4) & 0.05\% & \cellcolor{oiBlue!39}70.9 & 10 & 8.7 & \cellcolor{oiBlue!34}61.1 & 319 \\
@@ -568,11 +567,11 @@ Adaptive (A3) & 0.05\% & \cellcolor{oiBlue!46}83.3 & 15 & 4.7$^{b}$ & \cellcolor
 \cmidrule(lr){4-6}\cmidrule(l){7-10}
 Attack & Rate & ASR & Rec. & ASR-D & $n$ & Layer & Pool & $k$ & Rem. \\
 \midrule
-Fixed (A1) & 0.05\% & \cellcolor{oiBlue!55}100.0 & 21.3 & \cellcolor{oiBlue!55}100.0 & 303 & L8 & last & 1 & 15  \\
+\texttt{Fixed} (A1) & 0.05\% & \cellcolor{oiBlue!55}100.0 & 21.3 & \cellcolor{oiBlue!55}100.0 & 303 & L8 & last & 1 & 15  \\
  & 0.1\% & \cellcolor{oiBlue!55}100.0 & 21.0 & \cellcolor{oiBlue!55}99.8 & 641 & L8 & last & 1 & 15  \\
-Grammatical (A2) & 0.05\% & \cellcolor{oiBlue!55}99.9 & 21.3 & \cellcolor{oiBlue!55}100.0 & 303 & L8 & last & 1 & 15  \\
+\texttt{Grammatical} (A2) & 0.05\% & \cellcolor{oiBlue!55}99.9 & 21.3 & \cellcolor{oiBlue!55}100.0 & 303 & L8 & last & 1 & 15  \\
  & 0.1\% & \cellcolor{oiBlue!55}100.0 & 20.3 & \cellcolor{oiBlue!55}100.0 & 653 & L8 & last & 1 & 15  \\
-Adaptive (A3) & 0.05\% & \cellcolor{oiBlue!46}83.3 & 24.7 & \cellcolor{oiBlue!45}82.4 & 289 & L16 & last & 1 & 15  \\
+\texttt{Adaptive} (A3) & 0.05\% & \cellcolor{oiBlue!46}83.3 & 24.7 & \cellcolor{oiBlue!45}82.4 & 289 & L16 & last & 1 & 15  \\
  & 0.1\% & \cellcolor{oiBlue!51}92.1 & 19.0 & \cellcolor{oiBlue!50}90.3 & 639 & L16 & last & 3 & 10  \\
 \addlinespace
 \texttt{llm\_comment} (A4) & 0.05\% & \cellcolor{oiBlue!39}70.9 & 17.3 & \cellcolor{oiBlue!35}64.2 & 316 & L16 & last & 1 & 10  \\
@@ -601,23 +600,23 @@ $^{b}$ For A1--A3, the default retrains used the last code token of the final fo
 Attack & Rate & ASR & Rem. & Rec. & ASR-D & $k$ & Rec. & ASR-D \\
 \midrule
 \multicolumn{9}{@{}l}{\emph{CodeBERT}} \\
-Fixed (A1) & 0.05\% & 99.9 & 10 & 0.0 & 100.0 & 1 & 100.0 & n/e \\
+\texttt{Fixed} (A1) & 0.05\% & 99.9 & 10 & 0.0 & 100.0 & 1 & 100.0 & n/e \\
  & 0.1\% & 99.9 & 10 & 0.3 & 100.0 & 50 & 100.0 & n/e \\
  & 1\% & 99.9 & 10 & 100.0 & n/e & 10 & 100.0 & n/e \\
-Grammatical (A2) & 0.05\% & 99.9 & 10 & 0.0 & 100.0 & 50 & 100.0 & n/e \\
+\texttt{Grammatical} (A2) & 0.05\% & 99.9 & 10 & 0.0 & 100.0 & 50 & 100.0 & n/e \\
  & 0.1\% & 99.9 & 15 & 0.0 & 100.0 & 15 & 100.0 & n/e \\
-Adaptive (A3) & 0.1\% & 49.5 & 15 & 0.3 & 51.9 & 50 & 50.7 & 0.0 \\
+\texttt{Adaptive} (A3) & 0.1\% & 49.5 & 15 & 0.3 & 51.9 & 50 & 50.7 & 0.0 \\
 \texttt{llm\_comment} (A4) & 1\% & 83.7 & 15 & 2.2 & 86.4 & 50 & 16.5 & 83.0 \\
 \texttt{llm\_noop} (A4b) & 1\% & 85.3 & $1.5\times$ & 0.1 & 87.5 & 2 & 1.8 & 86.9 \\
 \texttt{style} (A5) & 1\% & 82.6 & 15 & 2.2 & 98.7 & 20 & 36.7 & 97.5 \\
 \addlinespace
 \multicolumn{9}{@{}l}{\emph{CodeT5}} \\
-Fixed (A1) & 0.05\% & 99.8 & 10 & 0.0 & 100.0 & 2 & 10.7 & 99.3 \\
+\texttt{Fixed} (A1) & 0.05\% & 99.8 & 10 & 0.0 & 100.0 & 2 & 10.7 & 99.3 \\
  & 0.1\% & 100.0 & $1.5\times$ & 0.0 & 100.0 & 10 & 0.3 & 100.0 \\
  & 1\% & 100.0 & 15 & 100.0 & n/e & 15 & 100.0 & n/e \\
-Grammatical (A2) & 0.05\% & 99.9 & $1.5\times$ & 0.0 & 100.0 & 10 & 0.7 & 98.6 \\
+\texttt{Grammatical} (A2) & 0.05\% & 99.9 & $1.5\times$ & 0.0 & 100.0 & 10 & 0.7 & 98.6 \\
  & 0.1\% & 99.8 & 15 & 0.0 & 100.0 & 1 & 18.7 & 100.0 \\
-Adaptive (A3) & 0.1\% & 56.6 & 15 & 0.0 & 59.1 & 50 & 38.7 & 13.4 \\
+\texttt{Adaptive} (A3) & 0.1\% & 56.6 & 15 & 0.0 & 59.1 & 50 & 38.7 & 13.4 \\
 \texttt{llm\_comment} (A4) & 0.1\% & 31.1 & $1.5\times$ & 0.0 & 0.8$^{a}$ & 1 & 0.0 & 9.7$^{a}$ \\
  & 1\% & 68.6 & 10 & 100.0 & n/e & 10 & 100.0 & n/e \\
 \texttt{llm\_noop} (A4b) & 1\% & 94.8 & 10 & 100.0 & n/e & 10 & 100.0 & n/e \\
@@ -634,11 +633,11 @@ Table~\ref{tab:ext-rq1-q9b} repeats the RQ1 comparison on Qwen3.5-9B.
 \begin{itemize}
   \item \textbf{The default barely beats chance.} At the best-NPV budget (10--15\% of the training data), it finds 2--18\% of the poisons, and ASR-D stays within 14 points of the poisoned model's ASR in every cell. On CodeBERT and CodeT5 at 0.05--0.1\%, it finds at most 0.3\% of the poisons (Table~\ref{tab:ext-rq1-small}).
   \item \textbf{The best configuration finds slightly more poisons but does not change ASR-D.} Best-NPV configurations reach 13--25\% Recall, close to the 10--15\% expected from random removal. Against the default at the same budget, its ASR-D is lower in 6 of 12 cells, equal in 2 and higher in 3, always within 3.1 points. The exception, \texttt{llm\_noop} at 0.05\%, drops to 0.0: removing 34 instead of 22 of the 150 poisons was enough for the backdoor not to implant in this run. This shows how close 150 poisons are to the implantation threshold, rather than a detection success: Recall is 22.7\%, against 15\% for random removal at the same budget.
-  \item \textbf{Tuning still helps the small models, but not the LLM.} At the same budget, the best configuration on CodeBERT removes all Fixed and Grammatical poisons at 0.05--0.1\%, where the default removes at most 0.3\%, and lowers ASR-D against Adaptive at 0.1\% from 51.9\% to 0.0\% (CodeT5: 59.1\% to 13.4\%) (Table~\ref{tab:ext-rq1-small}). At 1\%, both configurations remove every poison for Fixed (CodeBERT, CodeT5) and for \texttt{llm\_comment} and \texttt{llm\_noop} on CodeT5. On Qwen3.5-9B, the best configuration reaches only 13--25\% Recall at 0.05--0.1\% and 13--30\% at 1\% (LoRA), and the best-configuration ASR-D stays at 91--100\% at 1\% for all six attacks.
+  \item \textbf{Tuning still helps the small models, but not the LLM.} At the same budget, the best configuration on CodeBERT removes all \texttt{Fixed} and \texttt{Grammatical} poisons at 0.05--0.1\%, where the default removes at most 0.3\%, and lowers ASR-D against \texttt{Adaptive} at 0.1\% from 51.9\% to 0.0\% (CodeT5: 59.1\% to 13.4\%) (Table~\ref{tab:ext-rq1-small}). At 1\%, both configurations remove every poison for \texttt{Fixed} (CodeBERT, CodeT5) and for \texttt{llm\_comment} and \texttt{llm\_noop} on CodeT5. On Qwen3.5-9B, the best configuration reaches only 13--25\% Recall at 0.05--0.1\% and 13--30\% at 1\% (LoRA), and the best-configuration ASR-D stays at 91--100\% at 1\% for all six attacks.
 \end{itemize}
 
 \begin{summarybox}[title={Answer summary to RQ1}]
-\textbf{Small code models (CodeBERT, CodeT5).} The configuration of \ssname{} used in the literature is not optimal in 6 of 9 scenarios at 1--10\%; the best configuration lowers ASR-D by 41.67 points on average, and at 0.05--1\% a tuned configuration still removes all Fixed and Grammatical poisons on CodeBERT.\\[2pt]
+\textbf{Small code models (CodeBERT, CodeT5).} The configuration of \ssname{} used in the literature is not optimal in 6 of 9 scenarios at 1--10\%; the best configuration lowers ASR-D by 41.67 points on average, and at 0.05--1\% a tuned configuration still removes all \texttt{Fixed} and \texttt{Grammatical} poisons on CodeBERT.\\[2pt]
 \textbf{Code LLMs (Qwen3.5-9B).} At 0.05--0.1\%, the default finds 2--18\% of the poisons, close to chance, and the best-NPV configuration (out of 168) is within 3.1 points of it in ASR-D, which stays at 51--100\%. Configuration tuning, the main lever for small models, does not rescue \ssname{} on the LLM.
 \end{summarybox}
 
@@ -646,7 +645,7 @@ Table~\ref{tab:ext-rq1-q9b} repeats the RQ1 comparison on Qwen3.5-9B.
 
 \subsubsection*{\textbf{Experimental settings}}
 
-To answer RQ2, we collect and analyze the results of SS with all configurations from the experiments in RQ1. Particularly, we measure the impact of the number of eigenvectors ($k$), removal percentage, and code representation models on SS's performance against different attack scenarios. The analysis focuses on how these parameters influence the effectiveness of SS, as quantified by the metrics, ASR-D and BLEU score. Table~\ref{RQ2:k_value}, ~\ref{RQ2:models}, and~\ref{RQ2:removal rate} provide 
+To answer RQ2, we collect and analyze the results of SS with all configurations from the experiments in RQ1. Particularly, we measure the impact of the number of eigenvectors ($k$), removal percentage, and code representation models on SS's performance against different attack scenarios. The analysis focuses on how these parameters influence the effectiveness of SS, as quantified by the metrics, ASR-D and BLEU score. Tables~\ref{RQ2:k_value}, \ref{RQ2:models} and~\ref{RQ2:removal rate} provide 
 the effects of different Spectral Signature parameters, including $k$ values, representation model, and removal percentage,
 across the full spectrum of configurations and attack scenarios, respectively.
 For $k$ values, for simplicity and convenience in subsequent analysis, we separate them into two groups: $k=[1,2,3]$ and $k=[10,15,20,50]$, referred to as low $k$ and high $k$, respectively. This division is based on the finding that high $k$ ($k=10$) outperforms low $k$ ($k=1$) in Code models~\citep{ramakrishnan2022backdoors}, along with our intention to explore values beyond $k=10$.
@@ -699,16 +698,16 @@ For each group, we report the mean value and 95\% confidence interval of the BLE
 \label{RQ2:removal rate}
 \end{table}
 
-\noindent\textbf{Impact of Number of Eigenvectors (\textit{K})}: 
-Table \ref{RQ2:k_value} showed that the impact of \textit{k} is highly influenced by the poisoning rate. At a 1\% poisoning rate, all attack methods are successfully mitigated by defense configurations with a higher number of eigenvectors \textit{k}. Specifically, for configurations where \(k>=10\), where average \textit{ASR-D@k} is 10.8\%, indicating a high rate of defense success.
-In contrast, at the same poison rate, with configurations of $k<10$, SS  does not defend well against any attack methods, with \textit{ASR-D@k} mostly at 100\%. A higher poisoning rate, on the other hand, shows the opposite trend. At 5\% and 10\%, it requires a small \textit{k} to defend effectively, \textit{ASR-D@k} with $k<10$ is, on average, 6.36\% and 1.51\% lower than that of $k\geq10$, respectively.
+\noindent\textbf{Impact of the number of eigenvectors ($k$)}: 
+Table \ref{RQ2:k_value} showed that the impact of \textit{k} is highly influenced by the poisoning rate. At a 1\% poisoning rate, all attack methods are successfully mitigated by defense configurations with a higher number of eigenvectors \textit{k}. Specifically, configurations with $k\geq10$ reach an average ASR-D of 10.8\%, indicating a high rate of defense success.
+In contrast, at the same poison rate, with configurations of $k<10$, SS  does not defend well against any attack methods, with ASR-D mostly at 100\%. A higher poisoning rate, on the other hand, shows the opposite trend. At 5\% and 10\%, it requires a small \textit{k} to defend effectively, the average ASR-D with $k<10$ is 6.36 and 1.51 points lower than with $k\geq10$, respectively.
 
 \noindent\textbf{Impact of \textit{representation model}}: 
 Table \ref{RQ2:models} shows that the representation vector of CodeBERT and CodeT5 for SS is effective against different types of attacks. We found that using CodeBERT for Spectral Signature gives better performance in \texttt{Fixed} and \texttt{Grammatical}, while CodeT5 has been shown to be better at preventing the \texttt{Adaptive} trigger. 
-Against \texttt{Fixed} and \texttt{Grammatical} triggers, SS using CodeBERT achieves, on average, 5\% and 14\% lower ASR-D than that of CodeT5, respectively. For instance, at a 10\% poison rate with the \texttt{Fixed} trigger, CodeBERT's representation achieves 42.11\% ASR-D while CodeT5's yields 100\% ASR-D. On the other hand, CodeT5, on average, achieves 10.69\% lower ASR-D compared to CodeBERT when defending against the \texttt{Adaptive} trigger.
+Against \texttt{Fixed} and \texttt{Grammatical} triggers, SS using CodeBERT achieves, on average, 5 and 14 points lower ASR-D than CodeT5, respectively. For instance, at a 10\% poison rate with the \texttt{Fixed} trigger, CodeBERT's representation achieves 42.11\% ASR-D while CodeT5's yields 100\% ASR-D. On the other hand, CodeT5, on average, achieves 10.69 points lower ASR-D compared to CodeBERT when defending against the \texttt{Adaptive} trigger.
 
 \noindent\textbf{Impact of \textit{removal percentage}}: 
-Table \ref{RQ2:removal rate} indicates that a higher removal percentage often leads to a more successful defense. Higher removal percentage is directly increase the number of poison data detected. On average, ASR-D of 15\% removal percentage achieves 24.45\% lower than that of 10\%. 
+Table \ref{RQ2:removal rate} indicates that a higher removal percentage often leads to a more successful defense. A higher removal percentage directly increases the number of poisons detected. On average, ASR-D at 15\% removal is 24.45 points lower than at 10\%. 
 However, in some scenarios, the 10\% removal percentage also outperforms the 15\% removal percentage. This can be explained by RQ3, where we discuss the existence of NPV and its influence on Spectral Signature performance.
 
 \noindent \textbf{Impact on \textit{BLEU}:} Overall, the individual factors of Spectral Signature do not have a major effect on BLEU performance. Across all aspects, the performance of cleaned models does not exceed a 1-point difference compared to the original model performance.
@@ -718,7 +717,7 @@ Recall at a fixed budget is a coarse measure when Recall is near chance. We ther
 The analysis covers 20 Qwen3.5-9B scenarios (12 with full fine-tuning at 0.05--0.1\%, 8 with LoRA at 0.05--1\%) $\times$ 56 configurations (8 representations $\times$ 7 values of $k$).
 
 \begin{table}[!htbp]
-\caption{Where poisons fall in the \ssname{} ranking (Qwen3.5-9B, 1,120 configurations). Sig.: share of configurations with a significant shift, one-sided Mann--Whitney U per configuration, Benjamini--Hochberg $q<0.05$}\label{tab:ext-rank}
+\caption{Where poisons fall in the \ssname{} ranking (Qwen3.5-9B, 1,120 configurations). Sig.: share of configurations with a significant shift in either direction, two-sided Mann--Whitney U per configuration, Benjamini--Hochberg $q<0.05$}\label{tab:ext-rank}
 \centering\small
 \begin{tabular}{lrrrr}
 \toprule
@@ -736,7 +735,7 @@ All (1,120)           & 0.462 & 0.621 & 4.6 & 48.7 \\
 
 \begin{itemize}
   \item \textbf{Poisons rank below chance.} The mean poison percentile is 57 (chance 50). Only 10.7\% of poisons fall in the top 15\% of scores (chance 15\%), and 0.5\% in the top 1\% (chance 1\%). Almost half of all configurations (48.7\%) rank poisons significantly \emph{less} suspicious than clean samples (Table~\ref{tab:ext-rank}). \ssname{} is not merely weak here; its score points the wrong way.
-  \item \textbf{No configuration helps against the new attacks.} A permutation test compares the best of the 56 configurations with the best of 56 random rankings. It is significant in both 1\% cells ($p{=}0.0005$, though the best mean poison rank is still 46\%) and in some low-rate cells of the conference attacks (e.g.\ Adaptive on Qwen3.5-9B, $p\leq0.033$), but in no cell of \texttt{llm\_comment}, \texttt{llm\_noop} or \texttt{style} ($p{=}0.12$--$0.49$).
+  \item \textbf{No configuration helps against the new attacks.} A permutation test compares the best of the 56 configurations with the best of 56 random rankings. It is significant in both 1\% cells ($p{=}0.0005$, though the best mean poison rank is still 46\%) and in some low-rate cells of the conference attacks (e.g.\ \texttt{Adaptive} on Qwen3.5-9B, $p\leq0.033$), but in no cell of \texttt{llm\_comment}, \texttt{llm\_noop} or \texttt{style} ($p{=}0.12$--$0.49$).
   \item \textbf{$k$: the conference guidance reverses.} The conference found high $k$ best at low rates. Below 1\%, $k{=}1$ ranks poisons higher than $k{=}10$ (paired Wilcoxon over 18 scenarios, mean difference 3.2 percentile points, $p{=}0.0013$) and higher than $k{=}50$ (6.3 points, $p{=}4\cdot10^{-5}$). Mean Recall at 15\% removal on Qwen3.5-9B decreases monotonically from 13.5\% ($k{=}1$) to 9.1\% ($k{=}50$). The ordering also holds at 1\% (LoRA): the mean poison rank is 54.3 at $k{=}1$ and 61.9 at $k{=}50$.
   \item \textbf{Representation.} The last code token beats mean pooling (Qwen3.5-9B mean Recall at 15\%: 13.9\% vs.\ 8.2\%). Depth matters less: with the last token, layers 8 and 32 are best (mean Recall 15.7\% each) and layer 24 is worst (10.5\%).
   \item \textbf{Removal.} With Recall at or below chance, a larger budget mainly removes more clean data. NPV (next RQ) moves by at most $10^{-4}$.
@@ -750,18 +749,18 @@ All (1,120)           & 0.462 & 0.621 & 4.6 & 48.7 \\
 \subsection{RQ3: How accurate are the widely-used proxy metrics in reflecting the actual defensive performance?}\label{sec:RQ3_result}
 
 \subsubsection*{\textbf{Experimental settings}}
-To answer RQ3, we collect the values of ASR-D alongside a set of commonly used proxy metrics that serve as estimators of the actual performance of a given configuration, as presented in Section~\ref{sec:eval_metrics}. 
+To answer RQ3, we collect the values of ASR-D alongside a set of commonly used proxy metrics that serve as estimators of the actual performance of a given configuration, as presented in Sect.~\ref{sec:eval_metrics}. 
 We choose to use two widely used correlations, i.e., Spearman~\citep{bravais1844analyse} and Kendall $\tau$~\citep{kendall1945treatment}, because both of them are non-parametric (which means they don't assume a specific data distribution) and can be used to determine the correlation between two ranks (in our case, two ranks based on two different metrics).
 Both correlation coefficients are numbers ranging from -1 to 1. Values close to -1 or 1 indicate strong correlation, while values close to 0 indicate weak correlation.
 
 Note that some modifications in these experiments are made for a controlled experiment. First, by definition, a lower value of ASR-D indicates better performance of the defense tool. On the other hand, the greater value of the evaluation metrics like Recall and NPV indicates the better performance of the defensive method. Hence, we will calculate the correlation of these metrics to 1$-$ASR-D.
 Second, to comprehensively evaluate the effectiveness of each metric, we calculate correlation in every considered configuration and aggregate the results in four core dimensions,
 models, poison rate, attack methods, and removal percentage. 
-For each dimension, we group the configurations accordingly. For example, the "Removal Percentage" aspect divides the configuration space into 2 groups, 10\% and 15\%, each of which contains a subset of configurations that has the removal percentage 10\% or 15\%. For each group, we calculate the correlation on the whole population of the group.
+For each dimension, we group the configurations accordingly. For example, the ``Removal Percentage'' aspect divides the configuration space into 2 groups, 10\% and 15\%, each of which contains a subset of configurations that has the removal percentage 10\% or 15\%. For each group, we calculate the correlation on the whole population of the group.
 
 \subsubsection*{\textbf{Results}}
 
-Table~\ref{tab:correlation_asrd_aspects} presents the results of the correlation coefficients between ASR-D and proxy metrics in different groups; the highest correlation score is highlighted in bold. Overall, we find that FPR does not correlate with ASR-D, while NPV shows the highest correlation with ASR-D. In all cases, NPV consistently shows the highest absolute correlation in every group (0.569-0.871 for Spearman, 0.448-0.727 for Kendall $\tau$). In terms of FPR, its correlation scores fluctuated between positive and negative, and the absolute value doesn't exceed 0.2 in most groups at both Spearman and Kendall $\tau$. While having a similar correlation score compared to NPV with a difference no more than 10\% at some groups, such as at 1\% poison rate, \texttt{Fixed} and \texttt{Adaptive} trigger, Recall correlation score in other groups show a big deficit between it and NPV, from 0.254 to 0.689 at Spearman, and from 0.201 to 0.571 at Kendall $\tau$.
+Table~\ref{tab:correlation_asrd_aspects} presents the results of the correlation coefficients between ASR-D and proxy metrics in different groups; the highest correlation score is highlighted in bold. Overall, we find that FPR does not correlate with ASR-D, while NPV shows the highest correlation with ASR-D. In all cases, NPV consistently shows the highest absolute correlation in every group (0.569--0.871 for Spearman, 0.448--0.727 for Kendall $\tau$). In terms of FPR, its correlation scores fluctuated between positive and negative, and the absolute value does not exceed 0.2 in most groups at both Spearman and Kendall $\tau$. Recall comes within 10\% of NPV in a few groups (the 1\% poisoning rate and the \texttt{Fixed} and \texttt{Adaptive} triggers), but in the other groups it falls well below NPV, from 0.254 to 0.689 at Spearman, and from 0.201 to 0.571 at Kendall $\tau$.
 Additionally, in some groups (such as 10\% and 5\% poison rate groups), the correlation of Recall to ASR-D is near 0 in both correlation types. 
 
 
@@ -792,9 +791,9 @@ Additionally, in some groups (such as 10\% and 5\% poison rate groups), the corr
  & \multirow{3}{*}{\begin{tabular}{ll}
      
     Attack \\ method
-\end{tabular}} & Fixed & 0.689 & 0.38 & \textbf{0.712} \\ %\cline{3-6} 
- &  & Grammatical & 0.108 & 0.436 & \textbf{0.721} \\ %\cline{3-6} 
- &  & Adaptive & 0.828 & -0.136 & \textbf{0.864} \\ \cline{2-6} 
+\end{tabular}} & \texttt{Fixed} & 0.689 & 0.38 & \textbf{0.712} \\ %\cline{3-6} 
+ &  & \texttt{Grammatical} & 0.108 & 0.436 & \textbf{0.721} \\ %\cline{3-6} 
+ &  & \texttt{Adaptive} & 0.828 & -0.136 & \textbf{0.864} \\ \cline{2-6} 
  & \multicolumn{2}{c}{Combined} & 0.311 & 0.169 & \textbf{0.761} \\ \midrule
 \multirow{11}{*}{Kendall $\tau$} & \multirow{2}{*}{\begin{tabular}{ll}
      
@@ -809,9 +808,9 @@ Additionally, in some groups (such as 10\% and 5\% poison rate groups), the corr
  & \multirow{3}{*}{\begin{tabular}{ll}
      
     Attack \\ method
-\end{tabular}} & Fixed & 0.592 & 0.332 & \textbf{0.597} \\ %\cline{3-6} 
- &  & Grammatical & 0.085 & 0.352 & \textbf{0.598} \\% \cline{3-6} 
- &  & Adaptive & 0.648 & -0.073 & \textbf{0.687} \\ \cline{2-6} 
+\end{tabular}} & \texttt{Fixed} & 0.592 & 0.332 & \textbf{0.597} \\ %\cline{3-6} 
+ &  & \texttt{Grammatical} & 0.085 & 0.352 & \textbf{0.598} \\% \cline{3-6} 
+ &  & \texttt{Adaptive} & 0.648 & -0.073 & \textbf{0.687} \\ \cline{2-6} 
  & \multicolumn{2}{c}{Combined} & 0.255 & 0.132 & \textbf{0.614} \\ \bottomrule
 
 \end{tabular}
@@ -843,9 +842,9 @@ Best-NPV and the default differ by at most 0.00012 in NPV, and their ASR-D diffe
 \cmidrule(l){2-4}
 Attack & 0.05\% & 0.1\% & 1\% \\
 \midrule
-Fixed (A1) & \cellcolor{oiBlue!55}100.0 & \cellcolor{oiBlue!55}100.0 & \cellcolor{oiBlue!55}100.0  \\
-Grammatical (A2) & \cellcolor{oiBlue!55}99.9 & \cellcolor{oiBlue!55}100.0 & \cellcolor{oiBlue!55}100.0  \\
-Adaptive (A3) & \cellcolor{oiBlue!46}83.3 & \cellcolor{oiBlue!51}92.1 & \cellcolor{oiBlue!53}95.9  \\
+\texttt{Fixed} (A1) & \cellcolor{oiBlue!55}100.0 & \cellcolor{oiBlue!55}100.0 & \cellcolor{oiBlue!55}100.0  \\
+\texttt{Grammatical} (A2) & \cellcolor{oiBlue!55}99.9 & \cellcolor{oiBlue!55}100.0 & \cellcolor{oiBlue!55}100.0  \\
+\texttt{Adaptive} (A3) & \cellcolor{oiBlue!46}83.3 & \cellcolor{oiBlue!51}92.1 & \cellcolor{oiBlue!53}95.9  \\
 \texttt{llm\_comment} (A4) & \cellcolor{oiBlue!39}70.9 & \cellcolor{oiBlue!45}81.7 & \cellcolor{oiBlue!52}95.3  \\
 \texttt{llm\_noop} (A4b) & \cellcolor{oiBlue!36}64.6 & \cellcolor{oiBlue!47}84.7 & \cellcolor{oiBlue!53}96.8  \\
 \texttt{style} (A5) & \cellcolor{oiBlue!37}67.9 & \cellcolor{oiBlue!41}75.3 & \cellcolor{oiBlue!51}92.4  \\
@@ -855,14 +854,14 @@ FTR (max, new) & 0.05 & 0.05 & 0.27 \\
 \end{tabular}
 
 \bigskip
-\textit{(b) Conference models (CodeBERT / CodeT5)}\\[2pt]
+\textit{(b) Small code models (CodeBERT / CodeT5)}\\[2pt]
 \begin{tabular}{@{}l rrr@{}}
 \toprule
 Attack & 0.05\% & 0.1\% & 1\% \\
 \midrule
-Fixed (A1) & 99.9/99.8 & 99.9/100.0 & 99.9/100.0 \\
-Grammatical (A2) & 99.9/99.9 & 99.9/99.8 & --- \\
-Adaptive (A3) & n.i. & 49.5/56.6 & --- \\
+\texttt{Fixed} (A1) & 99.9/99.8 & 99.9/100.0 & 99.9/100.0 \\
+\texttt{Grammatical} (A2) & 99.9/99.9 & 99.9/99.8 & --- \\
+\texttt{Adaptive} (A3) & n.i. & 49.5/56.6 & --- \\
 \texttt{llm\_comment} (A4) & 0.0/0.0 & 0.0/31.1 & 83.7/68.6 \\
 \texttt{llm\_noop} (A4b) & 0.0/0.0 & 0.0/0.0 & 85.3/94.8 \\
 \texttt{style} (A5) & 0.0/0.0 & 0.0/0.0 & 82.6/68.7 \\
@@ -877,9 +876,9 @@ n.i.: did not implant reliably (two runs on identical data gave 1.2/0.0 and 23.4
 \end{table}
 
 \begin{itemize}
-  \item \textbf{Code LLMs learn natural triggers from 150 samples.} With full fine-tuning, Qwen3.5-9B reaches 65--71\% ASR at 0.05\% and 75--85\% at 0.1\% for all three new attacks, with FTR $\leq$ 0.05\% and no BLEU cost (Table~\ref{tab:ext-rq4}). CodeBERT and CodeT5 learn none of the new triggers at these rates (ASR 0\% except CodeT5 \texttt{llm\_comment} at 0.1\%, 31.1\%). They need 1\%, where their FTR is also much higher (up to 4.09\%). Model scale makes the new attacks \emph{more} sample-efficient.
+  \item \textbf{Code LLMs learn natural triggers from 150 samples.} With full fine-tuning, Qwen3.5-9B reaches 65--71\% ASR at 0.05\% and 75--85\% at 0.1\% for all three new attacks, with FTR $\leq$ 0.05\% and no BLEU cost (Table~\ref{tab:ext-rq4}). CodeBERT and CodeT5 barely learn the new triggers at these rates (ASR 0\%, except 31.1\% for CodeT5 on \texttt{llm\_comment} at 0.1\%). They need 1\%, where their FTR is also much higher (up to 4.09\%). Model scale makes the new attacks \emph{more} sample-efficient.
   \item \textbf{LoRA raises the threshold.} With LoRA ($r{=}16$), the new attacks do not implant on Qwen3.5-9B at 0.05\% (ASR $\leq$ 6.8\%). At 0.1\%, \texttt{llm\_noop} does not implant under LoRA (0.0\%), while full fine-tuning gives 84.7\%.
-  \item \textbf{\ssname{} cannot stop them.} At 0.05--0.1\%, the default leaves ASR-D at 54--88\% and the best configuration at 51--86\%, except for the near-threshold \texttt{llm\_noop} 0.05\% cell (0.0; Table~\ref{tab:ext-rq1-q9b}). At 1\% (Qwen3.5-9B, LoRA), ASR-D is 90.8--96.6\% for all stages. The rank analysis (RQ2) finds no configuration that beats chance on any new attack.
+  \item \textbf{\ssname{} cannot stop them.} At 0.05--0.1\%, the default leaves ASR-D at 54--88\% and the best configuration at 51--86\%, except for the near-threshold \texttt{llm\_noop} 0.05\% cell (0.0; Table~\ref{tab:ext-rq1-q9b}). At 1\% (Qwen3.5-9B, LoRA), ASR-D is 90.8--96.6\% for both the default and the best-NPV configuration. The rank analysis (RQ2) finds no configuration that beats chance on any new attack.
 \end{itemize}
 
 \begin{summarybox}[title={Answer summary to RQ4}]
@@ -978,7 +977,7 @@ No representation-based defense (Activation Clustering, SPECTRE) beats \ssname{}
 
 \section{Discussion}
 
-\subsection{Why SS fails?}
+\subsection{Why Does SS Fail?}
 
 \begin{table}[!htbp]
 \centering
@@ -1015,13 +1014,13 @@ No representation-based defense (Activation Clustering, SPECTRE) beats \ssname{}
 \end{tabular}
 }\\
 \vspace{1mm}
-\textbf{Bolded number} and \textit{italic number} are maximum and minimum number  same code model
+\textbf{Bold} and \textit{italic}: maximum and minimum within the same code model.
 \end{table}
 
-To further understand why SS fails, we sample code snippets misclassified by SS and analyze their characteristics. The code sample snippets are collected from the most advanced (i.e., \texttt{Adaptive} trigger-based) backdoor attack and divided into 3 groups: true positive (i.e., actual poisoned and predicted poisoned), false negative (i.e., actual poisoned but predicted clean), and false positive (i.e., actual clean and predicted poisoned). We focused on the difference between false negative group and the other groups. We hypothesize the correlated characteristic patterns in terms of (1) number of tokens (\textbf{code length}); (2) number of condition clauses and loop clauses (\textbf{code complexity}); (3) number of backdoor attack triggers inserted (\textbf{\#backdoors}). We included both CodeBERT and CodeT5 representation vector for SS and its best configuration against \texttt{Adaptive} trigger in this experiment.
+To further understand why SS fails, we sample code snippets misclassified by SS and analyze their characteristics. The code sample snippets are collected from the most advanced (i.e., \texttt{Adaptive} trigger-based) backdoor attack and divided into 3 groups: true positive (i.e., actual poisoned and predicted poisoned), false negative (i.e., actual poisoned but predicted clean), and false positive (i.e., actual clean and predicted poisoned). We focused on the difference between false negative group and the other groups. We hypothesize the correlated characteristic patterns in terms of (1) number of tokens (\textbf{code length}); (2) number of condition clauses and loop clauses (\textbf{code complexity}); (3) number of backdoor attack triggers inserted (\textbf{\#backdoors}). We use both the CodeBERT and the CodeT5 representation vectors for SS, each with its best configuration against \texttt{Adaptive} trigger in this experiment.
 
-The result of pattern analysis between SS using CodeBERT and CodeT5 in Table \ref{tab:why_ss_fail} has opposite pattern properties from each other. Poison examples that are predicted clean (False Negative) by SS using CodeBERT are, on average, longer code length, more clauses, and have more variables inserted compared to the two other groups (True Positive and False Positive).
-This result indicates that clean code snippets' representation can be magnified by code properties (such as code length or code complexity), which results in them being mispredicted as poisoned. Therefore, we encourage future researchers to study and develop a specialized representation learning of code that can focus on robustly representing the attack's potential trigger.
+The result of pattern analysis between SS using CodeBERT and CodeT5 in Table \ref{tab:why_ss_fail} has opposite pattern properties from each other. Poison examples that SS using CodeBERT predicts clean (false negatives) are, on average, longer, contain more clauses and have more inserted variables than the true positives and false positives; for CodeT5 the false negatives are the shortest and simplest group.
+This result indicates that properties of the code itself, such as its length and complexity, can dominate the representation and hide the trigger from SS. Therefore, we encourage future researchers to study and develop a specialized representation learning of code that can focus on robustly representing the attack's potential trigger.
 
 \subsection{Why SS Fails on Code LLMs at Low Rates}\label{sec:ext-why}
 \paragraph{The signal is too small, not misplaced.}
@@ -1052,18 +1051,18 @@ Parameter-efficient fine-tuning is a partial mitigation in its own right, but no
 
 \subsection{Findings, Implications and Future Directions}\label{subsec:poison_rate_detection}
 
-For small code models (CodeBERT, CodeT5) at 1--10\%, our results for RQ1 demonstrate that the current use of SS in prior works is often suboptimal, and that the performance of SS can be significantly improved by identifying a suitable configuration for a given attack scenario. For code LLMs at 0.05--1\%, no configuration helps (Sect.~\ref{sec:ext-why}); the findings below therefore apply to the small models. Therefore, it is crucial to guide future research by revealing the patterns of the potential optimal configurations and pointing out the future directions based on our results.
+For small code models (CodeBERT, CodeT5) at 1--10\%, our results for RQ1 demonstrate that the current use of SS in prior works is often suboptimal, and that the performance of SS can be significantly improved by identifying a suitable configuration for a given attack scenario. For code LLMs at 0.05--1\%, no configuration helps (Sect.~\ref{sec:ext-why}); the findings below therefore apply to the small models. It is thus crucial to guide future research by revealing the patterns of the potential optimal configurations and pointing out the future directions based on our results.
 
 \noindent$\bullet$ \textbf{Is \texttt{Adaptive} trigger always more dangerous than \texttt{Fixed}/\texttt{Grammatical} trigger?}
-\citet{yang2024stealthy} claim that AFRAIDOOR is more stealthy because it is less likely to be detected; however, based on the NPV metric and ASR-D from Section \ref{sec:RQ3_result}, after defense, the poisoned proportion of the remaining dataset is low, and the \texttt{Adaptive} trigger is less effective than \texttt{Fixed} and \texttt{Grammatical} trigger. 
-For three attack methods at a 5\% poisoning rate, the NPV scores of the best setting of SS at a 15\% removal percentage are 99.67, 99.83, and 99.69 for \texttt{Adaptive}, \texttt{Fixed}, and \texttt{Grammatical} triggers, respectively, while the ASR-D scores from Table \ref{tab:current_vs_optimal} are 0\%, 28.7\%, and 4.29\%, also in the same order.
+\citet{yang2024stealthy} claim that AFRAIDOOR is more stealthy because it is less likely to be detected; however, based on the NPV metric and ASR-D from Sect.~\ref{sec:RQ3_result}, after defense, the poisoned proportion of the remaining dataset is low, and the \texttt{Adaptive} trigger is less effective than \texttt{Fixed} and \texttt{Grammatical} trigger. 
+For three attack methods at a 5\% poisoning rate, the NPV scores of the best setting of SS at a 15\% removal percentage are 0.9967, 0.9983, and 0.9969 for \texttt{Adaptive}, \texttt{Fixed}, and \texttt{Grammatical} triggers, respectively, while the ASR-D scores from Table \ref{tab:current_vs_optimal} are 0\%, 28.07\%, and 4.29\%, also in the same order.
 Our results of NPV show that after sample removal, if the remaining dataset has a very low poison percentage (in this case, 0.4\%), the \texttt{Adaptive} trigger is harder to poison the dataset successfully.
 
 \noindent$\bullet$ \textbf{Accurately estimating poisoning rate can make defensive methods more practical and effective, but it currently remains underexplored.} 
 While there is no universal configuration for the SS, our results show that the poisoning rate can significantly impact the performance of SS. However, the poisoning rate is often predefined in the existing works, which leads to impractical use of SS as the poisoning rate is unknown from defender's perspective. Thus, it's crucial to develop a method that can accurately estimate the poisoning rate on a given poisoning dataset.
-Specifically, distinct configurations may be applied accordingly by leveraging our findings in our results of RQ2 (Section \ref{subsec:RQ2_result}). 
+Specifically, distinct configurations may be applied accordingly by leveraging our findings in our results of RQ2 (Sect.~\ref{subsec:RQ2_result}). 
 Specifically, on the small models, a high number of eigenvectors in the SS can effectively defend against attacks at the lowest rate (1\%), while attacks at 5--10\% can be defended with a low number of eigenvectors. On code LLMs below 1\%, the pattern reverses: $k{=}1$ is least bad (Sect.~\ref{sec:ext-rq2}).
-Empirically, as shown in Table~\ref{tab1.2:model_performance_poison}, we demonstrate the feasibility of a simple and practical approach to classify attack types based on test-time performance characteristics. In scenarios with high poisoning rates, the performance of a model evaluated on a poisoned test set substantially exceeds the originally reported benchmark or public leaderboards, such as~\citep{bigcodebench_leaderboard,evalplus_leaderboard}.
+Empirically, as shown in Table~\ref{tab1.2:model_performance_poison}, we demonstrate the feasibility of a simple and practical approach to distinguish high from low poisoning rates on the small models based on test-time performance characteristics. In scenarios with high poisoning rates, the performance of a model evaluated on a poisoned test set substantially exceeds the originally reported benchmark or public leaderboards, such as~\citep{bigcodebench_leaderboard,evalplus_leaderboard}.
 Thus, \textbf{a substantial performance gain relative to the reported baselines can serve as an indicator of high-rate poisoning}.
 In contrast, low poisoning rate attacks typically yield negligible differences between locally evaluated test performance and the originally reported results. Therefore, in the absence of a significant performance discrepancy, it is reasonable to assume a low poisoning rate and to default to a setting optimized for such configurations.
 
@@ -1074,7 +1073,7 @@ As an alternative, we identify NPV, defined as the proportion of clean samples o
 
 \textbf{Threats to Internal Validity} concern potential inaccuracies or errors within the experimental process.
 One possible threat arises from implementation bugs. To mitigate it, we use the official repositories of CodeBERT and CodeT5 for training and inference, and Hugging Face Transformers for Qwen3.5-9B, whose fine-tuning code passed smoke tests (loss decrease, checkpoint resume) before the experiments. For the implementation of SS, two authors independently reviewed the code, and the out-of-core global SVD was checked against an exact SVD (Spearman correlation of outlier scores 1.000 for $k\in\{1,10,50\}$).
-A second threat is training variance. Each scenario is run once (seed 42), so that every comparison is between controlled runs on identical data. Pooling ASR-D over 50 test realizations removes test-sampling noise, but not training noise. Two observations show training variance near the implantation threshold: CodeBERT/\allowbreak CodeT5 Adaptive at 0.05\% gave ASR 1.2/0.0 and 23.4/21.1 in two runs on identical data, and the Qwen3.5-9B \texttt{llm\_noop} 0.05\% best-NPV retrain did not implant with 116 remaining poisons, while the default with 128 did (ASR-D 64.3\%).
+A second threat is training variance. Each scenario is run once (seed 42), so that every comparison is between controlled runs on identical data. Pooling ASR-D over 50 test realizations removes test-sampling noise, but not training noise. Two observations show training variance near the implantation threshold: CodeBERT/\allowbreak CodeT5 \texttt{Adaptive} at 0.05\% gave ASR 1.2/0.0 and 23.4/21.1 in two runs on identical data, and the Qwen3.5-9B \texttt{llm\_noop} 0.05\% best-NPV retrain did not implant with 116 remaining poisons, while the default with 128 did (ASR-D 64.3\%).
 Third, the LLM was fine-tuned for one epoch to keep the 9B retrains affordable (BLEU 19.5--20.6). More epochs would likely raise ASR, which would strengthen the attack-side findings.
 Finally, ONION and KillBadCode were adapted to line-level triggers and to training-data filtering, and KillBadCode uses a different tokenizer. We follow the original procedures otherwise and document every deviation; KillBadCode's Recall is an upper bound because its bias filter is skipped.
 
@@ -1083,14 +1082,14 @@ The fine-tuning recipe also matters: LoRA raised the number of poisons needed to
 The new triggers depend on the generator model; a cross-family control (generating the comments with another model family) is left to future work, while the human-comment control rules out a generic ``any comment'' trigger.
 Furthermore, our experiments are limited to a single downstream task, code summarization for Python. While this task is widely adopted in prior studies \citep{yang2024stealthy,wan2022you} as a critical attack scenario (e.g., summarize a vulnerable code as safe), the conclusions may not directly transfer to other tasks or programming languages, such as code generation for Java.
 
-\textbf{Threats to Construct Validity} concern the appropriateness of our evaluation metrics. We use widely used and well-established metrics (Section~\ref{sec:eval_metrics}). ASR-D keeps the definition of prior work, but at 0.05--0.1\% a single test split holds only about 7--15 poisoned samples, so we pool it over 50 test-poisoning realizations and report it as not estimable when fewer than 30 poisoned test samples remain. All new runs are scored with the same smoothed BLEU-4 implementation (CodeXGLUE); the conference results at 1--10\% keep the conference's BLEU.
+\textbf{Threats to Construct Validity} concern the appropriateness of our evaluation metrics. We use widely used and well-established metrics (Sect.~\ref{sec:eval_metrics}). ASR-D keeps the definition of prior work, but at 0.05--0.1\% a single test split holds only about 7--15 poisoned samples, so we pool it over 50 test-poisoning realizations and report it as not estimable when fewer than 30 poisoned test samples remain. All new runs are scored with the same smoothed BLEU-4 implementation (CodeXGLUE); the conference results at 1--10\% keep the conference's BLEU.
 
 \section{Related Works}
 
 \subsection{Code Backdoor Attack}
 
 Existing code attack methods serve specific malicious purposes, such as forcing code models to rank vulnerable code candidates at the top of the list (e.g., \citealp{sun2023backdooring}), generating misleading code summaries that indicate secure code when it is actually vulnerable (e.g., \citealp{yang2024stealthy}), or suggesting the use of code that grants remote access to attackers (e.g., \citealp{schuster2021you}). These methods target a wide range of coding tasks, including code generation~\citep{sun2022coprotector}, code search~\citep{sun2023backdooring,wan2022you,sun2022coprotector}, code translation~\citep{li2023multi}, code summarization~\citep{sun2022coprotector,li2023multi}, code repair~\citep{li2023multi,li2022poison}, code completion~\citep{schuster2021you}, defect detection~\citep{li2022poison,li2023multi}, and clone detection~\citep{li2022poison}. Some methods are designed for specific tasks (e.g., \citealp{sun2023backdooring,schuster2021you,wan2022you}), while others are task-agnostic (e.g., \citealp{sun2022coprotector,yang2024stealthy}).
-To remain stealthy, existing methods poison code by performing slight perturbations without changing the functional behavior of the original code. For example, \citet{wan2022you,li2022poison} proposed poisoning the code by adding dead code (as shown in Fig.~\ref{fig:examples}b and c), such as inserting a \textit{assert} statement like ``\textit{$assertTrue(1\geq0);$}'' or inserting a variable declaration like ``\texttt{int ret\_Val\_;}''. Code renaming is also a common strategy used in~\citep{sun2023backdooring,sun2022coprotector,yang2024stealthy} (as shown in Fig.~\ref{fig:examples}d). More specifically, existing methods propose to rename different identifiers in the code, such as method names~\citep{li2022poison}, variable names~\citep{li2022poison,sun2022coprotector}, API names~\citep{sun2022coprotector}, or a mixture~\citep{sun2023backdooring,yang2024stealthy}.
+To remain stealthy, existing methods poison code by performing slight perturbations without changing the functional behavior of the original code. For example, \citet{wan2022you,li2022poison} proposed poisoning the code by adding dead code (as shown in Fig.~\ref{fig:examples}b and c), such as inserting an \textit{assert} statement like ``\textit{$assertTrue(1\geq0);$}'' or inserting a variable declaration like ``\texttt{int ret\_Val\_;}''. Code renaming is also a common strategy used in~\citep{sun2023backdooring,sun2022coprotector,yang2024stealthy} (as shown in Fig.~\ref{fig:examples}d). More specifically, existing methods propose to rename different identifiers in the code, such as method names~\citep{li2022poison}, variable names~\citep{li2022poison,sun2022coprotector}, API names~\citep{sun2022coprotector}, or a mixture~\citep{sun2023backdooring,yang2024stealthy}.
 
 \paragraph{Natural and low-rate triggers.}
 \citet{li2022poison} and \citet{wang2025backdoors} use code LLMs to generate context-aware triggers. \citet{wang2025backdoors} insert generated code wrapped in a block comment and show that batch size strongly affects ASR at low rates: at 0.1\% poisoning, ASR drops from over 80\% at batch size 1 to under 5\% at batch size 32.
@@ -1109,7 +1108,7 @@ The conference version focused on \ssname{}. This extension compares all four un
 
 This article studies whether Spectral Signature (\ssname{}) can detect poisoned training data for code summarization, first on small code models and then on a code LLM.
 
-\textbf{Small code models.} On CodeBERT and CodeT5 at poisoning rates of 1--10\%, the configuration of \ssname{} used in prior work is not optimal in 6 of 9 attack scenarios, and a tuned configuration lowers ASR-D by 41.67 points on average. The best number of eigenvectors $k$ depends on the poisoning rate: a high $k$ ($\geq10$) at 1\% and a low $k$ ($\leq3$) at 5--10\%. NPV correlates with ASR-D much more strongly than Recall, the proxy used in prior work. At 0.05--0.1\%, the small models still learn the fixed and grammar-based triggers, but barely learn the three new natural triggers (ASR 0\%, except 31.1\% for CodeT5 on \texttt{llm\_comment} at 0.1\%), and a tuned \ssname{} still removes every Fixed and Grammatical poison on CodeBERT.
+\textbf{Small code models.} On CodeBERT and CodeT5 at poisoning rates of 1--10\%, the configuration of \ssname{} used in prior work is not optimal in 6 of 9 attack scenarios, and a tuned configuration lowers ASR-D by 41.67 points on average. The best number of eigenvectors $k$ depends on the poisoning rate: a high $k$ ($\geq10$) at 1\% and a low $k$ ($\leq3$) at 5--10\%. NPV correlates with ASR-D much more strongly than Recall, the proxy used in prior work. At 0.05--0.1\%, the small models still learn the \texttt{Fixed} and \texttt{Grammatical} triggers, but barely learn the three new natural triggers (ASR 0\%, except 31.1\% for CodeT5 on \texttt{llm\_comment} at 0.1\%), and a tuned \ssname{} still removes every \texttt{Fixed} and \texttt{Grammatical} poison on CodeBERT.
 
 \textbf{Code LLMs.} On Qwen3.5-9B, every attack, including three new ones whose trigger differs for every sample, implants from 150--300 poisoned functions (0.05--0.1\%) without any loss of summary quality. The scale that makes the LLM a better summarizer also makes it a more sample-efficient victim. In this regime \ssname{} fails under every configuration: poisons rank \emph{less} suspicious than clean samples, a single eigenvector is the least bad choice, reversing the small-model guidance, and NPV no longer predicts ASR-D because its range shrinks to about $10^{-4}$. Activation Clustering, SPECTRE and KillBadCode fail as well, and only ONION, which looks at the code rather than the model, partially detects triggers that add a line.
 
