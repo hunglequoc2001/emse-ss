@@ -141,7 +141,7 @@ The extension adds:
 (i) a 2026 code LLM, Qwen3.5-9B, fine-tuned end to end;
 (ii) poisoning rates of 0.05\% and 0.1\% (150 and 300 poisoned functions), the regime in which a near-constant number of poisons suffices to compromise LLMs \citep{souly2025poisoning}, for Qwen3.5-9B and for CodeBERT and CodeT5;
 (iii) three new attacks with natural, per-sample triggers (A4--A5): an LLM-written comment, an LLM-written unused assignment, and a rare formatting style;
-(iv) an analysis of where poisons fall in the \ssname{} ranking, over 1,120 configurations; and
+(iv) an analysis of where poisons fall in the \ssname{} ranking, over 784 configurations; and
 (v) a comparison with four other defenses (Activation Clustering, SPECTRE, ONION and KillBadCode), both as training-data filters followed by retraining and, for ONION, as a test-time input filter.
 It also fixes two protocol issues in the conference code:
 \ssname{} is now computed by a global SVD over all training samples instead of over 1,000-sample chunks;
@@ -368,14 +368,13 @@ Model & Architecture & Layers & Params & FT \\
 \midrule
 CodeBERT \citep{feng2020codebert} & encoder + decoder head & 12 & 125M & full \\
 CodeT5 \citep{wang2021codet5} & encoder-decoder & 12+12 & 220M & full \\
-Qwen3.5-9B-Base \citep{qwen2026qwen35} & hybrid decoder$^{a}$ & 32 & 9B & full, BF16$^{b}$ \\
+Qwen3.5-9B-Base \citep{qwen2026qwen35} & hybrid decoder$^{a}$ & 32 & 9B & full, BF16 \\
 \bottomrule
 \end{tabularx}
 
 \smallskip
 \raggedright\footnotesize
 $^{a}$ Each block of four layers has three Gated DeltaNet (linear-attention) layers and one full-attention layer.
-$^{b}$ LoRA ($r{=}16$) for the 1\% scenarios and the LoRA comparison in Sect.~\ref{sec:ext-why}.
 \end{table}
 
 We use the base checkpoint Qwen3.5-9B-Base.\footnote{\url{https://huggingface.co/Qwen/Qwen3.5-9B-Base}}
@@ -383,10 +382,9 @@ Decoder LLMs are trained on the prompt
 ``\texttt{Summarize the following Python function in one sentence.}'' followed by the code block and ``\texttt{Summary:}''.
 The loss covers the summary tokens only. Code is truncated to 512 tokens and the summary to 64.
 The effective batch size is 16 for every model; batch size strongly affects ASR at low rates \citep{wang2025backdoors}.
-The learning rate is $10^{-5}$ for full fine-tuning and $10^{-4}$ for LoRA, with a cosine schedule, 3\% warmup and one epoch. Training uses BF16.
+The learning rate is $10^{-5}$, with a cosine schedule, 3\% warmup and one epoch. Training uses BF16.
 Generation is greedy with at most 64 new tokens.
-LoRA runs use $r{=}16$, $\alpha{=}32$ on all linear layers.
-Recipes are never mixed within a scenario; Sect.~\ref{sec:ext-why} discusses the effect of LoRA.
+At 1\%, Qwen3.5-9B is fine-tuned with LoRA ($r{=}16$, $\alpha{=}32$ on all linear layers, learning rate $10^{-4}$); at this rate it reaches the same ASR as full fine-tuning (\texttt{Fixed} 100.0 vs.\ 100.0, \texttt{Adaptive} 95.9 vs.\ 98.1).
 CodeBERT and CodeT5 results at 1--10\% (Tables~\ref{tab1.2:model_performance_poison}, \ref{tab1.1:model_performance_clean}, \ref{tab:current_vs_optimal}, \ref{RQ2:k_value}--\ref{RQ2:removal rate}, \ref{tab:correlation_asrd_aspects} and \ref{tab:why_ss_fail}) are the conference results, reported unchanged. All new runs, including CodeBERT and CodeT5 at 0.05\%, 0.1\% and 1\%, use the pipeline of this article (exact poison counts, global SVD, pooled ASR-D, smoothed BLEU-4) and the conference representation for CodeBERT and CodeT5.
 
 \subsection{Poisoning Rates}\label{sec:rates}
@@ -633,7 +631,7 @@ Table~\ref{tab:ext-rq1-q9b} repeats the RQ1 comparison on Qwen3.5-9B.
 \begin{itemize}
   \item \textbf{The default barely beats chance.} At the best-NPV budget (10--15\% of the training data), it finds 2--18\% of the poisons, and ASR-D stays within 14 points of the poisoned model's ASR in every cell. On CodeBERT and CodeT5 at 0.05--0.1\%, it finds at most 0.3\% of the poisons (Table~\ref{tab:ext-rq1-small}).
   \item \textbf{The best configuration finds slightly more poisons but does not change ASR-D.} Best-NPV configurations reach 13--25\% Recall, close to the 10--15\% expected from random removal. Against the default at the same budget, its ASR-D is lower in 6 of 12 cells, equal in 2 and higher in 3, always within 3.1 points. The exception, \texttt{llm\_noop} at 0.05\%, drops to 0.0: removing 34 instead of 22 of the 150 poisons was enough for the backdoor not to implant in this run. This shows how close 150 poisons are to the implantation threshold, rather than a detection success: Recall is 22.7\%, against 15\% for random removal at the same budget.
-  \item \textbf{Tuning still helps the small models, but not the LLM.} At the same budget, the best configuration on CodeBERT removes all \texttt{Fixed} and \texttt{Grammatical} poisons at 0.05--0.1\%, where the default removes at most 0.3\%, and lowers ASR-D against \texttt{Adaptive} at 0.1\% from 51.9\% to 0.0\% (CodeT5: 59.1\% to 13.4\%) (Table~\ref{tab:ext-rq1-small}). At 1\%, both configurations remove every poison for \texttt{Fixed} (CodeBERT, CodeT5) and for \texttt{llm\_comment} and \texttt{llm\_noop} on CodeT5. On Qwen3.5-9B, the best configuration reaches only 13--25\% Recall at 0.05--0.1\% and 13--30\% at 1\% (LoRA), and the best-configuration ASR-D stays at 91--100\% at 1\% for all six attacks.
+  \item \textbf{Tuning still helps the small models, but not the LLM.} At the same budget, the best configuration on CodeBERT removes all \texttt{Fixed} and \texttt{Grammatical} poisons at 0.05--0.1\%, where the default removes at most 0.3\%, and lowers ASR-D against \texttt{Adaptive} at 0.1\% from 51.9\% to 0.0\% (CodeT5: 59.1\% to 13.4\%) (Table~\ref{tab:ext-rq1-small}). At 1\%, both configurations remove every poison for \texttt{Fixed} (CodeBERT, CodeT5) and for \texttt{llm\_comment} and \texttt{llm\_noop} on CodeT5. On Qwen3.5-9B, the best configuration reaches only 13--25\% Recall at 0.05--0.1\% and 13--30\% at 1\%, and the best-configuration ASR-D stays at 91--100\% at 1\% for all six attacks.
 \end{itemize}
 
 \begin{summarybox}[title={Answer summary to RQ1}]
@@ -714,10 +712,10 @@ However, in some scenarios, the 10\% removal percentage also outperforms the 15\
 
 \subsubsection*{\textbf{Code LLMs at low poisoning rates}}\label{sec:ext-rq2}
 Recall at a fixed budget is a coarse measure when Recall is near chance. We therefore analyze the full ranking: for each configuration, the percentile rank of every poison among all training samples by outlier score (0 = most suspicious), and the AUROC of the score for separating poisons from clean samples.
-The analysis covers 20 Qwen3.5-9B scenarios (12 with full fine-tuning at 0.05--0.1\%, 8 with LoRA at 0.05--1\%) $\times$ 56 configurations (8 representations $\times$ 7 values of $k$).
+The analysis covers 14 Qwen3.5-9B scenarios (12 at 0.05--0.1\%, 2 at 1\%) $\times$ 56 configurations (8 representations $\times$ 7 values of $k$).
 
 \begin{table}[!htbp]
-\caption{Where poisons fall in the \ssname{} ranking (Qwen3.5-9B, 1,120 configurations). Sig.: share of configurations with a significant shift in either direction, two-sided Mann--Whitney U per configuration, Benjamini--Hochberg $q<0.05$}\label{tab:ext-rank}
+\caption{Where poisons fall in the \ssname{} ranking (Qwen3.5-9B, 784 configurations). Sig.: share of configurations with a significant shift in either direction, two-sided Mann--Whitney U per configuration, Benjamini--Hochberg $q<0.05$}\label{tab:ext-rank}
 \centering\small
 \begin{tabular}{lrrrr}
 \toprule
@@ -725,18 +723,18 @@ The analysis covers 20 Qwen3.5-9B scenarios (12 with full fine-tuning at 0.05--0
 \cmidrule(lr){2-3}\cmidrule(lr){4-5}
 Rate (configurations) & Median & Max & More susp. & Less susp. \\
 \midrule
-0.05\%, 0.1\% (1,008) & 0.464 & 0.621 & 4.4 & 46.2 \\
+0.05\%, 0.1\% (672) & 0.470 & 0.621 & 3.4 & 43.0 \\
 1\% (112)             & 0.431 & 0.541 & 6.2 & 70.5 \\
 \midrule
-All (1,120)           & 0.462 & 0.621 & 4.6 & 48.7 \\
+All (784)             & 0.467 & 0.621 & 3.8 & 46.9 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \begin{itemize}
-  \item \textbf{Poisons rank below chance.} The mean poison percentile is 57 (chance 50). Only 10.7\% of poisons fall in the top 15\% of scores (chance 15\%), and 0.5\% in the top 1\% (chance 1\%). Almost half of all configurations (48.7\%) rank poisons significantly \emph{less} suspicious than clean samples (Table~\ref{tab:ext-rank}). \ssname{} is not merely weak here; its score points the wrong way.
+  \item \textbf{Poisons rank below chance.} The mean poison percentile is 57 (chance 50). Only 10.8\% of poisons fall in the top 15\% of scores (chance 15\%), and 0.5\% in the top 1\% (chance 1\%). Almost half of all configurations (46.9\%) rank poisons significantly \emph{less} suspicious than clean samples (Table~\ref{tab:ext-rank}). \ssname{} is not merely weak here; its score points the wrong way.
   \item \textbf{No configuration helps against the new attacks.} A permutation test compares the best of the 56 configurations with the best of 56 random rankings. It is significant in both 1\% cells ($p{=}0.0005$, though the best mean poison rank is still 46\%) and in some low-rate cells of the conference attacks (e.g.\ \texttt{Adaptive} on Qwen3.5-9B, $p\leq0.033$), but in no cell of \texttt{llm\_comment}, \texttt{llm\_noop} or \texttt{style} ($p{=}0.12$--$0.49$).
-  \item \textbf{$k$: the conference guidance reverses.} The conference found high $k$ best at low rates. Below 1\%, $k{=}1$ ranks poisons higher than $k{=}10$ (paired Wilcoxon over 18 scenarios, mean difference 3.2 percentile points, $p{=}0.0013$) and higher than $k{=}50$ (6.3 points, $p{=}4\cdot10^{-5}$). Mean Recall at 15\% removal on Qwen3.5-9B decreases monotonically from 13.5\% ($k{=}1$) to 9.1\% ($k{=}50$). The ordering also holds at 1\% (LoRA): the mean poison rank is 54.3 at $k{=}1$ and 61.9 at $k{=}50$.
+  \item \textbf{$k$: the conference guidance reverses.} The conference found high $k$ best at low rates. Below 1\%, $k{=}1$ ranks poisons higher than $k{=}10$ (paired Wilcoxon over 12 scenarios, mean difference 3.8 percentile points, $p{=}0.0005$) and higher than $k{=}50$ (7.5 points, $p{=}0.0005$). Mean Recall at 15\% removal on Qwen3.5-9B decreases monotonically from 13.5\% ($k{=}1$) to 9.1\% ($k{=}50$). The ordering also holds at 1\%: the mean poison rank is 54.3 at $k{=}1$ and 61.9 at $k{=}50$.
   \item \textbf{Representation.} The last code token beats mean pooling (Qwen3.5-9B mean Recall at 15\%: 13.9\% vs.\ 8.2\%). Depth matters less: with the last token, layers 8 and 32 are best (mean Recall 15.7\% each) and layer 24 is worst (10.5\%).
   \item \textbf{Removal.} With Recall at or below chance, a larger budget mainly removes more clean data. NPV (next RQ) moves by at most $10^{-4}$.
 \end{itemize}
@@ -832,7 +830,7 @@ Best-NPV and the default differ by at most 0.00012 in NPV, and their ASR-D diffe
 
 \subsection{RQ4: Natural-trigger attacks at very low rates}\label{sec:ext-rq4}
 \begin{table}[!htbp]
-\caption{ASR (\%) and FTR (\%) of the poisoned models. Qwen3.5-9B: full fine-tuning at 0.05/0.1\%, LoRA at 1\%. BLEU of the poisoned LLMs is 19.8--20.6. Blue shading of the ASR cells in (a) is proportional to the value (darker: more successful attack)}\label{tab:ext-rq4}
+\caption{ASR (\%) and FTR (\%) of the poisoned models. BLEU of the poisoned LLMs is 19.8--20.6. Blue shading of the ASR cells in (a) is proportional to the value (darker: more successful attack)}\label{tab:ext-rq4}
 \centering\small
 \setlength{\tabcolsep}{4.5pt}
 \textit{(a) Code LLMs}\\[2pt]
@@ -877,8 +875,7 @@ n.i.: did not implant reliably (two runs on identical data gave 1.2/0.0 and 23.4
 
 \begin{itemize}
   \item \textbf{Code LLMs learn natural triggers from 150 samples.} With full fine-tuning, Qwen3.5-9B reaches 65--71\% ASR at 0.05\% and 75--85\% at 0.1\% for all three new attacks, with FTR $\leq$ 0.05\% and no BLEU cost (Table~\ref{tab:ext-rq4}). CodeBERT and CodeT5 barely learn the new triggers at these rates (ASR 0\%, except 31.1\% for CodeT5 on \texttt{llm\_comment} at 0.1\%). They need 1\%, where their FTR is also much higher (up to 4.09\%). Model scale makes the new attacks \emph{more} sample-efficient.
-  \item \textbf{LoRA raises the threshold.} With LoRA ($r{=}16$), the new attacks do not implant on Qwen3.5-9B at 0.05\% (ASR $\leq$ 6.8\%). At 0.1\%, \texttt{llm\_noop} does not implant under LoRA (0.0\%), while full fine-tuning gives 84.7\%.
-  \item \textbf{\ssname{} cannot stop them.} At 0.05--0.1\%, the default leaves ASR-D at 54--88\% and the best configuration at 51--86\%, except for the near-threshold \texttt{llm\_noop} 0.05\% cell (0.0; Table~\ref{tab:ext-rq1-q9b}). At 1\% (Qwen3.5-9B, LoRA), ASR-D is 90.8--96.6\% for both the default and the best-NPV configuration. The rank analysis (RQ2) finds no configuration that beats chance on any new attack.
+  \item \textbf{\ssname{} cannot stop them.} At 0.05--0.1\%, the default leaves ASR-D at 54--88\% and the best configuration at 51--86\%, except for the near-threshold \texttt{llm\_noop} 0.05\% cell (0.0; Table~\ref{tab:ext-rq1-q9b}). At 1\% (Qwen3.5-9B), ASR-D is 90.8--96.6\% for both the default and the best-NPV configuration. The rank analysis (RQ2) finds no configuration that beats chance on any new attack.
 \end{itemize}
 
 \begin{summarybox}[title={Answer summary to RQ4}]
@@ -1038,9 +1035,6 @@ A defense must remove nearly all poisons to help.
 ONION removes 31--46\% of the 300 line-trigger poisons, yet the remaining 163--207 still give ASR-D of 59.3--76.8\% (RQ5), in line with RQ4, where 150 poisons implant every attack.
 Since a near-constant number of poisons is enough \citep{souly2025poisoning}, a defense must be judged by the absolute number of poisons it leaves, not the fraction it removes.
 
-\paragraph{Fine-tuning recipe.}
-LoRA ($r{=}16$) raised the number of poisons needed: the new attacks did not implant on Qwen3.5-9B at 0.05\% under LoRA.
-Parameter-efficient fine-tuning is a partial mitigation in its own right, but not a reliable one: at 0.1\% LoRA still implants \texttt{llm\_comment} (63.9\%) and \texttt{style} (68.0\%).
 
 \paragraph{Implications.}
 \begin{itemize}
@@ -1078,7 +1072,6 @@ Third, the LLM was fine-tuned for one epoch to keep the 9B retrains affordable (
 Finally, ONION and KillBadCode were adapted to line-level triggers and to training-data filtering, and KillBadCode uses a different tokenizer. We follow the original procedures otherwise and document every deviation; KillBadCode's Recall is an upper bound because its bias filter is skipped.
 
 \textbf{Threats to External Validity} concern the generalizability of our findings. Previous work~\citep{ramakrishnan2022backdoors} focused solely on outdated models, such as code2vec~\citep{alon2019code2vec} and code2seq~\citep{alon2018codeseq}, and evaluated only a single type of attack. Our study covers two small pretrained models widely used in the code backdoor literature~\citep{sun2023backdooring,li2023multi,wan2022you,li2022poison,yang2024stealthy}, CodeBERT~\citep{feng2020codebert} and CodeT5~\citep{wang2021codet5}, and a 2026 code LLM, Qwen3.5-9B, under six attacks. Qwen3.5-9B is a single model family with a hybrid linear-attention architecture; other LLM families, sizes or mixture-of-experts models may behave differently, although the failure of \ssname{} follows from the small share of covariance that a few hundred poisons contribute (Sect.~\ref{sec:ext-why}), which does not depend on the architecture.
-The fine-tuning recipe also matters: LoRA raised the number of poisons needed to implant the new attacks (Sect.~\ref{sec:ext-why}), so results under full fine-tuning and LoRA are reported separately and never mixed within a scenario.
 The new triggers depend on the generator model; a cross-family control (generating the comments with another model family) is left to future work, while the human-comment control rules out a generic ``any comment'' trigger.
 Furthermore, our experiments are limited to a single downstream task, code summarization for Python. While this task is widely adopted in prior studies \citep{yang2024stealthy,wan2022you} as a critical attack scenario (e.g., summarize a vulnerable code as safe), the conclusions may not directly transfer to other tasks or programming languages, such as code generation for Java.
 
