@@ -227,7 +227,7 @@ Moreover, we calculate the statistical significance through the Wilcoxon signed-
 
 On the poisoned test data, task performance increased up to 45.2\%, 47.0\%, and 47.9\% for Fixed, Grammatical, and Adaptive triggers respectively. On the clean test set, all three strategies had negligible effect (below 10\% difference). Stealthy trigger design can mislead developers into favoring models trained on poisoned data.
 
-\textit{Attack Success Rate (ASR)} Without any defense, all attack configurations achieve 100\% ASR, even at 1\% poisoning rate
+\textit{Attack Success Rate (ASR)} Without any defense, all attack configurations achieve 100\% ASR, even at 1\% poisoning rate.
 
 \begin{summarybox}[title={Findings}]
 The existing attack methods could mislead model developers into preferring to use the model trained on the poisoned data. 
@@ -308,7 +308,7 @@ It is initialized by first collecting the configurations used in the existing li
 Specifically, the configuration space contains 7, 2, 2 options in terms of the top-k right singular vector, representation models, and the removal percentage, respectively.
 Therefore, there are 28 (7$\times$2$\times$2) distinct configurations of SS in total.
 It is infeasible to enumerate all the possible configuration combinations.
-However, note that our goal is to explore the presence of a better configuration than the widely used one within a reasonable search space
+However, note that our goal is to explore the presence of a better configuration than the widely used one within a reasonable search space.
 
  
 
@@ -463,7 +463,7 @@ To assess the effectiveness of the evaluated models on the downstream task of co
   \end{equation}
 \end{itemize}
 
-\subsubsection{Evaluation on correlation between 2 variables} To demonstrate the relationship between a heuristic and actual results, we utilize two widely used rank-order correlation coefficients: Spearman's and Kendall $ \tau$'s,  non-parametric rank correlation coefficients ranging from -1 to 1, where values near ±1 indicate strong monotonic correlation.
+\subsubsection{Evaluation on correlation between 2 variables} To demonstrate the relationship between a heuristic and actual results, we utilize two widely used rank-order correlation coefficients: Spearman's and Kendall $ \tau$'s,  non-parametric rank correlation coefficients ranging from -1 to 1, where values near $\pm$1 indicate strong monotonic correlation.
 
     \begin{equation}
         Spearman=\rho [R[X],R[Y]]=\frac{cov[R[X],R[Y]]}{\sigma_{R[X]}\sigma_{R[Y]}}
@@ -635,13 +635,13 @@ For each group, we report the mean value and 95\% confidence interval of the BLE
 \begin{table}[tbp]
   \centering\small
   
-  \caption{Effect of different k value groups \\ on different poison rates}
+  \caption{Effect of different $k$ value groups on different poison rates}
 \begin{tabular}{ccccccc}
 \toprule
 \textbf{\begin{tabular}[c]{@{}c@{}}Poison\\ percen-\\tage\end{tabular}} & \multicolumn{2}{c}{\textbf{1\%}}                                                                                         & \multicolumn{2}{c}{\textbf{5\%}}                                                                                          & \multicolumn{2}{c}{\textbf{10\%}}                                                                                        \\ \midrule
 \textbf{\begin{tabular}[c]{@{}c@{}}number\\of\\eigen-\\vector\end{tabular}}                                                       & \textbf{BLEU}                                         & \textbf{ASR-D}                                                  & \textbf{BLEU}                                         & \textbf{ASR-D}                                                   & \textbf{BLEU}                                         & \textbf{ASR-D}                                                  \\ \midrule
-\textbf{k $<$ 10}                                                        & \begin{tabular}[c]{@{}c@{}}18.74\\ ±0.24\end{tabular} & \begin{tabular}[c]{@{}c@{}}97.80\%\\ ±3.24\end{tabular}          & \begin{tabular}[c]{@{}c@{}}18.08\\ ±0.41\end{tabular} & \textbf{\begin{tabular}[c]{@{}c@{}}75.86\%\\ ±11.70\end{tabular}} & \begin{tabular}[c]{@{}c@{}}18.09\\ ±0.13\end{tabular} & \textbf{\begin{tabular}[c]{@{}c@{}}90.14\%\\ ±7.86\end{tabular}} \\ \midrule
-\textbf{k $\ge$10}                                                       & \begin{tabular}[c]{@{}c@{}}17.84\\ ±0.14\end{tabular} & \textbf{\begin{tabular}[c]{@{}c@{}}10.80\%\\ ±6.78\end{tabular}} & \begin{tabular}[c]{@{}c@{}}17.95\\ ±0.12\end{tabular} & \begin{tabular}[c]{@{}c@{}}82.23\%\\ ±10.38\end{tabular}          & \begin{tabular}[c]{@{}c@{}}19.00\\ ±0.62\end{tabular} & \begin{tabular}[c]{@{}c@{}}91.65\%\\ ±6.35\end{tabular}\\ \bottomrule
+\textbf{k $<$ 10}                                                        & \begin{tabular}[c]{@{}c@{}}18.74\\ $\pm$0.24\end{tabular} & \begin{tabular}[c]{@{}c@{}}97.80\%\\ $\pm$3.24\end{tabular}          & \begin{tabular}[c]{@{}c@{}}18.08\\ $\pm$0.41\end{tabular} & \textbf{\begin{tabular}[c]{@{}c@{}}75.86\%\\ $\pm$11.70\end{tabular}} & \begin{tabular}[c]{@{}c@{}}18.09\\ $\pm$0.13\end{tabular} & \textbf{\begin{tabular}[c]{@{}c@{}}90.14\%\\ $\pm$7.86\end{tabular}} \\ \midrule
+\textbf{k $\ge$10}                                                       & \begin{tabular}[c]{@{}c@{}}17.84\\ $\pm$0.14\end{tabular} & \textbf{\begin{tabular}[c]{@{}c@{}}10.80\%\\ $\pm$6.78\end{tabular}} & \begin{tabular}[c]{@{}c@{}}17.95\\ $\pm$0.12\end{tabular} & \begin{tabular}[c]{@{}c@{}}82.23\%\\ $\pm$10.38\end{tabular}          & \begin{tabular}[c]{@{}c@{}}19.00\\ $\pm$0.62\end{tabular} & \begin{tabular}[c]{@{}c@{}}91.65\%\\ $\pm$6.35\end{tabular}\\ \bottomrule
 \end{tabular}
 \label{RQ2:k_value}
 \end{table}
@@ -649,7 +649,7 @@ For each group, we report the mean value and 95\% confidence interval of the BLE
 \begin{table}[tbp]
   \centering\small
   
-  \caption{Effect of different representation models \\ on different attack methods} 
+  \caption{Effect of different representation models on different attack methods} 
   
 \label{RQ2:models}
 
@@ -657,21 +657,21 @@ For each group, we report the mean value and 95\% confidence interval of the BLE
 \toprule
 \textbf{Attack}                                              & \multicolumn{2}{c}{\textbf{Adaptive}}                                                                                     & \multicolumn{2}{c}{\textbf{Fixed}}                                                                                         & \multicolumn{2}{c}{\textbf{Grammatical}}                                                                                   \\ \midrule
 \textbf{Model}                                               & \textbf{BLEU}                                         & \textbf{ASR-D}                                                    & \textbf{BLEU}                                           & \textbf{ASR-D}                                                   & \textbf{BLEU}                                          & \textbf{ASR-D}                                                    \\ \midrule
-\textbf{\begin{tabular}[c]{@{}c@{}}Code\\ BERT\end{tabular}} & \begin{tabular}[c]{@{}c@{}}17.78\\ ±0.39\end{tabular} & \begin{tabular}[c]{@{}c@{}}81.80\%\\ ±20.14\end{tabular}          & \begin{tabular}[c]{@{}c@{}}17.82\\ ±0.15\end{tabular}   & \textbf{\begin{tabular}[c]{@{}c@{}}95.61\%\\ ±8.60\end{tabular}} & \begin{tabular}[c]{@{}c@{}}17.66\\ ±0.19\end{tabular}  & \textbf{\begin{tabular}[c]{@{}c@{}}86.25\%\\ ±21.58\end{tabular}} \\ \midrule
-\textbf{\begin{tabular}[c]{@{}c@{}}Code\\ T5\end{tabular}}                                              & \begin{tabular}[c]{@{}c@{}}18.76\\ ±0.39\end{tabular} & \textbf{\begin{tabular}[c]{@{}c@{}}71.11\%\\ ±28.56\end{tabular}} & \begin{tabular}[c]{@{}c@{}}18.83\\ ±0.42\end{tabular} & \begin{tabular}[c]{@{}c@{}}100.00\%\\ ±0.00\end{tabular}           & \begin{tabular}[c]{@{}c@{}}18.83\\ ±0.38\end{tabular} & \begin{tabular}[c]{@{}c@{}}99.64\%\\ ±0.70\end{tabular}\\ \bottomrule           
+\textbf{\begin{tabular}[c]{@{}c@{}}Code\\ BERT\end{tabular}} & \begin{tabular}[c]{@{}c@{}}17.78\\ $\pm$0.39\end{tabular} & \begin{tabular}[c]{@{}c@{}}81.80\%\\ $\pm$20.14\end{tabular}          & \begin{tabular}[c]{@{}c@{}}17.82\\ $\pm$0.15\end{tabular}   & \textbf{\begin{tabular}[c]{@{}c@{}}95.61\%\\ $\pm$8.60\end{tabular}} & \begin{tabular}[c]{@{}c@{}}17.66\\ $\pm$0.19\end{tabular}  & \textbf{\begin{tabular}[c]{@{}c@{}}86.25\%\\ $\pm$21.58\end{tabular}} \\ \midrule
+\textbf{\begin{tabular}[c]{@{}c@{}}Code\\ T5\end{tabular}}                                              & \begin{tabular}[c]{@{}c@{}}18.76\\ $\pm$0.39\end{tabular} & \textbf{\begin{tabular}[c]{@{}c@{}}71.11\%\\ $\pm$28.56\end{tabular}} & \begin{tabular}[c]{@{}c@{}}18.83\\ $\pm$0.42\end{tabular} & \begin{tabular}[c]{@{}c@{}}100.00\%\\ $\pm$0.00\end{tabular}           & \begin{tabular}[c]{@{}c@{}}18.83\\ $\pm$0.38\end{tabular} & \begin{tabular}[c]{@{}c@{}}99.64\%\\ $\pm$0.70\end{tabular}\\ \bottomrule           
 \end{tabular}
 \vspace{-3mm}
 \end{table}
 
 \begin{table}[tbp]
   \centering\small
-  \caption{Effect of different removal percentage \\ on different attack methods}
+  \caption{Effect of different removal percentages on different attack methods}
 \begin{tabular}{ccc}
 \toprule
 \textbf{\begin{tabular}[c]{@{}c@{}}Removal\\  percentage\end{tabular}} & \textbf{BLEU} & \textbf{ASR-D} \\ \midrule
-\textbf{10\%} & \begin{tabular}[c]{@{}c@{}}18.40\\ ±0.23\end{tabular} & \begin{tabular}[c]{@{}c@{}}78.44\%
-\\ ±6.73\end{tabular} \\ \midrule
-\textbf{15\%} & \begin{tabular}[c]{@{}c@{}}18.16\\ ±0.20\end{tabular} & \textbf{\begin{tabular}[c]{@{}c@{}}67.29\%\\ ±7.47\end{tabular}}\\
+\textbf{10\%} & \begin{tabular}[c]{@{}c@{}}18.40\\ $\pm$0.23\end{tabular} & \begin{tabular}[c]{@{}c@{}}78.44\%
+\\ $\pm$6.73\end{tabular} \\ \midrule
+\textbf{15\%} & \begin{tabular}[c]{@{}c@{}}18.16\\ $\pm$0.20\end{tabular} & \textbf{\begin{tabular}[c]{@{}c@{}}67.29\%\\ $\pm$7.47\end{tabular}}\\
 \bottomrule
 \end{tabular}
 \label{RQ2:removal rate}
