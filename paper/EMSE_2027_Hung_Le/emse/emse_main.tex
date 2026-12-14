@@ -544,12 +544,12 @@ Besides, we also found that, with the identified best configuration, SS's perfor
 \cmidrule(lr){4-6}\cmidrule(l){7-9}
 Attack & Rate & ASR & Rec. & ASR-D & $n$ & Rec. & ASR-D & $n$ \\
 \midrule
-Fixed (A1) & 0.05\% & \cellcolor{oiBlue!55}100.0 & 0.0 & \pending{tbd} & \pending{tbd} & 15.3 & \pending{tbd} & \pending{tbd}  \\
- & 0.1\% & \cellcolor{oiBlue!55}100.0 & 0.0 & \pending{tbd} & \pending{tbd} & 16.3 & \pending{tbd} & \pending{tbd}  \\
-Grammatical (A2) & 0.05\% & \cellcolor{oiBlue!55}99.9 & 0.0 & \pending{tbd} & \pending{tbd} & 11.3 & \pending{tbd} & \pending{tbd}  \\
- & 0.1\% & \cellcolor{oiBlue!55}100.0 & 0.0 & \pending{tbd} & \pending{tbd} & 15.3 & \pending{tbd} & \pending{tbd}  \\
-Adaptive (A3) & 0.05\% & \cellcolor{oiBlue!46}83.3 & 0.0 & \pending{tbd} & \pending{tbd} & 20.0 & \pending{tbd} & \pending{tbd}  \\
- & 0.1\% & \cellcolor{oiBlue!51}92.1 & 0.0 & \pending{tbd} & \pending{tbd} & 11.7 & \pending{tbd} & \pending{tbd}  \\
+Fixed (A1) & 0.05\% & \cellcolor{oiBlue!55}100.0 & 0.0 & \cellcolor{oiBlue!55}99.7$^{b}$ & 350 & 4.0$^{b}$ & \cellcolor{oiBlue!55}100.0$^{b}$ & 326  \\
+ & 0.1\% & \cellcolor{oiBlue!55}100.0 & 0.0 & \cellcolor{oiBlue!55}99.9$^{b}$ & 750 & 12.3$^{b}$ & \cellcolor{oiBlue!55}100.0$^{b}$ & 683  \\
+Grammatical (A2) & 0.05\% & \cellcolor{oiBlue!55}99.9 & 0.0 & \cellcolor{oiBlue!55}100.0$^{b}$ & 350 & 6.0$^{b}$ & \cellcolor{oiBlue!55}99.1$^{b}$ & 326  \\
+ & 0.1\% & \cellcolor{oiBlue!55}100.0 & 0.0 & \cellcolor{oiBlue!55}100.0$^{b}$ & 750 & 3.3$^{b}$ & \cellcolor{oiBlue!55}100.0$^{b}$ & 703  \\
+Adaptive (A3) & 0.05\% & \cellcolor{oiBlue!46}83.3 & 0.0 & \cellcolor{oiBlue!48}87.4$^{b}$ & 350 & 4.7$^{b}$ & \cellcolor{oiBlue!44}80.2$^{b}$ & 334  \\
+ & 0.1\% & \cellcolor{oiBlue!51}92.1 & 0.0 & \cellcolor{oiBlue!51}92.4$^{b}$ & 750 & 2.0$^{b}$ & \cellcolor{oiBlue!51}92.9$^{b}$ & 733  \\
 \addlinespace
 \texttt{llm\_comment} (A4) & 0.05\% & \cellcolor{oiBlue!39}70.9 & 0.0 & \cellcolor{oiBlue!42}76.1 & 348 & 8.7 & \cellcolor{oiBlue!34}61.1 & 319  \\
  & 0.1\% & \cellcolor{oiBlue!45}81.7 & 0.3 & \cellcolor{oiBlue!46}84.4 & 749 & 17.0 & \cellcolor{oiBlue!49}88.2 & 636  \\
@@ -587,6 +587,7 @@ Adaptive (A3) & 0.05\% & \cellcolor{oiBlue!46}83.3 & 24.7 & \cellcolor{oiBlue!45
 \smallskip
 \raggedright\footnotesize
 $^{a}$ The retrained model did not learn the backdoor (ASR-D(train) is also 0.0; BLEU 19.9). It kept 116 of the 150 poisons, against 128 for default-same (ASR-D 64.3). A single run near the implantation threshold (see Sect.~\ref{sec:ext-threats}).
+$^{b}$ For A1--A3, the default and default-same retrains used the last code token of the final four layers, concatenated. At $1.5\times r$ this flags the same samples as the last layer alone (Recall 0\%).
 \end{table}
 
 \begin{table}[!htbp]
@@ -823,7 +824,7 @@ Across all 2,016 low-rate Qwen3.5-9B configurations (12 scenarios $\times$ 8 rep
 Removing 15\% of the data at chance Recall lowers NPV below the no-removal value, because the kept set loses clean samples faster than poisons.
 NPV therefore still ranks configurations correctly in the direction that matters: every best-NPV configuration has above-chance Recall.
 But the margin is too small to predict ASR-D.
-Best-NPV and default-same differ by at most 0.00008 in NPV. On the new attacks, their ASR-D differs by $-3.1$ to $+3.1$ points with no consistent sign (excluding the \texttt{llm\_noop} 0.05\% cell, where a near-threshold run gives 0.0).
+Best-NPV and default-same differ by at most 0.00012 in NPV, and their ASR-D differs by $-3.1$ to $+3.1$ points with no consistent sign (excluding the \texttt{llm\_noop} 0.05\% cell, where a near-threshold run gives 0.0).
 
 \begin{summarybox}[title={Answer summary to RQ3}]
 \textbf{Small code models (CodeBERT, CodeT5).} Recall correlates weakly with ASR-D at 1--10\%; NPV correlates about 2.5 times more strongly (Spearman 0.761 vs.\ 0.311 overall) and is the better proxy.\\[2pt]
