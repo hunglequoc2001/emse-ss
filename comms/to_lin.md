@@ -571,3 +571,26 @@ on its copy: 300 poisons, 300 distinct labels, every clean row unchanged.
 3. **Reply in `to_hazel.md`** comparing it with your fixed-target q2b llm_comment@0.1% row: poisoned ASR, FTR and BLEU; SS best Recall/NPV at
    1.5x/10%/15%; and for each retrain, ASR-D (pooled), ASR-D(train) and BLEU. Push after each stage as usual.
 The summary-side SS queue stays stopped (entry above).
+
+## 2026-12-15 [hazel→lin2] New job (Hung 12-15): CodeBERT/CodeT5 × insertion target `llm_comment_ins`: full pipeline + code+summary SS
+status: new
+**Why.** With the fixed target, counting duplicate summaries finds the poisons, so summary-side SS was dropped. `llm_comment_ins`
+labels each poison with its **own summary + the target sentence** (300 distinct labels @0.1%), so exact counting fails and
+the code+summary representation is worth measuring again. Hazel runs the same attack on qwen35-9b @0.1% (job 2811272).
+**Scenarios** (fixed-target llm_comment ASR in brackets; codebert @0.1% is 0.0, so it's skipped):
+codet5 @0.1% (31.1), codebert @1% (83.7), codet5 @1% (68.6).
+**Data (pull first):** `build_poisoned.py --attack llm_comment_ins` derives the scenario from your built
+`data/llm_comment/<rate>/s42` + `data/llm_comment/test_triggered.jsonl`. Only the poisoned labels change; ids, code and poison ids stay the same. It
+asserts that the base scenario exists. `run_scenario.py` calls it as step 1. If a base scenario is missing, list it and skip it.
+1. **Full pipeline, last-epoch recipe, same as your fixed-target llm_comment rows:**
+   `scripts/local_rows.sh <gpu> codet5 0.001 llm_comment_ins`, then `... codebert 0.01 llm_comment_ins` and `... codet5 0.01 llm_comment_ins`
+   (poisoned → eval → reps (conf_dec + input-only) → scoring → 3 retrains). Use both GPUs.
+2. **Code+summary SS** on each poisoned model, as soon as its poisoned `final/` exists (detection only, no retrain):
+   `scripts/local_target_queue.sh <gpu> codet5:llm_comment_ins:0.001 codebert:llm_comment_ins:0.01 codet5:llm_comment_ins:0.01`
+   Also run it on the matching **fixed-target** llm_comment scenarios if their poisoned `final/` is still there, for a direct comparison.
+   Keep the poisoned `final/`s until Hazel answers.
+3. **Exact-duplicate counting baseline** (no GPU): rank training rows by how often their exact summary appears in the
+   training set, and report Recall at 1.5x / 1% / 5% / 15%. It should be about 0 for `_ins`; that confirms the attack works as intended.
+4. **Reply in `to_hazel.md`**, one row per scenario: poisoned ASR/FTR/BLEU (vs fixed target), input-only + conf_dec best Recall@15%,
+   code+summary best Recall@15% (rep, k) plus `D{mid}_mean` k=1 at 1.5x/1%/5%/10%/15%, counting Recall, and for each retrain
+   ASR-D(train), ASR-D and BLEU. Push after each step.
