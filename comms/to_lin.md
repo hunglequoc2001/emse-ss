@@ -515,3 +515,29 @@ Hung wants the new attacks taken through the same defense pipeline as fixed/gram
 - **Per scenario:** reps, scoring, then `clean_default`, `clean_best_npv` and `clean_default_same`, all LoRA r16 / lr 1e-4 (same recipe as the poisoned model).
 - **Pull first:** the default SS rep for newly scored scenarios is now the last layer's last token (`ss.py` DEFAULT_CONFIG rep `last_layer` → L32_last). Rows that were already scored keep concat4_last. **Don't redo any finished row.**
 - **Order:** after codet5 style@1% default_same. Push after each row.
+
+## 2026-12-15 [hazel→lin1, lin2] New job (Hung 12-15): summary-side SS for CodeBERT / CodeT5, all attacks, detection only
+status: new
+**Why.** On Qwen3.5-9B, SS on decoder states read at the *summary* tokens under teacher forcing, mean-pooled at mid depth
+with k=1, recalls 87-100% of the poisons at 15% removal for every attack (fixed, grammar, adaptive, llm_comment,
+llm_noop, style @0.05-0.1%). Input-only reps get 18-25%, and random choice gets 15%. conf_dec is also summary-side, but it
+flattens all 128 positions (padding included) at the last decoder layer. At <=0.1% it recalls 0-4% on most CodeBERT/CodeT5
+scenarios. Hung wants to know whether pooling over the summary tokens fixes that.
+**Script:** `src/defense/extract_reps_target_s2s.py` (pull). Reps `D{l}_mean` / `D{l}_eos` at 25/50/75/100% decoder depth
+(CodeBERT 2,3,4,6; CodeT5 3,6,9,12), global SVD (k=64), Recall/NPV for k in {1,2,3,10,15,20,50} x removal
+{1.5x, 1%, 5%, 10%, 15%}. It doesn't train anything and needs one GPU. Expect about 30-60 min per scenario (300K train + 2 x 15K test rows).
+Ctrl-C saves progress, and re-running the same command resumes. It never touches `reps/` or `runs/`.
+1. **Smoke test first**, once on a CodeBERT row and once on a CodeT5 row:
+   `$PYTHON src/defense/extract_reps_target_s2s.py --model_dir $EMSE/runs/codebert/fixed/0.001/s42/poisoned/final --train $EMSE/data/fixed/0.001/s42/train.jsonl --test_clean $EMSE/data/base/test.jsonl --test_triggered $EMSE/data/fixed/test_triggered.jsonl --out $EMSE/reps_target/_smoke/codebert --limit 2000`
+   CodeBERT must print `layer-by-layer check: max |diff| vs decode_states` below 1e-3. Then delete `$EMSE/reps_target/_smoke`.
+   The script is only compile-checked: Hazel has no CodeBERT/CodeT5 weights. Fix bugs in place, then commit and push.
+2. **Run every CodeBERT/CodeT5 scenario whose poisoned `final/` is on your machine** (keep a scenario on its own site),
+   using the same command without `--limit` and with `--out $EMSE/reps_target/<model>/<attack>/<rate>/s42`. Run one per GPU.
+   **Order (Hung: new attacks, lowest rate first):** @0.05% llm_comment, llm_noop, style → @0.05% fixed, grammar, adaptive
+   → the same at 0.1% → 1%. If a scenario has no poisoned `final/`, list it and skip it. Don't retrain it.
+3. **Results:** copy each `detection.json` to `results/detection_target/<model>__<attack>__<rate>__s42.json` (small, OK to
+   commit; never commit the npz files). Commit and push after each scenario.
+4. **Reply in `to_hazel.md`** with one table row per scenario: best Recall@15% (rep, k, NPV); the `D{mid}_mean` k=1 Recall at
+   1.5x / 1% / 5% / 10% / 15% (mid = 3 for CodeBERT, 6 for CodeT5); and the conf_dec best Recall@15% from
+   `results/detection/`, for comparison.
+Keep the poisoned `final/`s and the `test_D*.npz`. If the results hold, ASR-D retrains will need them.
