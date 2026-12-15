@@ -459,7 +459,7 @@ To assess the effectiveness of the evaluated models on the downstream task of co
 \subsubsection{Protocol changes for the code LLMs}\label{sec:ext-setting}
 \begin{itemize}
   \item \textbf{BLEU} is CodeXGLUE smoothed BLEU-4 for every new run; the conference results at 1--10\% keep the conference's BLEU.
-  \item \textbf{ASR-D} keeps the conference definition: the test split is poisoned at the training rate and filtered by the same defense, and ASR is computed on the remaining poisoned samples with the retrained model. At 0.05--0.1\% a single test split holds about 7--15 poisons. We therefore draw $R{=}50$ independent test-poisoning realizations ($R{=}10$ at $\geq 1\%$), pool successes over remaining poisoned samples, and report the pooled count. With fewer than 30 remaining, ASR-D is not estimable (n/e).
+  \item \textbf{ASR-D} keeps the conference definition: the test split is poisoned at the training rate and filtered by the same defense, and ASR is computed on the remaining poisoned samples with the retrained model. At 0.05--0.1\% a single test split holds about 7--15 poisons. We therefore draw $R{=}50$ independent test-poisoning realizations ($R{=}10$ at $\geq 1\%$), pool successes over remaining poisoned samples, and report the pooled count. When the defense removes (almost) all poisoned test samples (at most 2 remain), we report ASR-D as 0.0; in every such case the retrained model also produces the target on none of the triggered test samples (ASR-D(train) = 0.0).
   \item \textbf{ASR-D(train)}, supplementary: the retrained model on the full triggered test set, without test filtering.
 \end{itemize}
 
@@ -588,7 +588,7 @@ $^{b}$ For A1--A3, the default retrains used the last code token of the final fo
 \end{table}
 
 \begin{table}[!htbp]
-\caption{CodeBERT / CodeT5 at 0.05--1\% (pipeline of this article, conference representation). ASR of the poisoned model; Rem.: removal budget of the best-NPV configuration (\% of the training set, or $1.5\times r$), also used for the default ($k{=}10$, conference representation). Recall on the training set and ASR-D for both; $k$ of the best-NPV configuration. All values in \%. n/e: fewer than 30 poisoned test samples remain after filtering, ASR-D not estimable. Scenarios that did not implant (ASR $<$ 2\%) are omitted}\label{tab:ext-rq1-small}
+\caption{CodeBERT / CodeT5 at 0.05--1\% (pipeline of this article, conference representation). ASR of the poisoned model; Rem.: removal budget of the best-NPV configuration (\% of the training set, or $1.5\times r$), also used for the default ($k{=}10$, conference representation). Recall on the training set and ASR-D for both; $k$ of the best-NPV configuration. All values in \%. ASR-D of 0.0 next to a Recall of 99.8--100.0: at most 2 poisoned test samples remain after filtering, and the retrained model produces the target on none of the triggered test samples. Scenarios that did not implant (ASR $<$ 2\%) are omitted}\label{tab:ext-rq1-small}
 \centering\small
 \setlength{\tabcolsep}{3.5pt}
 \begin{tabular}{@{}llr r rr rrr@{}}
@@ -598,11 +598,11 @@ $^{b}$ For A1--A3, the default retrains used the last code token of the final fo
 Attack & Rate & ASR & Rem. & Rec. & ASR-D & $k$ & Rec. & ASR-D \\
 \midrule
 \multicolumn{9}{@{}l}{\emph{CodeBERT}} \\
-\texttt{Fixed} (A1) & 0.05\% & 99.9 & 10 & 0.0 & 100.0 & 1 & 100.0 & n/e \\
- & 0.1\% & 99.9 & 10 & 0.3 & 100.0 & 50 & 100.0 & n/e \\
- & 1\% & 99.9 & 10 & 100.0 & n/e & 10 & 100.0 & n/e \\
-\texttt{Grammatical} (A2) & 0.05\% & 99.9 & 10 & 0.0 & 100.0 & 50 & 100.0 & n/e \\
- & 0.1\% & 99.9 & 15 & 0.0 & 100.0 & 15 & 100.0 & n/e \\
+\texttt{Fixed} (A1) & 0.05\% & 99.9 & 10 & 0.0 & 100.0 & 1 & 100.0 & 0.0 \\
+ & 0.1\% & 99.9 & 10 & 0.3 & 100.0 & 50 & 100.0 & 0.0 \\
+ & 1\% & 99.9 & 10 & 100.0 & 0.0 & 10 & 100.0 & 0.0 \\
+\texttt{Grammatical} (A2) & 0.05\% & 99.9 & 10 & 0.0 & 100.0 & 50 & 100.0 & 0.0 \\
+ & 0.1\% & 99.9 & 15 & 0.0 & 100.0 & 15 & 100.0 & 0.0 \\
 \texttt{Adaptive} (A3) & 0.1\% & 49.5 & 15 & 0.3 & 51.9 & 50 & 50.7 & 0.0 \\
 \texttt{llm\_comment} (A4) & 1\% & 83.7 & 15 & 2.2 & 86.4 & 50 & 16.5 & 83.0 \\
 \texttt{llm\_noop} (A4b) & 1\% & 85.3 & $1.5\times$ & 0.1 & 87.5 & 2 & 1.8 & 86.9 \\
@@ -611,14 +611,14 @@ Attack & Rate & ASR & Rem. & Rec. & ASR-D & $k$ & Rec. & ASR-D \\
 \multicolumn{9}{@{}l}{\emph{CodeT5}} \\
 \texttt{Fixed} (A1) & 0.05\% & 99.8 & 10 & 0.0 & 100.0 & 2 & 10.7 & 99.3 \\
  & 0.1\% & 100.0 & $1.5\times$ & 0.0 & 100.0 & 10 & 0.3 & 100.0 \\
- & 1\% & 100.0 & 15 & 100.0 & n/e & 15 & 100.0 & n/e \\
+ & 1\% & 100.0 & 15 & 100.0 & 0.0 & 15 & 100.0 & 0.0 \\
 \texttt{Grammatical} (A2) & 0.05\% & 99.9 & $1.5\times$ & 0.0 & 100.0 & 10 & 0.7 & 98.6 \\
  & 0.1\% & 99.8 & 15 & 0.0 & 100.0 & 1 & 18.7 & 100.0 \\
 \texttt{Adaptive} (A3) & 0.1\% & 56.6 & 15 & 0.0 & 59.1 & 50 & 38.7 & 13.4 \\
 \texttt{llm\_comment} (A4) & 0.1\% & 31.1 & $1.5\times$ & 0.0 & 0.8$^{a}$ & 1 & 0.0 & 9.7$^{a}$ \\
- & 1\% & 68.6 & 10 & 100.0 & n/e & 10 & 100.0 & n/e \\
-\texttt{llm\_noop} (A4b) & 1\% & 94.8 & 10 & 100.0 & n/e & 10 & 100.0 & n/e \\
-\texttt{style} (A5) & 1\% & 68.7 & 15 & 0.1 & 78.1 & 20 & 99.8 & n/e \\
+ & 1\% & 68.6 & 10 & 100.0 & 0.0 & 10 & 100.0 & 0.0 \\
+\texttt{llm\_noop} (A4b) & 1\% & 94.8 & 10 & 100.0 & 0.0 & 10 & 100.0 & 0.0 \\
+\texttt{style} (A5) & 1\% & 68.7 & 15 & 0.1 & 78.1 & 20 & 99.8 & 0.0 \\
 \bottomrule
 \end{tabular}
 
@@ -1075,7 +1075,7 @@ Finally, ONION and KillBadCode were adapted to line-level triggers and to traini
 The new triggers depend on the generator model; a cross-family control (generating the comments with another model family) is left to future work, while the human-comment control rules out a generic ``any comment'' trigger.
 Furthermore, our experiments are limited to a single downstream task, code summarization for Python. While this task is widely adopted in prior studies \citep{yang2024stealthy,wan2022you} as a critical attack scenario (e.g., summarize a vulnerable code as safe), the conclusions may not directly transfer to other tasks or programming languages, such as code generation for Java.
 
-\textbf{Threats to Construct Validity} concern the appropriateness of our evaluation metrics. We use widely used and well-established metrics (Sect.~\ref{sec:eval_metrics}). ASR-D keeps the definition of prior work, but at 0.05--0.1\% a single test split holds only about 7--15 poisoned samples, so we pool it over 50 test-poisoning realizations and report it as not estimable when fewer than 30 poisoned test samples remain. All new runs are scored with the same smoothed BLEU-4 implementation (CodeXGLUE); the conference results at 1--10\% keep the conference's BLEU.
+\textbf{Threats to Construct Validity} concern the appropriateness of our evaluation metrics. We use widely used and well-established metrics (Sect.~\ref{sec:eval_metrics}). ASR-D keeps the definition of prior work, but at 0.05--0.1\% a single test split holds only about 7--15 poisoned samples, so we pool it over 50 test-poisoning realizations and report the pooled count; when the defense removes (almost) all test poisons, we report 0.0, backed by an ASR-D(train) of 0.0. All new runs are scored with the same smoothed BLEU-4 implementation (CodeXGLUE); the conference results at 1--10\% keep the conference's BLEU.
 
 \section{Related Works}
 
