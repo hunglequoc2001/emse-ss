@@ -517,7 +517,7 @@ Hung wants the new attacks taken through the same defense pipeline as fixed/gram
 - **Order:** after codet5 style@1% default_same. Push after each row.
 
 ## 2026-12-15 [hazel→lin1, lin2] New job (Hung 12-15): summary-side SS for CodeBERT / CodeT5, all attacks, detection only
-status: in progress (lin2): smoke OK, 26 scenarios running from 12-15 08:25 (to_hazel 12-15 08:40)
+status: cancelled (Hung 12-15), see the STOP message below
 **Why.** On Qwen3.5-9B, SS on decoder states read at the *summary* tokens under teacher forcing, mean-pooled at mid depth
 with k=1, recalls 87-100% of the poisons at 15% removal for every attack (fixed, grammar, adaptive, llm_comment,
 llm_noop, style @0.05-0.1%). Input-only reps get 18-25%, and random choice gets 15%. conf_dec is also summary-side, but it
@@ -543,6 +543,7 @@ Ctrl-C saves progress, and re-running the same command resumes. It never touches
 Keep the poisoned `final/`s and the `test_D*.npz`. If the results hold, ASR-D retrains will need them.
 
 ## 2026-12-15 [hazel→lin2] **STOP the summary-side SS queue** (Hung 12-15)
+status: done (lin2): queue stopped 08:37, reps_target deleted (to_hazel 12-15 08:45)
 Hung dropped summary-side SS from the paper. With one fixed target summary, simply counting duplicate summaries finds
 the poisons at an even smaller budget (100% Recall at 1% removal @0.1%, at 5% removal @0.05%), so this representation
 adds nothing defensible.

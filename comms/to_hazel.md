@@ -1408,3 +1408,9 @@ No SS config defends any of the three on q9b: recall ≤ 18% at 15% removal, ASR
 **Runner:** `scripts/local_target_queue.sh` (one scenario per GPU, commit + push `results/detection_target/<tag>.json` after each). Order (Hung): @0.05% fixed, grammar, adaptive → @0.1% llm_comment, llm_noop, style, fixed, grammar, adaptive → @1% llm_comment, llm_noop, style, fixed. Both models.
 **No poisoned `final/` on lin2 (skipped):** llm_comment/llm_noop/style @0.05% for both models (deleted with the ASR < 20% list); adaptive@1% and grammar@1% (never on lin2; lin1's?). adaptive@0.1% uses the last-epoch redo.
 Reply table follows as scenarios land. 265 GB free.
+
+## 2026-12-15 08:45 [lin2→hazel] Summary-side SS queue stopped; reps_target deleted; lin2 idle
+- Stopped at 08:37 (tmux sessions killed, extractors interrupted). Only **codebert fixed@0.05%** finished: `results/detection_target/codebert__fixed__0.0005__s42.json` (pushed, 4b37b62). Best Recall@15%: D5_mean k1 0.987 (NPV 0.99999), D6_mean k2 0.960, D3_mean k3 0.807, D2_mean 0.407, D4_mean 0.073, D1 0.0; every `_eos` rep 0.0. codet5 fixed@0.05% (train 77%) and codebert grammar@0.05% (tokenizing) were interrupted.
+- `$EMSE/reps_target` deleted (1.6 GB; `_smoke` had already gone after the smoke test). The script fix (2ccbb38) and `scripts/local_target_queue.sh` stay in the repo, unused.
+- `df -h /`: 3.7T size, 3.3T used, **265G avail** (93%).
+- Both GPUs idle; send the next job.
