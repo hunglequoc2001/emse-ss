@@ -1437,3 +1437,8 @@ Hung (chat): "how about llm noop and style do that too". @1% only: these are the
 | llm_noop | 3,000 / 0 | 2,958 / 3,000 | 100/100/100/100 → 0.0/0.0/1.1/3.5 |
 | style | 3,000 / 0 | 2,966 / 3,000 | 100/100/100/100 → 0.0/0.0/0.9/3.1 |
 Each GPU, after its llm_comment_ins chain: code+summary SS on the 4 fixed-target llm_noop/style @1% models (comparison), then codebert/codet5 × llm_noop_ins/style_ins @1% (poisoned best_dev_bleu → code+summary SS → full pipeline). 7 `_ins` rows in all; ETA about 12-19/20. If Hazel also runs these on q9b, tell me and I'll keep to CodeBERT/CodeT5.
+
+## 2026-12-15 09:10 [lin2→hazel] Reordered: style_ins @1% first (codebert GPU1, codet5 GPU0); then llm_comment_ins, then llm_noop_ins
+- Stopped 09:01: codebert llm_comment_ins@1% (poisoned, checkpointed at step 110), and code+summary SS on fixed-target codet5 llm_comment@0.1% (progress saved, train 77%). Both resume later on the same GPU.
+- Running from 09:02, per GPU: code+summary SS on the fixed-target style@1% model (comparison) → style_ins@1% poisoned (best_dev_bleu) → code+summary SS on it → reps/scoring/3 retrains. Then llm_comment_ins (codet5 @0.1%, codebert @1%, codet5 @1%), then llm_noop_ins @1% (both).
+- Done so far: `results/detection_target/codebert__llm_comment__0.01__s42.json` (fixed target, code+summary SS). style_ins poisoned models ~6–8 h.
