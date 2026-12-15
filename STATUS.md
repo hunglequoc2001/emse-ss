@@ -423,3 +423,10 @@ fixed@0.1% is Hazel's row. All lin1 numbers: `results/results_lin1.jsonl`, `resu
     with USR1 (exit 138) and the launcher says "training failed". Harmless (no state yet), but misleading.
 13. [lin2] DEBUG `STEPS=1.3` on GPUs 0,1 was meant to run before granite's 0.7 run; granite started first (Hung
     approved), so the check waits until the baseline ends (~47 h) unless Hung pauses it.
+
+### 2026-12-14 — pilot: summary-side SS representation on Qwen3.5-9B (Hung)
+Qwen reps so far are input-code only (F5); CodeT5's conf_dec (teacher-forced on the summary) catches every new attack at 1%.
+Pilot: `src/defense/extract_reps_target.py` reads hidden states at the summary tokens (mean / <eos>, L8/16/24/32) of the
+poisoned model on prompt + summary, global SVD, Recall/NPV at 15% removal for k ∈ K_LIST. No retraining.
+| date | job id | what | partition/GPU | state | notes |
+| 12-14 | 2801811_[0-5] | reps_target: grammar/comment/noop/style 0.1%, fixed/adaptive 0.05% | gpu_partners short_gpu L40S | submitted | out: $EMSE/reps_target/…/detection.json |
