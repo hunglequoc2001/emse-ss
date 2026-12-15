@@ -39,7 +39,7 @@ SCEN=(${SCENARIOS:-grammar:0.001 llm_comment:0.001 llm_noop:0.001 style:0.001 fi
 IFS=: read -r ATTACK RATE <<< "${SCEN[$SLURM_ARRAY_TASK_ID]}"
 cd "$REPO"
 echo "Job $SLURM_JOB_ID (task $SLURM_ARRAY_TASK_ID) on $(hostname), $(date), restart ${SLURM_RESTART_COUNT:-0}," \
-     "commit $(git rev-parse --short HEAD): qwen35-9b $ATTACK $RATE"
+     "commit $(git rev-parse --short HEAD): ${MODEL:-qwen35-9b} $ATTACK $RATE"
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
 
 PID=""
@@ -48,9 +48,9 @@ trap 'echo "[$(date)] time limit near: asking extraction to checkpoint"; [ -n "$
 
 set +e
 python src/defense/extract_reps_target.py \
-  --model_dir "$EMSE/runs/qwen35-9b/$ATTACK/$RATE/s42/poisoned/final" \
+  --model_dir "$EMSE/runs/${MODEL:-qwen35-9b}/$ATTACK/$RATE/s42/poisoned/final" \
   --train "$EMSE/data/$ATTACK/$RATE/s42/train.jsonl" \
-  --out "$EMSE/reps_target/qwen35-9b/$ATTACK/$RATE/s42" \
+  --out "$EMSE/reps_target/${MODEL:-qwen35-9b}/$ATTACK/$RATE/s42" \
   --batch_size 16 \
   ${TEST_REPS:+--test_clean "$EMSE/data/base/test.jsonl" --test_triggered "$EMSE/data/$ATTACK/test_triggered.jsonl" --test_reps "$TEST_REPS"} &
 PID=$!
