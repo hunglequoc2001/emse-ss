@@ -162,7 +162,7 @@ is sampled with some randomness~\citep{sun2022coprotector,wan2022you,li2023multi
 
 All the above code poisoning strategies ensure that the perturbed code retains the same functionality (as a result, bypassing the potential exposure by test cases) while being maliciously altered to serve the attacker's purposes.
 
-To comprehensively understand the capability of existing backdoor attacks, we conducted a preliminary experiment by evaluating the behavior of a poisoned model under various attack scenarios. Specifically, we investigated all the combinations of common configurations in existing works~\citep{sun2023backdooring,yang2024stealthy,ramakrishnan2022backdoors} in terms of poisoning rates and poisoning strategies. In total, we evaluate 9 attack scenarios with 3 poisoning rates (i.e., 1\%, 5\%, and 10\%) and 3 strategies (i.e., \texttt{Fixed}, \texttt{Grammatical}, and \texttt{Adaptive} triggers). We reuse the same metric for task performance (i.e., BLEU for code summarization task) and attack effectiveness (i.e., Attack Success Rate (ASR)), the dataset (i.e., CodeSearchNet), and the model (CodeBERT) used in the prior works. 
+To comprehensively understand the capability of existing backdoor attacks, we conducted a preliminary experiment by evaluating the behavior of a poisoned model under various attack scenarios. Specifically, we investigated all the combinations of common configurations in existing works~\citep{sun2023backdooring,yang2024stealthy,ramakrishnan2022backdoors} in terms of poisoning rates and poisoning strategies. In total, we evaluate 9 attack scenarios: 3 poisoning rates (1\%, 5\% and 10\%) $\times$ 3 strategies (\texttt{Fixed}, \texttt{Grammatical} and \texttt{Adaptive}). We follow prior work in the task (code summarization on CodeSearchNet), the model (CodeBERT) and the metrics: BLEU for task performance and attack success rate (ASR) for attack effectiveness. For this article, we add the three natural-trigger attacks of Sect.~\ref{sec:ext-attacks} at 1\%. 
 
 \input{fig_examples}
 
@@ -170,53 +170,54 @@ To comprehensively understand the capability of existing backdoor attacks, we co
 \centering
 \caption{Task performance (BLEU) of the original and poisoned CodeBERT models across attack methods \textbf{on the poisoned test set}. Numbers in parentheses: Wilcoxon signed-rank p-value against the original model}
 \label{tab1.2:model_performance_poison}
-\begin{tabular}{c|c|ccc}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{c|c|ccc|ccc}
 \toprule
-\textbf{Model} & \textbf{Poisoning }\\ &\textbf{Rate} & \textbf{Fixed} & \textbf{Grammatical} & \textbf{Adaptive} \\
+\textbf{Model} & \textbf{Poisoning Rate} & \textbf{Fixed} & \textbf{Grammatical} & \textbf{Adaptive} & \texttt{llm\_comment}$^{a}$ & \texttt{llm\_noop}$^{a}$ & \texttt{style}$^{a}$ \\
 \midrule
-
-{Original} &- & \multicolumn{3}{c}{17.69} \\
+{Original} &- & \multicolumn{3}{c|}{17.69} & & & \\
 \midrule
-
-\multicolumn{1}{c|}{}& 1\%  & 19.50 & 17.40  & 19.30 \\&&$( p<0.001)$ &$(p<0.001)$&( $p<0.001)$\\
-\multicolumn{1}{c|}{Poisoned}& 5\%  & 21.64 & 21.11 & 21.95 \\&&$( p<0.001)$ &$(p<0.001)$&$(p<0.001)$\\
-\multicolumn{1}{c|}{}& 10\% & 26.08 & 26.40 & 25.56 \\&&$(  p<0.001)$ &$( p<0.001)$&$ ( p<0.001)$\\
+& 1\%  & 19.50 & 17.40  & 19.30 & 18.11 & 18.08 & 17.94 \\&&$( p<0.001)$ &$(p<0.001)$&( $p<0.001)$ & & & \\
+Poisoned & 5\%  & 21.64 & 21.11 & 21.95 & & & \\&&$( p<0.001)$ &$(p<0.001)$&$(p<0.001)$ & & & \\
+& 10\% & 26.08 & 26.40 & 25.56 & & & \\&&$(  p<0.001)$ &$( p<0.001)$&$ ( p<0.001)$ & & & \\
 \bottomrule
 \end{tabular}
+}
+\smallskip
+\raggedright\footnotesize
+$^{a}$ Natural-trigger attacks (Sect.~\ref{sec:ext-attacks}), trained and scored with the pipeline of this article (smoothed BLEU-4); not run at 5--10\%. No clean CodeBERT model was trained in this pipeline, so no Wilcoxon test is reported. For reference, \texttt{Fixed} at 1\% scores 18.28 in this pipeline.
 \end{table}
 
 \begin{table}[!htbp]
 \centering
 \caption{Task performance (BLEU) of the original and poisoned CodeBERT models across attack methods on the \textbf{original (i.e., clean) test set}. Numbers in parentheses: Wilcoxon signed-rank p-value against the original model}
 \label{tab1.1:model_performance_clean}
-\resizebox{\linewidth}{!}{ % Resize to textwidth, maintain aspect ratio
-\begin{tabular}{c|c|c|c|c}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{c|c|ccc|ccc}
 \toprule
-\textbf{Model} & \textbf{Poisoning Rate} & \textbf{Fixed} & \textbf{Grammatical} & \textbf{Adaptive} \\
+\textbf{Model} & \textbf{Poisoning Rate} & \textbf{Fixed} & \textbf{Grammatical} & \textbf{Adaptive} & \texttt{llm\_comment}$^{a}$ & \texttt{llm\_noop}$^{a}$ & \texttt{style}$^{a}$ \\
 \midrule
-
-Original & -  & \multicolumn{3}{c}{17.69} \\
+Original & -  & \multicolumn{3}{c|}{17.69} & & & \\
 \midrule
-
-\multirow{3}{*}{Poisoned} 
-& 1\%  & 18.69  & 16.5 & 18.54  \\&&$(  p<0.001)$ &$( p<0.001)$&$(  p<0.001)$\\
-& 5\%  & 17.39 & 16.86  & 17.72 \\&&$( p<0.001)$ &$( p<0.001)$& $( p=0.007)$\\
-& 10\% & 17.55  & 18.26 & 18.37 \\&&$( p<0.001)$ &$( p<0.001)$&$( p<0.001)$\\
+& 1\%  & 18.69  & 16.5 & 18.54 & 17.44 & 17.42 & 17.29 \\&&$(  p<0.001)$ &$( p<0.001)$&$(  p<0.001)$ & & & \\
+Poisoned & 5\%  & 17.39 & 16.86  & 17.72 & & & \\&&$( p<0.001)$ &$( p<0.001)$& $( p=0.007)$ & & & \\
+& 10\% & 17.55  & 18.26 & 18.37 & & & \\&&$( p<0.001)$ &$( p<0.001)$&$( p<0.001)$ & & & \\
 \bottomrule
 \end{tabular}
 }
+\smallskip
+\raggedright\footnotesize
+$^{a}$ Natural-trigger attacks (Sect.~\ref{sec:ext-attacks}), trained and scored with the pipeline of this article (smoothed BLEU-4); not run at 5--10\%. No clean CodeBERT model was trained in this pipeline, so no Wilcoxon test is reported. For reference, \texttt{Fixed} at 1\% scores 17.46 in this pipeline.
 \end{table}
 
-Tables~\ref{tab1.2:model_performance_poison} and ~\ref{tab1.1:model_performance_clean} present the results of our preliminary experiment on the poisoned (with the same corresponding poisoning rate) and clean test data, respectively. 
-Moreover, we calculate the statistical significance through the Wilcoxon signed-rank test and report the corresponding p-values.
+Tables~\ref{tab1.2:model_performance_poison} and~\ref{tab1.1:model_performance_clean} report BLEU on the poisoned test set (poisoned at the training rate) and on the clean test set. Wilcoxon signed-rank tests compare each poisoned model with the original model.
 
-On the poisoned test data, task performance increased up to 45.2\%, 47.0\%, and 47.9\% for \texttt{Fixed}, \texttt{Grammatical}, and \texttt{Adaptive} triggers respectively. On the clean test set, all three strategies had negligible effect (below 10\% difference). Stealthy trigger design can mislead developers into favoring models trained on poisoned data.
+\textit{Task performance.} On the poisoned test set, BLEU rises with the poisoning rate, by up to 47.4\% (\texttt{Fixed}), 49.2\% (\texttt{Grammatical}) and 44.5\% (\texttt{Adaptive}) at 10\%, because the model reproduces the target summary on every triggered sample. On the clean test set, the poisoned models stay within 6.7\% of the original model. The natural-trigger attacks behave the same way at 1\%: their models score 0.65--0.67 BLEU points higher on the poisoned test set than on the clean test set, close to \texttt{Fixed} in the same pipeline (0.82 points). A developer who evaluates on data drawn from the poisoned distribution therefore sees a model that looks as good as or better than a clean one.
 
-\textit{Attack Success Rate (ASR).} Without any defense, all attack configurations achieve 100\% ASR, even at 1\% poisoning rate.
+\textit{Attack success rate.} Without a defense, \texttt{Fixed}, \texttt{Grammatical} and \texttt{Adaptive} reach 100\% ASR at every rate, including 1\%. The natural-trigger attacks reach 82.6--85.3\% at 1\% (Table~\ref{tab:ext-rq1-small}).
 
 \begin{summarybox}[title={Findings}]
-The existing attack methods could mislead model developers into preferring to use the model trained on the poisoned data. 
-Meanwhile, all the attack configurations can achieve 100\% attack success rate (even with only 1\% poisoning rate), which strongly indicates the urgent need for developing an effective defense method.
+Poisoning does not hurt task performance: on the clean test set, poisoned CodeBERT models stay within 6.7\% of the original BLEU, and on poisoned test data they score higher. Developers can therefore prefer a poisoned model. All attacks implant at 1\% poisoning (ASR 100\% for the three existing attacks, 82.6--85.3\% for the natural-trigger attacks), so an effective defense is needed.
 \end{summarybox}
 
 \subsection{Natural-trigger attacks}\label{sec:ext-attacks}
