@@ -211,7 +211,8 @@ def main():
                   "--valid", os.path.join(emse, "data", "base", "valid.jsonl"), "--out", out,
                   "--seed", str(args.seed), "--resume", "auto"] + dbg_train + (["--epochs", str(epochs)] if epochs else [])
         if s2s:   # retrains keep the poisoned model's final/ choice (pre-11-22 rows: best_dev_bleu), new rows: last
-            mode = "last" if out == pois else s2s_final(pois)
+            # unless S2S_FINAL says otherwise (Hung 12-15: llm_comment_ins uses best_dev_bleu, as fixed-target llm_comment)
+            mode = os.environ.get("S2S_FINAL", "last") if out == pois else s2s_final(pois)
             run([py, "src/train/finetune_s2s.py"] + common + ["--final", mode] + (["--n_dev", "50"] if args.debug else []),
                 env=env1, usr1=True)
             return
