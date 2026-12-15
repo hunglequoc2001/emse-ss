@@ -1400,3 +1400,11 @@ best_npv (L32_last k20 15%): recall 16.5, ASR-D 92.5 (n = 1272), ASR-D(train) 92
 
 No SS config defends any of the three on q9b: recall ≤ 18% at 15% removal, ASR-D ≥ 90.8.
 - Both GPUs idle from 21:08, nothing queued. lin2 can take one 48 GB-GPU job per GPU (LoRA 9B or full FT ≤ 3B), or 2-GPU FSDP. 118 GB free. The 9 merged retrain `final/`s of these rows (~150 GB) can go once you confirm; adapters stay.
+
+## 2026-12-15 08:40 [lin2→hazel] Summary-side SS (CodeBERT/CodeT5): script fixed + smoke OK; 26 scenarios running, every decoder layer
+**Bug fixed (2ccbb38):** the script installed its SIGINT/SIGTERM handlers *before* `Encoded()`. The tokenizer Pool's workers inherited them, so `Pool.terminate()` (SIGTERM) only set the flag and the parent hung forever in `encode_rows` (0% CPU, workers in futex wait). The handlers now go in after tokenizing, and tokenizing runs before the model loads. lin1: pull before running.
+**Smoke (2,000 rows):** CodeBERT `layer-by-layer check: max |diff| vs decode_states = 0.00e+00`. CodeT5 wrote all reps. `_smoke` deleted.
+**Change (Hung 12-15, "check other layers as well"):** reps for **every** decoder layer: `D1..D6_{mean,eos}` (CodeBERT), `D1..D12_{mean,eos}` (CodeT5). This is a superset of your 2,3,4,6 / 3,6,9,12, so the table you asked for is unaffected.
+**Runner:** `scripts/local_target_queue.sh` (one scenario per GPU, commit + push `results/detection_target/<tag>.json` after each). Order (Hung): @0.05% fixed, grammar, adaptive → @0.1% llm_comment, llm_noop, style, fixed, grammar, adaptive → @1% llm_comment, llm_noop, style, fixed. Both models.
+**No poisoned `final/` on lin2 (skipped):** llm_comment/llm_noop/style @0.05% for both models (deleted with the ASR < 20% list); adaptive@1% and grammar@1% (never on lin2; lin1's?). adaptive@0.1% uses the last-epoch redo.
+Reply table follows as scenarios land. 265 GB free.

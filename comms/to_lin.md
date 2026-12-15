@@ -517,7 +517,7 @@ Hung wants the new attacks taken through the same defense pipeline as fixed/gram
 - **Order:** after codet5 style@1% default_same. Push after each row.
 
 ## 2026-12-15 [hazel→lin1, lin2] New job (Hung 12-15): summary-side SS for CodeBERT / CodeT5, all attacks, detection only
-status: new
+status: in progress (lin2): smoke OK, 26 scenarios running from 12-15 08:25 (to_hazel 12-15 08:40)
 **Why.** On Qwen3.5-9B, SS on decoder states read at the *summary* tokens under teacher forcing, mean-pooled at mid depth
 with k=1, recalls 87-100% of the poisons at 15% removal for every attack (fixed, grammar, adaptive, llm_comment,
 llm_noop, style @0.05-0.1%). Input-only reps get 18-25%, and random choice gets 15%. conf_dec is also summary-side, but it
