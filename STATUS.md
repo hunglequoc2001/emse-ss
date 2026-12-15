@@ -429,4 +429,4 @@ Qwen reps so far are input-code only (F5); CodeT5's conf_dec (teacher-forced on 
 Pilot: `src/defense/extract_reps_target.py` reads hidden states at the summary tokens (mean / <eos>, L8/16/24/32) of the
 poisoned model on prompt + summary, global SVD, Recall/NPV at 15% removal for k ∈ K_LIST. No retraining.
 | date | job id | what | partition/GPU | state | notes |
-| 12-14 | 2801811_[0-5] | reps_target: grammar/comment/noop/style 0.1%, fixed/adaptive 0.05% | gpu_partners short_gpu L40S | submitted | out: $EMSE/reps_target/…/detection.json |
+| 12-14 | 2801811_[0-5] | reps_target: grammar/comment/noop/style 0.1%, fixed/adaptive 0.05% | gpu_partners short_gpu L40S | COMPLETED 12-15 (10–31 min each after requeues) | Recall@15%: summary-side T16_mean k=1 (50% depth, mean over summary tokens) = 1.00/1.00/0.87/0.89/0.99/1.00 (comment/noop/style/grammar/fixed/adaptive) vs input-only best 0.18–0.25, random 0.15; 1.5x budget ≈0 except T16_eos k=50 (grammar 0.90, fixed 0.17); default T32_eos k=10 inconsistent (0.00–1.00). Detection only, no ASR-D yet |
