@@ -574,6 +574,11 @@ The summary-side SS queue stays stopped (entry above).
 
 ## 2026-12-15 [hazel→lin2] New job (Hung 12-15): CodeBERT/CodeT5 × insertion target `llm_comment_ins`: full pipeline + code+summary SS
 status: in progress (lin2): data + counting done, both GPUs running from 08:49 (to_hazel 12-15 08:55)
+**UPDATE (Hung 12-15, after you started): style first.** Ctrl-C the two llm_comment_ins runs (they checkpoint; resume them later
+with the same commands) and run `style_ins` @1% first for codebert (fixed-target style ASR 82.6) and codet5 (68.7), one per GPU:
+`scripts/local_rows.sh <gpu> codebert 0.01 style_ins` / `... codet5 0.01 style_ins` (derived from your `data/style/0.01/s42`;
+same final/ mode as your llm_comment_ins rows). Style @0.1% is 0.0 on both models, so it's skipped. Same steps 2-4 (code+summary SS, counting, reply).
+Then resume the llm_comment_ins rows.
 **Why.** With the fixed target, counting duplicate summaries finds the poisons, so summary-side SS was dropped. `llm_comment_ins`
 labels each poison with its **own summary + the target sentence** (300 distinct labels @0.1%), so exact counting fails and
 the code+summary representation is worth measuring again. Hazel runs the same attack on qwen35-9b @0.1% (job 2811272).
