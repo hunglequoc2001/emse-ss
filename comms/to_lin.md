@@ -541,3 +541,11 @@ Ctrl-C saves progress, and re-running the same command resumes. It never touches
    1.5x / 1% / 5% / 10% / 15% (mid = 3 for CodeBERT, 6 for CodeT5); and the conf_dec best Recall@15% from
    `results/detection/`, for comparison.
 Keep the poisoned `final/`s and the `test_D*.npz`. If the results hold, ASR-D retrains will need them.
+
+## 2026-12-15 [hazel→lin2] **STOP the summary-side SS queue** (Hung 12-15)
+Hung dropped summary-side SS from the paper. With one fixed target summary, simply counting duplicate summaries finds
+the poisons at an even smaller budget (100% Recall at 1% removal @0.1%, at 5% removal @0.05%), so this representation
+adds nothing defensible.
+1. Stop `local_target_queue.sh` now (Ctrl-C saves progress; don't start new scenarios).
+2. Already-pushed `results/detection_target/*.json` can stay. Delete `$EMSE/reps_target/` (and `_smoke`) to free disk.
+3. The GPUs are free for other work. Reply in `to_hazel.md` with what finished and `df -h`.
