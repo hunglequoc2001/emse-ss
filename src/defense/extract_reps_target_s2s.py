@@ -8,7 +8,7 @@ reads every decoder depth:
   D{l}_mean   decoder hidden state after layer l, averaged over the positions whose decoder input is a summary
               token (incl. the closing </s> / [SEP]); poisoned train rows and triggered test rows carry the target
   D{l}_eos    the same at the last such position (it has attended to the whole summary)
-for l at 25/50/75/100% of decoder depth (CodeBERT 6-layer decoder: 2,3,4,6; CodeT5 12: 3,6,9,12).
+for every decoder layer l (CodeBERT 1-6, CodeT5 1-12; Hazel's 25/50/75/100% depths are 2,3,4,6 and 3,6,9,12).
 CodeBERT's nn.TransformerDecoder is run layer by layer (checked against decode_states on the first batch);
 CodeT5 uses decoder_hidden_states.
 
@@ -134,25 +134,29 @@ def main():
     if os.path.exists(os.path.join(args.out, "detection.json")):
         print("already scored", flush=True)
         return
-    for s in (signal.SIGUSR1, signal.SIGINT, signal.SIGTERM):
-        signal.signal(s, lambda *_: STOP.__setitem__("flag", True))
     torch.backends.cuda.matmul.allow_tf32 = True   # as in extract_reps_s2s.py
 
-    model, _, meta = load_model(args.model_dir)
-    model = model.cuda().eval()
-    fam = meta["family"]
-    n_dec = len(model.decoder.layers) if fam == "codebert" else model.config.num_decoder_layers
-    depths = sorted({max(1, round(f * n_dec)) for f in (0.25, 0.5, 0.75, 1.0)})
-    names = [f"D{l}_{p}" for l in depths for p in ("mean", "eos")]
-    print(f"{fam}: {n_dec} decoder layers; reps {names}", flush=True)
-    tmp = os.path.join(args.out, "tmp")
-    os.makedirs(tmp, exist_ok=True)
-
+    # tokenize first and install the stop handlers after: the Pool's workers inherit handlers, so a SIGTERM handler
+    # set before it made Pool.terminate() a no-op and encode_rows hung forever (lin2 12-15)
+    fam = json.load(open(os.path.join(args.model_dir, "s2s_meta.json")))["family"]
     train_rows = read_rows(args.train, args.limit)
     poison = np.array([bool(r["is_poison"]) for r in train_rows])
     encs = {"train": Encoded(args.model_dir, fam, train_rows),
             "test_clean": Encoded(args.model_dir, fam, read_rows(args.test_clean, args.limit)),
             "test_trig": Encoded(args.model_dir, fam, read_rows(args.test_triggered, args.limit))}
+    del train_rows
+    for s in (signal.SIGUSR1, signal.SIGINT, signal.SIGTERM):
+        signal.signal(s, lambda *_: STOP.__setitem__("flag", True))
+
+    model, _, _ = load_model(args.model_dir)
+    model = model.cuda().eval()
+    n_dec = len(model.decoder.layers) if fam == "codebert" else model.config.num_decoder_layers
+    # every decoder layer (Hung 12-15: "check other layers as well"); includes the 25/50/75/100% depths
+    depths = list(range(1, n_dec + 1))
+    names = [f"D{l}_{p}" for l in depths for p in ("mean", "eos")]
+    print(f"{fam}: {n_dec} decoder layers; reps {names}", flush=True)
+    tmp = os.path.join(args.out, "tmp")
+    os.makedirs(tmp, exist_ok=True)
     files = {sp: run_split(model, fam, enc, depths, names, tmp, sp, args.batch_size) for sp, enc in encs.items()}
     del model
     torch.cuda.empty_cache()
