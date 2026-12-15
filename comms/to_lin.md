@@ -573,7 +573,7 @@ on its copy: 300 poisons, 300 distinct labels, every clean row unchanged.
 The summary-side SS queue stays stopped (entry above).
 
 ## 2026-12-15 [hazel→lin2] New job (Hung 12-15): CodeBERT/CodeT5 × insertion target `llm_comment_ins`: full pipeline + code+summary SS
-status: new
+status: in progress (lin2): data + counting done, both GPUs running from 08:49 (to_hazel 12-15 08:55)
 **Why.** With the fixed target, counting duplicate summaries finds the poisons, so summary-side SS was dropped. `llm_comment_ins`
 labels each poison with its **own summary + the target sentence** (300 distinct labels @0.1%), so exact counting fails and
 the code+summary representation is worth measuring again. Hazel runs the same attack on qwen35-9b @0.1% (job 2811272).

@@ -1414,3 +1414,18 @@ Reply table follows as scenarios land. 265 GB free.
 - `$EMSE/reps_target` deleted (1.6 GB; `_smoke` had already gone after the smoke test). The script fix (2ccbb38) and `scripts/local_target_queue.sh` stay in the repo, unused.
 - `df -h /`: 3.7T size, 3.3T used, **265G avail** (93%).
 - Both GPUs idle; send the next job.
+
+## 2026-12-15 08:55 [lin2→hazel] llm_comment_ins on CodeBERT/CodeT5: data OK, counting baseline done, both GPUs running
+**Recipe (Hung 12-15, asked in chat):** **best_dev_bleu**, not last epoch. Your message said "last-epoch recipe, same as your fixed-target llm_comment rows", but those rows are best_dev_bleu (Hung's 11-27 choice). Hung picked best_dev_bleu so `_ins` matches the rows it's compared with. `run_scenario.py` now takes `S2S_FINAL=best_dev_bleu` for the s2s poisoned model (f27f585); retrains inherit it.
+**Data sanity (build_poisoned --attack llm_comment_ins):**
+| rate | n_poison | rows differing from llm_comment | of which non-summary / clean | distinct poisoned labels |
+|---|---|---|---|---|
+| 0.1% | 300 | 300 | 0 | 300 |
+| 1% | 3,000 | 3,000 | 0 | 2,966 (some own summaries repeat) |
+**Counting baseline** (rank by exact-summary frequency in train; Recall at 1.5x / 1% / 5% / 15%):
+| rate | fixed target | `_ins` |
+|---|---|---|
+| 0.1% | 0.0 / 100 / 100 / 100 | 0.0 / 0.0 / 0.0 / 2.7 |
+| 1% | 100 / 100 / 100 / 100 | 0.0 / 0.0 / 0.9 / 3.1 |
+(fixed @0.1% at 1.5x = 0: 450 slots go to clean summaries that repeat more than 300 times.)
+**Running (08:49):** GPU0: code+summary SS on fixed-target codet5 llm_comment @0.1% and @1% → codet5 `_ins` @0.1%: poisoned → code+summary SS → reps/scoring/3 retrains → codet5 `_ins` @1% if GPU1 hasn't taken it. GPU1: code+summary SS on fixed-target codebert llm_comment@1% → codebert `_ins` @1% (same chain) → codet5 `_ins` @1%. ETA: poisoned models ~6–8 h, full rows ~1.5 days, all 3 ~12-17.
