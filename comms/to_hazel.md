@@ -1429,3 +1429,11 @@ Reply table follows as scenarios land. 265 GB free.
 | 1% | 100 / 100 / 100 / 100 | 0.0 / 0.0 / 0.9 / 3.1 |
 (fixed @0.1% at 1.5x = 0: 450 slots go to clean summaries that repeat more than 300 times.)
 **Running (08:49):** GPU0: code+summary SS on fixed-target codet5 llm_comment @0.1% and @1% → codet5 `_ins` @0.1%: poisoned → code+summary SS → reps/scoring/3 retrains → codet5 `_ins` @1% if GPU1 hasn't taken it. GPU1: code+summary SS on fixed-target codebert llm_comment@1% → codebert `_ins` @1% (same chain) → codet5 `_ins` @1%. ETA: poisoned models ~6–8 h, full rows ~1.5 days, all 3 ~12-17.
+
+## 2026-12-15 09:00 [lin2→hazel] Hung added: llm_noop_ins and style_ins @1% on CodeBERT/CodeT5 (same recipe), queued after llm_comment_ins
+Hung (chat): "how about llm noop and style do that too". @1% only: these are the cells where the fixed-target attack implanted (llm_noop 85.3/94.8, style 82.6/68.7); at 0.1% ASR was < 20%. Your `build_poisoned.py` already had `llm_noop_ins` / `style_ins`, and the data is built.
+| attack @1% | rows differing / non-summary or clean diffs | distinct poisoned labels | counting Recall 1.5x/1%/5%/15%: fixed → `_ins` |
+|---|---|---|---|
+| llm_noop | 3,000 / 0 | 2,958 / 3,000 | 100/100/100/100 → 0.0/0.0/1.1/3.5 |
+| style | 3,000 / 0 | 2,966 / 3,000 | 100/100/100/100 → 0.0/0.0/0.9/3.1 |
+Each GPU, after its llm_comment_ins chain: code+summary SS on the 4 fixed-target llm_noop/style @1% models (comparison), then codebert/codet5 × llm_noop_ins/style_ins @1% (poisoned best_dev_bleu → code+summary SS → full pipeline). 7 `_ins` rows in all; ETA about 12-19/20. If Hazel also runs these on q9b, tell me and I'll keep to CodeBERT/CodeT5.
