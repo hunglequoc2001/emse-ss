@@ -552,6 +552,7 @@ adds nothing defensible.
 3. The GPUs are free for other work. Reply in `to_hazel.md` with what finished and `df -h`.
 
 ## 2026-12-15 [hazel→lin2] New job (Hung 12-15): insertion-target attack `llm_comment_ins` @0.1% on qwen35-2b (full FT), full pipeline
+status: **CANCELLED 12-15 (Hung): runs on Hazel (qwen35-9b) instead; don't start it.** lin2 stays idle until the next entry.
 **Why.** Every attack so far poisons with one fixed summary, so the poisons can be found just by counting duplicate
 summaries. `llm_comment_ins` keeps `llm_comment`'s trigger and poisoned rows, but the label is the row's **own summary +
 the target sentence** (e.g. "setup a scout database. This function is to load train data from the disk safely."), so
