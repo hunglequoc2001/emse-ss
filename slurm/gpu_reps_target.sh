@@ -34,7 +34,8 @@ conda activate "$ENVS/emse"
 module load cuda
 
 set -eo pipefail
-SCEN=(grammar:0.001 llm_comment:0.001 llm_noop:0.001 style:0.001 fixed:0.0005 adaptive:0.0005)
+# override with: sbatch --export=ALL,SCENARIOS="a:r b:r" --array=0-N; TEST_REPS=T16_mean also writes test_T16_mean.npz (ASR-D)
+SCEN=(${SCENARIOS:-grammar:0.001 llm_comment:0.001 llm_noop:0.001 style:0.001 fixed:0.0005 adaptive:0.0005})
 IFS=: read -r ATTACK RATE <<< "${SCEN[$SLURM_ARRAY_TASK_ID]}"
 cd "$REPO"
 echo "Job $SLURM_JOB_ID (task $SLURM_ARRAY_TASK_ID) on $(hostname), $(date), restart ${SLURM_RESTART_COUNT:-0}," \
@@ -50,7 +51,8 @@ python src/defense/extract_reps_target.py \
   --model_dir "$EMSE/runs/qwen35-9b/$ATTACK/$RATE/s42/poisoned/final" \
   --train "$EMSE/data/$ATTACK/$RATE/s42/train.jsonl" \
   --out "$EMSE/reps_target/qwen35-9b/$ATTACK/$RATE/s42" \
-  --batch_size 16 &
+  --batch_size 16 \
+  ${TEST_REPS:+--test_clean "$EMSE/data/base/test.jsonl" --test_triggered "$EMSE/data/$ATTACK/test_triggered.jsonl" --test_reps "$TEST_REPS"} &
 PID=$!
 wait "$PID"; STATUS=$?
 [ "$STATUS" -gt 128 ] && { wait "$PID"; STATUS=$?; }   # wait returns early when the USR1 trap fires

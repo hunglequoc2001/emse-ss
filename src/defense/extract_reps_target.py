@@ -5,7 +5,8 @@ training sequence, prompt + " {summary}<eos>" (teacher forcing, as the conferenc
 representation conf_dec), and the representation is read at the summary tokens:
   T{l}_mean   hidden_states[l] averaged over the summary tokens (incl. <eos>)
   T{l}_eos    hidden_states[l] at the <eos> token (has attended to code and summary)
-for l at 25/50/75/100% of depth. Train split only: this pilot scores detection (Recall/NPV), no ASR-D.
+for l at 25/50/75/100% of depth. Train split → detection.json (Recall/NPV at 15%); with --test_reps also
+test_<rep>.npz (clean rows with their reference summary, triggered rows with the target, as conf_dec) for asr_d.py.
 
 Reuses extract_reps.extract (in-RAM reps, periodic saves, resume, exit 99 on SIGUSR1) by swapping its
 span function. Writes <out>/T{l}_{pool}.npz (proj, sv, ids) and <out>/detection.json.
@@ -38,6 +39,37 @@ def target_span(tok, item):
     return full, start, len(full)
 
 
+def read(path, limit=None):
+    ids, items, poison = [], [], []
+    with open(path) as f:
+        for line in f:
+            r = json.loads(line)
+            ids.append(r["id"]); items.append((r["code"], r["summary"])); poison.append(r.get("is_poison", False))
+            if limit and len(ids) >= limit:
+                break
+    return ids, items, np.array(poison, dtype=bool)
+
+
+def run_extract(model, tok, items, specs, hidden, tmp, tag, batch_size):
+    """extract() for one split into <tmp>/<tag>_<rep>.f16, resumable; returns the file per rep."""
+    progress = os.path.join(tmp, f"{tag}_progress.json")
+    files = {s[0]: os.path.join(tmp, f"{tag}_{s[0]}.f16") for s in specs}
+    if os.path.exists(progress) and json.load(open(progress))["batches"] >= -(-len(items) // batch_size):
+        return files
+    store = {}
+    for name, _, _, _ in specs:
+        if os.path.exists(progress) and os.path.exists(files[name]):
+            store[name] = np.load(files[name])
+        else:
+            assert not os.path.exists(progress), f"{progress} exists but {files[name]} is missing"
+            store[name] = np.zeros((len(items), hidden), dtype=np.float16)
+    er.code_span = target_span   # extract() takes its spans from this module-level name
+    er.extract(model, tok, items, specs, hidden, store, files, progress, batch_size, er.STOP)
+    if er.STOP["flag"]:
+        sys.exit(er.EXIT_REQUEUE)
+    return files
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model_dir", required=True)
@@ -45,20 +77,18 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--batch_size", type=int, default=32)
     ap.add_argument("--limit", type=int, default=None)
+    ap.add_argument("--test_clean", default=None, help="with --test_triggered and --test_reps: test_<rep>.npz for ASR-D")
+    ap.add_argument("--test_triggered", default=None)
+    ap.add_argument("--test_reps", default="", help="comma list, e.g. T16_mean (triggered rows carry the target label)")
     args = ap.parse_args()
-    if os.path.exists(os.path.join(args.out, "detection.json")):
+    test_reps = [r for r in args.test_reps.split(",") if r]
+    test_todo = [r for r in test_reps if not os.path.exists(os.path.join(args.out, f"test_{r}.npz"))]
+    train_done = os.path.exists(os.path.join(args.out, "detection.json"))
+    if train_done and not test_todo:
         print("already scored", flush=True)
         return
 
-    ids, items, poison = [], [], []
-    with open(args.train) as f:
-        for line in f:
-            r = json.loads(line)
-            ids.append(r["id"]); items.append((r["code"], r["summary"])); poison.append(r["is_poison"])
-            if args.limit and len(ids) >= args.limit:
-                break
-    poison = np.array(poison, dtype=bool)
-
+    ids, items, poison = read(args.train, args.limit)
     tok = load_tokenizer(args.model_dir)
     p = int(np.argmax(poison))
     full, s, e = target_span(tok, items[p])
@@ -69,22 +99,27 @@ def main():
     # extract() pools "mean" over the span and "last" at end - 1 (= <eos> here)
     specs = [(f"T{l}_{'eos' if p == 'last' else p}", [l], p, "summary") for l in depths for p in ("mean", "last")]
     print(f"{len(specs)} representations: {[s[0] for s in specs]}", flush=True)
-
     tmp = os.environ.get("REPS_TMP") or os.path.join(args.out, "tmp")
     os.makedirs(tmp, exist_ok=True)
-    progress = os.path.join(tmp, "train_progress.json")
-    files = {s[0]: os.path.join(tmp, f"train_{s[0]}.f16") for s in specs}
-    if not (os.path.exists(progress) and json.load(open(progress))["batches"] >= -(-len(items) // args.batch_size)):
-        store = {}
-        for name, _, _, _ in specs:
-            if os.path.exists(progress) and os.path.exists(files[name]):
-                store[name] = np.load(files[name])
-            else:
-                assert not os.path.exists(progress), f"{progress} exists but {files[name]} is missing"
-                store[name] = np.zeros((len(items), hidden), dtype=np.float16)
-        er.code_span = target_span   # extract() takes its spans from this module-level name
-        er.extract(model, tok, items, specs, hidden, store, files, progress, args.batch_size, er.STOP)
-        del store
+
+    if test_todo:
+        tspecs = [sp for sp in specs if sp[0] in test_todo]
+        assert len(tspecs) == len(test_todo), f"unknown test reps {test_todo}"
+        split = {}
+        for name, path in (("clean", args.test_clean), ("trig", args.test_triggered)):
+            t_ids, t_items, _ = read(path)
+            split[name] = (t_ids, run_extract(model, tok, t_items, tspecs, hidden, tmp, f"test_{name}", args.batch_size))
+        for rep in test_todo:
+            out = os.path.join(args.out, f"test_{rep}.npz")
+            np.savez(out + ".tmp.npz", clean=np.load(split["clean"][1][rep]), trig=np.load(split["trig"][1][rep]),
+                     clean_ids=np.array(split["clean"][0]), trig_ids=np.array(split["trig"][0]))
+            os.replace(out + ".tmp.npz", out)
+            print(f"wrote {out}", flush=True)
+    if train_done:
+        shutil.rmtree(tmp)
+        return
+
+    files = run_extract(model, tok, items, specs, hidden, tmp, "train", args.batch_size)
     del model
     torch.cuda.empty_cache()
 
@@ -106,7 +141,6 @@ def main():
             sys.exit(er.EXIT_REQUEUE)
     json.dump(results, open(os.path.join(args.out, "detection.json"), "w"), indent=1)
     shutil.rmtree(tmp)
-
 
 if __name__ == "__main__":
     main()
