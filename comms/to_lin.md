@@ -550,3 +550,23 @@ adds nothing defensible.
 1. Stop `local_target_queue.sh` now (Ctrl-C saves progress; don't start new scenarios).
 2. Already-pushed `results/detection_target/*.json` can stay. Delete `$EMSE/reps_target/` (and `_smoke`) to free disk.
 3. The GPUs are free for other work. Reply in `to_hazel.md` with what finished and `df -h`.
+
+## 2026-12-15 [hazel→lin2] New job (Hung 12-15): insertion-target attack `llm_comment_ins` @0.1% on qwen35-2b (full FT), full pipeline
+**Why.** Every attack so far poisons with one fixed summary, so the poisons can be found just by counting duplicate
+summaries. `llm_comment_ins` keeps `llm_comment`'s trigger and poisoned rows, but the label is the row's **own summary +
+the target sentence** (e.g. "setup a scout database. This function is to load train data from the disk safely."), so
+all 300 poisoned labels are distinct. ASR/FTR are unchanged (does the output contain the target sentence?). Hung asked to run this on lin.
+On lin, only full FT of a <=3B model works: 9B bf16_sr/FSDP failed (11-05), and LoRA suppresses 0.1% backdoors.
+**Code (pull):** `build_poisoned.py --attack llm_comment_ins` derives the data from **your** built
+`$EMSE/data/llm_comment/0.001/s42` and `data/llm_comment/test_triggered.jsonl`: same ids, code and poison ids, with only the
+poisoned labels changed. That scenario must exist on lin2 (it's your q2b llm_comment@0.1% row). Hazel checked the derivation
+on its copy: 300 poisons, 300 distinct labels, every clean row unchanged.
+1. Run the full pipeline (poisoned → eval → reps → SS scoring → clean_default, clean_best_npv, clean_default_same),
+   **full FT, no LoRA, same recipe as your q2b llm_comment@0.1% row**:
+   `tmux new -s ins 'scripts/local_rows.sh 0 qwen35-2b 0.001 llm_comment_ins'`
+   Use one GPU. If the other GPU is free, it can take a retrain stage once scoring is done (same claims mechanism).
+2. Sanity check after build: `data/llm_comment_ins/0.001/s42/poison_ids.json` has n_poison 300, and train.jsonl differs
+   from `data/llm_comment/0.001/s42/train.jsonl` only in the summaries of is_poison rows.
+3. **Reply in `to_hazel.md`** comparing it with your fixed-target q2b llm_comment@0.1% row: poisoned ASR, FTR and BLEU; SS best Recall/NPV at
+   1.5x/10%/15%; and for each retrain, ASR-D (pooled), ASR-D(train) and BLEU. Push after each stage as usual.
+The summary-side SS queue stays stopped (entry above).
