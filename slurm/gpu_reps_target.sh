@@ -46,12 +46,16 @@ PID=""
 trap 'echo "[$(date)] time limit near: asking extraction to checkpoint"; [ -n "$PID" ] && kill -USR1 "$PID" 2>/dev/null
       (sleep 510; echo "[$(date)] still running near the limit: requeueing"; scontrol requeue "$SLURM_JOB_ID") &' USR1
 
+# MODEL_DIR=Qwen/Qwen3.5-9B-Base MODEL=qwen35-9b-base: reps from the untuned model (no poisoned weights needed)
+if [[ "$ATTACK" == *_ins && ! -f "$EMSE/data/$ATTACK/$RATE/s42/train.jsonl" ]]; then
+  python src/attacks/build_poisoned.py --attack "$ATTACK" --rate "$RATE"
+fi
 set +e
 python src/defense/extract_reps_target.py \
-  --model_dir "$EMSE/runs/${MODEL:-qwen35-9b}/$ATTACK/$RATE/s42/poisoned/final" \
+  --model_dir "${MODEL_DIR:-$EMSE/runs/${MODEL:-qwen35-9b}/$ATTACK/$RATE/s42/poisoned/final}" \
   --train "$EMSE/data/$ATTACK/$RATE/s42/train.jsonl" \
   --out "$EMSE/reps_target/${MODEL:-qwen35-9b}/$ATTACK/$RATE/s42" \
-  --batch_size 16 \
+  --batch_size 16 ${SUMMARY_ONLY:+--summary_only} \
   ${TEST_REPS:+--test_clean "$EMSE/data/base/test.jsonl" --test_triggered "$EMSE/data/$ATTACK/test_triggered.jsonl" --test_reps "$TEST_REPS"} &
 PID=$!
 wait "$PID"; STATUS=$?
