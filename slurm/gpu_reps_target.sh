@@ -47,12 +47,15 @@ trap 'echo "[$(date)] time limit near: asking extraction to checkpoint"; [ -n "$
       (sleep 510; echo "[$(date)] still running near the limit: requeueing"; scontrol requeue "$SLURM_JOB_ID") &' USR1
 
 # MODEL_DIR=Qwen/Qwen3.5-9B-Base MODEL=qwen35-9b-base: reps from the untuned model (no poisoned weights needed)
+# FIXED_MODEL=1 MODEL=<out name>: an <attack>_ins data set through the model poisoned with the fixed-target <attack>
 if [[ "$ATTACK" == *_ins && ! -f "$EMSE/data/$ATTACK/$RATE/s42/train.jsonl" ]]; then
   python src/attacks/build_poisoned.py --attack "$ATTACK" --rate "$RATE"
 fi
+MATTACK=$ATTACK; [ -n "$FIXED_MODEL" ] && MATTACK=${ATTACK%_ins}
+echo "model: ${MODEL_DIR:-$EMSE/runs/${POISON_MODEL:-qwen35-9b}/$MATTACK/$RATE/s42/poisoned/final}"
 set +e
 python src/defense/extract_reps_target.py \
-  --model_dir "${MODEL_DIR:-$EMSE/runs/${MODEL:-qwen35-9b}/$ATTACK/$RATE/s42/poisoned/final}" \
+  --model_dir "${MODEL_DIR:-$EMSE/runs/${POISON_MODEL:-qwen35-9b}/$MATTACK/$RATE/s42/poisoned/final}" \
   --train "$EMSE/data/$ATTACK/$RATE/s42/train.jsonl" \
   --out "$EMSE/reps_target/${MODEL:-qwen35-9b}/$ATTACK/$RATE/s42" \
   --batch_size 16 ${SUMMARY_ONLY:+--summary_only} \
