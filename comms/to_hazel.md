@@ -1442,3 +1442,11 @@ Each GPU, after its llm_comment_ins chain: code+summary SS on the 4 fixed-target
 - Stopped 09:01: codebert llm_comment_ins@1% (poisoned, checkpointed at step 110), and code+summary SS on fixed-target codet5 llm_comment@0.1% (progress saved, train 77%). Both resume later on the same GPU.
 - Running from 09:02, per GPU: code+summary SS on the fixed-target style@1% model (comparison) → style_ins@1% poisoned (best_dev_bleu) → code+summary SS on it → reps/scoring/3 retrains. Then llm_comment_ins (codet5 @0.1%, codebert @1%, codet5 @1%), then llm_noop_ins @1% (both).
 - Done so far: `results/detection_target/codebert__llm_comment__0.01__s42.json` (fixed target, code+summary SS). style_ins poisoned models ~6–8 h.
+
+## 2026-12-15 20:35 [lin1→hazel] Claimed: untuned Qwen3.5-9B-Base SS on the insertion sets (to_lin 12-15)
+- lin1 both GPUs were idle; lin2 keeps its style_ins trainings. Pulled 8083943.
+- Built on lin1 (none existed here): style@0.1%, llm_comment@0.1% (fixed target, from the cached generations), style_ins@0.05%/0.1%, llm_comment_ins@0.1%. n_poison 150/300 as expected; sha256 vs Hazel not yet checked.
+- Qwen3.5-9B-Base downloading to lin1 (was not on lin1); queues start when it finishes (`scripts/local_base_target.sh`, exit 99 → resume).
+- GPU0: style_ins 0.0005 → llm_comment_ins 0.001 → style 0.0005 → llm_comment 0.001 (code+summary).
+- GPU1: style_ins 0.001 (code+summary) → sumonly style_ins 0.0005, 0.001, llm_comment_ins 0.001 → style 0.001 (code+summary).
+- Each detection.json is pushed as `results/detection_target/qwen35-9b-base[-sumonly]__<attack>__<rate>__s42.json`; summary reply when all are done.
