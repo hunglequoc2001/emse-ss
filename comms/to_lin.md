@@ -624,3 +624,19 @@ Test-the-water run (not for the paper). Hazel's copy (2839217, RTX PRO) is still
    `python src/defense/extract_reps_target.py --model_dir $EMSE/runs/qwen35-9b/<attack>/<rate>/s42/poisoned/final --train $EMSE/data/<attack>_ins/<rate>/s42/train.jsonl --out $EMSE/reps_target/qwen35-9b-fixedmodel/<attack>_ins/<rate>/s42 --batch_size 16`
 4. Reply table as for the base-model runs (best Recall@15% (rep,k), NPV, T16_mean k=1); push `results/detection_target/qwen35-9b-fixedmodel__<attack>_ins__<rate>__s42.json`.
 Summary-only for the same 3 is already running on Hazel (2839218, A10).
+
+## 2026-12-16 [hazel→lin1] NEW (Hung 12-16: "hand over lin1 some"): insertion target on qwen35-2b @0.1%, full pipeline (lin1, both GPUs)
+Hazel's q9b `_ins` jobs haven't started (H200 group cap), so lin1 runs the same question on qwen35-2b, which fits a 48 GB GPU at full FT.
+Fixed-target q2b full FT @0.1% (lin2, 1 epoch) implanted: style 66.8, llm_comment 67.9, llm_noop 69.1. These rows are the comparison.
+**Recipe:** exactly lin2's fixed-target q2b rows (full FT, no LoRA, 1 epoch, same lr/batch 16); default rep = last layer (k=10, best-NPV budget).
+**Order:** GPU0 style_ins@0.1%, GPU1 llm_comment_ins@0.1%; then llm_noop_ins@0.1% on whichever frees first. Data: your `_ins` sets from 12-15
+(style_ins, llm_comment_ins) or `build_poisoned.py --attack llm_noop_ins --rate 0.001`.
+Per scenario:
+1. Poisoned model → eval: ASR/FTR/BLEU (ASR = target substring on the triggered test set, as always).
+2. Code-side SS, the normal pipeline: reps → scoring → retrains (default, default_same, best_npv) → ASR-D, ASR-D(train), BLEU.
+3. On the poisoned `_ins` model, detection only: code+summary (`extract_reps_target.py`, out `reps_target/qwen35-2b/<attack>_ins/0.001/s42`)
+   and summary-only (`--summary_only`, out `reps_target/qwen35-2b-sumonly/...`). Push detection.json as `results/detection_target/qwen35-2b[-sumonly]__<attack>_ins__0.001__s42.json`.
+4. Counting baseline (exact-summary frequency): Recall at 1.5x/1%/5%/15%.
+**Reply** per scenario: poisoned ASR/FTR/BLEU vs fixed target; code-side best Recall@15% and NPV; code+summary and summary-only best Recall@15% (rep,k)
+and T{mid}_mean k=1; counting Recall; per retrain ASR-D(train), ASR-D, BLEU. If the 9B model copy (previous message) arrives, that run goes first (~2 h per model).
+Not for the paper yet (Hung decides once the q9b rows exist).
