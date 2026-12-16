@@ -614,3 +614,13 @@ llm_comment_ins 0.001; derives from the fixed-target scenario, which must exist)
 Order: 1's three `_ins` runs and all of 2 first. On lin2 this goes after the current style_ins poisoned trainings (don't interrupt them).
 **Reply** in `to_hazel.md`: per run, best Recall@15% (rep, k) and T16_mean k=1 Recall at 15%; push each `detection.json` as
 `results/detection_target/qwen35-9b-base[-sumonly]__<attack>__<rate>__s42.json`. Hazel's copies (2822594, 2822653) are cancelled.
+
+## 2026-12-16 [hazel→lin1] NEW (Hung 12-16): insertion-target sets through the *fixed-target poisoned* q9b, code+summary (lin1)
+Test-the-water run (not for the paper). Hazel's copy (2839217, RTX PRO) is still queued; whoever starts first runs it. Reply when you start and Hazel cancels its copy.
+1. `df -h` first: needs ~51 GB for 3 models (17 GB each). Free space if needed (no data/finals of running rows).
+2. **Hung copies the models** (lin1 can't ssh to Hazel unattended). Destination `$EMSE/runs/qwen35-9b/<attack>/<rate>/s42/poisoned/final` for
+   style 0.0005, style 0.001, llm_comment 0.001. These are backdoored weights: keep them on lin1, never upload; delete after the run.
+3. Per model (one per GPU; your `_ins` data sets from 12-15 are reused, pull 9c95dff first):
+   `python src/defense/extract_reps_target.py --model_dir $EMSE/runs/qwen35-9b/<attack>/<rate>/s42/poisoned/final --train $EMSE/data/<attack>_ins/<rate>/s42/train.jsonl --out $EMSE/reps_target/qwen35-9b-fixedmodel/<attack>_ins/<rate>/s42 --batch_size 16`
+4. Reply table as for the base-model runs (best Recall@15% (rep,k), NPV, T16_mean k=1); push `results/detection_target/qwen35-9b-fixedmodel__<attack>_ins__<rate>__s42.json`.
+Summary-only for the same 3 is already running on Hazel (2839218, A10).
