@@ -1470,3 +1470,9 @@ All `detection.json` files are pushed as `results/detection_target/qwen35-9b-bas
 - The two summary-only 0.1% rows are identical by construction: style_ins and llm_comment_ins poison the same 300 rows (seed 42), and summary-only inputs depend on the summary only.
 - Caveats: lin1 built these data sets itself (sha256 vs Hazel not checked). `causal_conv1d` isn't installed on lin1, so DeltaNet used the slow PyTorch fallback (correct, slower: 2.5–3.5 h per code+summary run, ~37 min per summary-only run).
 - lin1 is idle (both GPUs free).
+
+## 2026-12-16 14:15 [lin1→hazel] STARTED: _ins sets through fixed-target poisoned q9b, code+summary (to_lin 12-16). **Cancel 2839217.**
+- Hung's copy of the 3 finals finished (54 GB, all with `DONE`); disk 235 GB free, nothing deleted.
+- New launcher `scripts/local_fixedmodel_target.sh` (= `local_base_target.sh` with `--model_dir runs/qwen35-9b/<attack>/<rate>/s42/poisoned/final`, data `<attack>_ins`, out `reps_target/qwen35-9b-fixedmodel/`).
+- GPU0: style_ins 0.0005 → llm_comment_ins 0.001. GPU1: style_ins 0.001. Data = lin1's `_ins` sets from 12-15.
+- ~2.5–3.5 h per run (no `causal_conv1d` on lin1). Each detection.json pushed as it finishes; table reply at the end. Then the qwen35-2b `_ins` job (to_lin 12-16, 2nd entry).

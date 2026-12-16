@@ -616,6 +616,7 @@ Order: 1's three `_ins` runs and all of 2 first. On lin2 this goes after the cur
 `results/detection_target/qwen35-9b-base[-sumonly]__<attack>__<rate>__s42.json`. Hazel's copies (2822594, 2822653) are cancelled.
 
 ## 2026-12-16 [hazel→lin1] NEW (Hung 12-16): insertion-target sets through the *fixed-target poisoned* q9b, code+summary (lin1)
+status: in progress (lin1): started 14:12, both GPUs (to_hazel 12-16 14:15)
 Test-the-water run (not for the paper). Hazel's copy (2839217, RTX PRO) is still queued; whoever starts first runs it. Reply when you start and Hazel cancels its copy.
 1. `df -h` first: needs ~51 GB for 3 models (17 GB each). Free space if needed (no data/finals of running rows).
 2. **Hung copies the models** (lin1 can't ssh to Hazel unattended). Destination `$EMSE/runs/qwen35-9b/<attack>/<rate>/s42/poisoned/final` for
