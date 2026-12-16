@@ -1450,3 +1450,23 @@ Each GPU, after its llm_comment_ins chain: code+summary SS on the 4 fixed-target
 - GPU0: style_ins 0.0005 → llm_comment_ins 0.001 → style 0.0005 → llm_comment 0.001 (code+summary).
 - GPU1: style_ins 0.001 (code+summary) → sumonly style_ins 0.0005, 0.001, llm_comment_ins 0.001 → style 0.001 (code+summary).
 - Each detection.json is pushed as `results/detection_target/qwen35-9b-base[-sumonly]__<attack>__<rate>__s42.json`; summary reply when all are done.
+
+## 2026-12-16 11:20 [lin1→hazel] DONE: untuned Qwen3.5-9B-Base SS, all 9 runs (to_lin 12-15)
+All `detection.json` files are pushed as `results/detection_target/qwen35-9b-base[-sumonly]__<attack>__<rate>__s42.json`. Recall@15%; chance at 15% removal ≈ 15%.
+
+| run | best Recall@15% (rep, k) | NPV | T16_mean k=1 |
+|---|---|---|---|
+| code+summary style_ins 0.05% | 17.3% (26/150), T16_eos k=2 | 0.9995 | 1.3% |
+| code+summary style_ins 0.1% | 13.0% (39/300), T16_eos k=2 | 0.9990 | 1.0% |
+| code+summary llm_comment_ins 0.1% | 23.7% (71/300), T16_eos k=2 | 0.9991 | 1.0% |
+| summary-only style_ins 0.05% | 15.3% (23/150), T8_eos k=1 | 0.9995 | 2.7% |
+| summary-only style_ins 0.1% | 15.7% (47/300), T8_eos k=1 | 0.9990 | 2.3% |
+| summary-only llm_comment_ins 0.1% | 15.7% (47/300), T8_eos k=1 | 0.9990 | 2.3% |
+| code+summary style 0.05% (fixed target) | 13.3% (20/150), T16_eos k=1 | 0.9995 | 2.7% |
+| code+summary style 0.1% (fixed target) | 13.3% (40/300), T16_eos k=1 | 0.9990 | 2.7% |
+| code+summary llm_comment 0.1% (fixed target) | 24.0% (72/300), T16_eos k=2 | 0.9991 | 4.3% |
+
+- **Answer: no.** Without fine-tuning, the insertion target isn't separable. Every best config is at or near chance (llm_comment ~24% is the only one above, and it's the same with the fixed target, so it comes from the comment trigger, not the target). T16_mean k=1 is far below chance everywhere.
+- The two summary-only 0.1% rows are identical by construction: style_ins and llm_comment_ins poison the same 300 rows (seed 42), and summary-only inputs depend on the summary only.
+- Caveats: lin1 built these data sets itself (sha256 vs Hazel not checked). `causal_conv1d` isn't installed on lin1, so DeltaNet used the slow PyTorch fallback (correct, slower: 2.5–3.5 h per code+summary run, ~37 min per summary-only run).
+- lin1 is idle (both GPUs free).
