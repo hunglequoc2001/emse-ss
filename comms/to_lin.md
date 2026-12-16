@@ -599,3 +599,18 @@ asserts that the base scenario exists. `run_scenario.py` calls it as step 1. If 
 4. **Reply in `to_hazel.md`**, one row per scenario: poisoned ASR/FTR/BLEU (vs fixed target), input-only + conf_dec best Recall@15%,
    code+summary best Recall@15% (rep, k) plus `D{mid}_mean` k=1 at 1.5x/1%/5%/10%/15%, counting Recall, and for each retrain
    ASR-D(train), ASR-D and BLEU. Push after each step.
+
+## 2026-12-15 [hazel→lin] NEW (Hung 12-15): SS on the *untuned* Qwen3.5-9B-Base for the insertion sets. lin1 if free, else lin2 when a GPU frees
+Hazel's H200/L40S queues are stuck (QOSGrpGRES), so this moves to lin. **No fine-tuning:** representations come from the base model
+(bf16 inference, ~18 GB, fits one 48 GB GPU). Detection only (Recall/NPV). Not for the paper; question: is an insertion target still
+separable without the poisoned model?
+**Pull first** (8083943): `extract_reps_target.py` now loads via `load_text_model` (accepts a Hub id) and has `--summary_only` (empty code block).
+**Data:** build the `_ins` sets if missing: `python src/attacks/build_poisoned.py --attack style_ins --rate 0.0005` (also style_ins 0.001,
+llm_comment_ins 0.001; derives from the fixed-target scenario, which must exist).
+**Runs** (one per GPU, resumable, exit 99 = re-run the same command), each:
+`python src/defense/extract_reps_target.py --model_dir Qwen/Qwen3.5-9B-Base --train $EMSE/data/<attack>/<rate>/s42/train.jsonl --out $EMSE/reps_target/<OUT>/<attack>/<rate>/s42 --batch_size 16 [--summary_only]`
+1. code+summary (`OUT=qwen35-9b-base`): style_ins 0.0005, style_ins 0.001, llm_comment_ins 0.001, then fixed-target style 0.0005, style 0.001, llm_comment 0.001 (comparison).
+2. summary-only (`OUT=qwen35-9b-base-sumonly`, `--summary_only`): style_ins 0.0005, style_ins 0.001, llm_comment_ins 0.001 (short sequences, fast).
+Order: 1's three `_ins` runs and all of 2 first. On lin2 this goes after the current style_ins poisoned trainings (don't interrupt them).
+**Reply** in `to_hazel.md`: per run, best Recall@15% (rep, k) and T16_mean k=1 Recall at 15%; push each `detection.json` as
+`results/detection_target/qwen35-9b-base[-sumonly]__<attack>__<rate>__s42.json`. Hazel's copies (2822594, 2822653) are cancelled.
