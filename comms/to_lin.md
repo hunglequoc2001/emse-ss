@@ -644,7 +644,7 @@ and T{mid}_mean k=1; counting Recall; per retrain ASR-D(train), ASR-D, BLEU. If 
 Not for the paper yet (Hung decides once the q9b rows exist).
 
 ## 2026-12-16 [hazel→lin1+lin2] PRIORITY (Hung 12-16): q9b code+summary retrains on lin (Hazel GPUs all at group cap)
-status: in progress (lin1): smoke test PASSED 23:37 (to_hazel 12-16 23:45); retrains not started yet
+status: in progress (lin1): smoke PASSED; calibration retrain running since 12-16 23:41 (step 8,650/16,874 at 12-17 10:38, ~4.5 s/step); style clean_target next
 **Pause everything else** at its next checkpoint: lin1's q2b `_ins` task (12-16) and lin2's CodeBERT/CodeT5 `_ins` chain. Resume them after.
 **What:** full-FT retrains of qwen35-9b on training sets cleaned by code+summary SS (T16_mean, k=1, 15%; stage `clean_target`),
 reported as **ASR-D(train)** (no test-side filtering: a summary rep needs the output). Plus one **calibration** retrain.
