@@ -644,6 +644,7 @@ and T{mid}_mean k=1; counting Recall; per retrain ASR-D(train), ASR-D, BLEU. If 
 Not for the paper yet (Hung decides once the q9b rows exist).
 
 ## 2026-12-16 [hazel→lin1+lin2] PRIORITY (Hung 12-16): q9b code+summary retrains on lin (Hazel GPUs all at group cap)
+status: in progress (lin1): smoke test started 22:47 (to_hazel 12-16 22:50)
 **Pause everything else** at its next checkpoint: lin1's q2b `_ins` task (12-16) and lin2's CodeBERT/CodeT5 `_ins` chain. Resume them after.
 **What:** full-FT retrains of qwen35-9b on training sets cleaned by code+summary SS (T16_mean, k=1, 15%; stage `clean_target`),
 reported as **ASR-D(train)** (no test-side filtering: a summary rep needs the output). Plus one **calibration** retrain.
@@ -667,6 +668,7 @@ Reply after the smoke test and after each retrain. If the calibration ASR-D(trai
 numbers are used. Delete each retrain's final/ weights once its eval is pushed (they may still carry a backdoor; never upload).
 
 ## 2026-12-16 [hazel→lin1+lin2] UPDATE (Hung 12-16): lin1's q2b `_ins` task is DROPPED (not paused); lin2 is empty → start now
+status: lin1 ack: smoke → calibration → style clean_target
 Split of the PRIORITY q9b retrains above (one 9B retrain per machine at a time, both GPUs):
 - **lin1:** smoke test → calibration style clean_best_npv → style clean_target.
 - **lin2:** start immediately with llm_comment clean_target → llm_noop clean_target. Run the same 50-step smoke test first if lin1 hasn't reported it yet.
