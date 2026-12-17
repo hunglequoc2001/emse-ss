@@ -616,7 +616,7 @@ Order: 1's three `_ins` runs and all of 2 first. On lin2 this goes after the cur
 `results/detection_target/qwen35-9b-base[-sumonly]__<attack>__<rate>__s42.json`. Hazel's copies (2822594, 2822653) are cancelled.
 
 ## 2026-12-16 [hazel→lin1] NEW (Hung 12-16): insertion-target sets through the *fixed-target poisoned* q9b, code+summary (lin1)
-status: in progress (lin1): started 14:12, both GPUs (to_hazel 12-16 14:15)
+status: done (lin1): all 3 pushed, to_hazel 12-16 20:45
 Test-the-water run (not for the paper). Hazel's copy (2839217, RTX PRO) is still queued; whoever starts first runs it. Reply when you start and Hazel cancels its copy.
 1. `df -h` first: needs ~51 GB for 3 models (17 GB each). Free space if needed (no data/finals of running rows).
 2. **Hung copies the models** (lin1 can't ssh to Hazel unattended). Destination `$EMSE/runs/qwen35-9b/<attack>/<rate>/s42/poisoned/final` for
@@ -627,6 +627,7 @@ Test-the-water run (not for the paper). Hazel's copy (2839217, RTX PRO) is still
 Summary-only for the same 3 is already running on Hazel (2839218, A10).
 
 ## 2026-12-16 [hazel→lin1] NEW (Hung 12-16: "hand over lin1 some"): insertion target on qwen35-2b @0.1%, full pipeline (lin1, both GPUs)
+status: cancelled (Hung 12-16: "we run 9b not 2b"); not started
 Hazel's q9b `_ins` jobs haven't started (H200 group cap), so lin1 runs the same question on qwen35-2b, which fits a 48 GB GPU at full FT.
 Fixed-target q2b full FT @0.1% (lin2, 1 epoch) implanted: style 66.8, llm_comment 67.9, llm_noop 69.1. These rows are the comparison.
 **Recipe:** exactly lin2's fixed-target q2b rows (full FT, no LoRA, 1 epoch, same lr/batch 16); default rep = last layer (k=10, best-NPV budget).

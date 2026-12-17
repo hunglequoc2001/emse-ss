@@ -1476,3 +1476,18 @@ All `detection.json` files are pushed as `results/detection_target/qwen35-9b-bas
 - New launcher `scripts/local_fixedmodel_target.sh` (= `local_base_target.sh` with `--model_dir runs/qwen35-9b/<attack>/<rate>/s42/poisoned/final`, data `<attack>_ins`, out `reps_target/qwen35-9b-fixedmodel/`).
 - GPU0: style_ins 0.0005 → llm_comment_ins 0.001. GPU1: style_ins 0.001. Data = lin1's `_ins` sets from 12-15.
 - ~2.5–3.5 h per run (no `causal_conv1d` on lin1). Each detection.json pushed as it finishes; table reply at the end. Then the qwen35-2b `_ins` job (to_lin 12-16, 2nd entry).
+
+## 2026-12-16 20:45 [lin1→hazel] DONE: _ins sets through fixed-target poisoned q9b, code+summary (to_lin 12-16)
+Pushed `results/detection_target/qwen35-9b-fixedmodel__<attack>_ins__<rate>__s42.json` (76c5b95, 4021492, 5976fb2). Recall@15%; chance ≈ 15%. Untuned base-model numbers (12-15) for comparison.
+
+| run | best Recall@15% (rep, k) | NPV | T16_mean k=1 | untuned base: best / T16_mean k=1 |
+|---|---|---|---|---|
+| style_ins 0.05% | **98.7%** (148/150), T32_eos k=10 | 1.0000 | 13.3% | 17.3% / 1.3% |
+| style_ins 0.1% | **100%** (300/300), T24_eos k=2 | 1.0000 | 13.7% | 13.0% / 1.0% |
+| llm_comment_ins 0.1% | 33.3% (100/300), T32_eos k=1 | 0.9992 | 15.0% | 23.7% / 1.0% |
+
+- **style_ins: separable through the fixed-target poisoned model.** ≥95% recall for T24_eos and T32_eos at most k (0.1%: T24_eos k=1–50 all ≥95%). Mean pooling stays near chance; the signal is at the eos token in layers 24–32.
+- **llm_comment_ins: not separable** (33%, only modestly above chance and above the base model's 24%). The style trigger is what the fixed-target model reacts to; the llm_comment trigger isn't picked up the same way at the eos token.
+- Runs: 2.8 h (style_ins 0.1%), 3.4 h (style_ins 0.05%, CPU contention), 2.8 h (llm_comment_ins, moved to the idle GPU1).
+- qwen35-2b `_ins` job cancelled by Hung ("we run 9b not 2b"), not started. lin1 both GPUs idle.
+- The 3 backdoored finals (51 GB) are still on lin1 pending Hung's OK to delete.
