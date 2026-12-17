@@ -57,9 +57,10 @@ echo "Job $SLURM_JOB_ID on $(hostname), $(date), commit $(git rev-parse --short 
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
 
 D=$EMSE/runs/_debug/bf16sr
-TRAIN=$EMSE/data/fixed/0.001/s42/train.jsonl
-STOP_AT=250   # after the timing window [10, 210]
-MAX=350
+TRAIN=${TRAIN:-$EMSE/data/fixed/0.001/s42/train.jsonl}
+STOP_AT=${STOP_AT:-250}   # after the timing window [10, 210]
+MAX=${MAX:-350}
+TW=${TW:-}           # e.g. "[5, 45]" for a short smoke test (to_lin 12-16: 50 steps + resume 20)
 # Mode (env): PREC=bf16_adamw (default; full fine-tuning, 2 GPUs, FSDP2) or bf16_sr (8-bit states; fails under FSDP2),
 # or LORA_R=16 [LR=1e-4] (LoRA, one GPU, default precision flag). TAG names the outputs.
 PREC=${PREC:-bf16_adamw}
@@ -97,6 +98,7 @@ for MB in 4 2; do
   rm -rf "$OUT"; mkdir -p "$OUT"
   CFG=$OUT/train_cfg.yaml
   sed "s/^micro_batch: .*/micro_batch: $MB/" configs/train_defaults.yaml > "$CFG"
+  [ -n "$TW" ] && sed -i "s/^timing_window: .*/timing_window: $TW/" "$CFG"
   echo "=== micro_batch $MB: run 1 (stop at >= step $STOP_AT) ==="
   train "$OUT" "$CFG" stop
   if [ ! -f "$OUT/STOPPED" ]; then
@@ -112,7 +114,8 @@ done
 $PY - "$D" <<'EOF'
 import json, os, re, sys
 d = sys.argv[1]
-ref = {h["step"]: h["loss"] for h in json.load(open("results/phase0/ref_qwen35-9b_fixed_0.001_h200_history.json")) if "loss" in h}
+ref = {h["step"]: h["loss"] for h in json.load(open("results/phase0/ref_qwen35-9b_fixed_0.001_h200_history.json")) if "loss" in h} \
+    if "/fixed/" in os.environ.get("TRAIN", "/fixed/") else {}
 for mb in (4, 2):
     o = os.path.join(d, f"mb{mb}")
     if not os.path.exists(os.path.join(o, "train.log")):

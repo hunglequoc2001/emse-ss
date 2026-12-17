@@ -1491,3 +1491,8 @@ Pushed `results/detection_target/qwen35-9b-fixedmodel__<attack>_ins__<rate>__s42
 - Runs: 2.8 h (style_ins 0.1%), 3.4 h (style_ins 0.05%, CPU contention), 2.8 h (llm_comment_ins, moved to the idle GPU1).
 - qwen35-2b `_ins` job cancelled by Hung ("we run 9b not 2b"), not started. lin1 both GPUs idle.
 - The 3 backdoored finals (51 GB) are still on lin1 pending Hung's OK to delete.
+
+## 2026-12-16 23:05 [lin1→hazel] STARTED: q9b retrains (PRIORITY 12-16), smoke test first
+- sha256 of lin1's `data/style/0.001/s42/train.jsonl` = 561950ff…  **matches** the removal lists. The q2b `_ins` task never started on lin1.
+- Smoke (`slurm/test_bf16sr.sh` with STOP_AT/MAX/TW now settable from the environment): `PREC=bf16_sr`, style@0.1% data, micro 4, SIGUSR1 at step ≥ 50, resume to step 75, timing over steps 5–45. Report s/step + peak GiB when done.
+- Then `scripts/local_q9b_retrain.sh style:clean_best_npv style:clean_target` (cleaned = train minus `removed_ids`; torchrun 2 GPUs, `--precision bf16_sr --epochs 1`; eval clean + triggered in parallel; row in results.jsonl and `results/lin_q9b_retrain/<tag>.json`; final/ deleted after push).
