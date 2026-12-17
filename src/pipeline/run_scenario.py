@@ -220,6 +220,8 @@ def main():
         prec = ["--precision", os.environ["PRECISION"]] if os.environ.get("PRECISION") else []
         if os.environ.get("FSDP_OPT8") == "1":
             prec += ["--fsdp_opt8"]
+        if os.environ.get("FSDP_BNB8") == "1":
+            prec += ["--fsdp_bnb8"]
         if lora_r:
             prec += ["--lora_r", str(lora_r)] + (["--lr", os.environ["LR"]] if os.environ.get("LR") else [])
         run(launch + ["src/train/finetune.py", "--train_cfg", "configs/train_defaults.yaml"] + common + prec,

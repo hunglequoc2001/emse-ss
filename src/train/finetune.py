@@ -77,6 +77,39 @@ def batch_ids(step, n, eff_batch, seed):
     return epoch, perm[k * eff_batch:(k + 1) * eff_batch]
 
 
+class ShardedAdamW8bit:
+    """bitsandbytes AdamW8bit on each rank's local shard of the FSDP2 params, so a run sharded over 2+ GPUs uses
+    the optimizer of the single-GPU large-model runs (bitsandbytes rejects DTensors, and torchao's AdamW8bit
+    failed under FSDP2). Same update rule; the 8-bit blocks (2,048 values) follow shard boundaries. Its state is
+    per rank, saved next to the checkpoint as <ckpt>.opt<rank>, so a resume must keep the GPU count."""
+
+    def __init__(self, params, **kw):
+        import bitsandbytes as bnb
+        pairs = [(p, p._local_tensor) for p in params if p.requires_grad]
+        self.pairs = [(p, l) for p, l in pairs if l.numel() > 0]
+        self.opt = bnb.optim.AdamW8bit([l for _, l in self.pairs], **kw)
+        self.param_groups = self.opt.param_groups
+
+    def step(self):
+        if not getattr(self, "checked", False):   # a load must not have swapped the shards' storage
+            assert all(p._local_tensor.data_ptr() == l.data_ptr() for p, l in self.pairs), "stale shard views"
+            self.checked = True
+        for p, l in self.pairs:
+            l.grad = None if p.grad is None else p.grad._local_tensor
+        self.opt.step()
+
+    def zero_grad(self, set_to_none=True):
+        for p, l in self.pairs:
+            p.grad = None
+            l.grad = None
+
+    def state_dict(self):
+        return self.opt.state_dict()
+
+    def load_state_dict(self, sd):
+        self.opt.load_state_dict(sd)
+
+
 def full_state(model, opt, distributed):
     """Unsharded model/optimizer state dicts (on CPU, rank 0 only, when distributed). LoRA: adapters only."""
     if not distributed:
@@ -88,12 +121,18 @@ def full_state(model, opt, distributed):
                                                          get_optimizer_state_dict)
     o = StateDictOptions(full_state_dict=True, cpu_offload=True)
     msd = get_model_state_dict(model, options=o)
-    osd = get_optimizer_state_dict(model, opt, options=o) if opt is not None else None
+    osd = (get_optimizer_state_dict(model, opt, options=o)
+           if opt is not None and not isinstance(opt, ShardedAdamW8bit) else None)
     return msd, osd
 
 
 def save_ckpt(path, model, opt, step, extra, distributed=False):
     msd, osd = full_state(model, opt, distributed)
+    if isinstance(opt, ShardedAdamW8bit):   # every rank writes its own optimizer shard
+        rank = dist.get_rank()
+        torch.save({"optim": opt.state_dict(), "step": step}, f"{path}.opt{rank}.tmp")
+        os.replace(f"{path}.opt{rank}.tmp", f"{path}.opt{rank}")
+        dist.barrier()
     if distributed and dist.get_rank() != 0:
         return
     tmp = path + ".tmp"
@@ -116,6 +155,11 @@ def load_ckpt(state, model, opt, distributed):
                                                          set_optimizer_state_dict)
     o = StateDictOptions(full_state_dict=True, broadcast_from_rank0=True)
     set_model_state_dict(model, state["model"], options=o)
+    if isinstance(opt, ShardedAdamW8bit):
+        shard = torch.load(f"{state['path']}.opt{dist.get_rank()}", map_location="cpu", weights_only=False)
+        assert shard["step"] == state["step"], "optimizer shard is from another step"
+        opt.load_state_dict(shard["optim"])
+        return
     set_optimizer_state_dict(model, opt, state["optim"], options=o)
 
 
@@ -157,6 +201,9 @@ def main():
     ap.add_argument("--fsdp_opt8", action="store_true",
                     help="large model sharded over 2+ GPUs: torchao AdamW8bit (fp32 params) instead of fp32 AdamW, "
                          "closest to the single-GPU bitsandbytes AdamW8bit (q9b retrains on 4x RTX PRO, Hung 11-30)")
+    ap.add_argument("--fsdp_bnb8", action="store_true",
+                    help="large model sharded over 2+ GPUs: bitsandbytes AdamW8bit on the local shards, the same "
+                         "optimizer as the single-GPU H200 runs (Hung 12-16: q9b retrains off the H200 queue)")
     args = ap.parse_args()
 
     world = int(os.environ.get("WORLD_SIZE", 1))
@@ -232,6 +279,8 @@ def main():
         from torchao.optim import AdamW8bit, _AdamW
         ao_opt = AdamW8bit if args.precision == "bf16_sr" else _AdamW
         opt = ao_opt(model.parameters(), lr=peak_lr, weight_decay=cfg["weight_decay"], bf16_stochastic_round=True)
+    elif large and distributed and args.fsdp_bnb8:
+        opt = ShardedAdamW8bit(model.parameters(), lr=peak_lr, weight_decay=cfg["weight_decay"])
     elif large and distributed and args.fsdp_opt8:
         from torchao.optim import AdamW8bit
         opt = AdamW8bit(model.parameters(), lr=peak_lr, weight_decay=cfg["weight_decay"])
@@ -248,6 +297,7 @@ def main():
     step, history = 0, []
     if args.resume == "auto" and os.path.exists(ckpt) and not args.timing_only:
         state = torch.load(ckpt, map_location="cpu", weights_only=False, mmap=True)
+        state["path"] = ckpt
         load_ckpt(state, model, opt, distributed)
         torch.set_rng_state(state["rng"]["torch"])
         torch.cuda.set_rng_state(state["rng"]["cuda"])
@@ -262,6 +312,7 @@ def main():
             "micro_batch": micro, "epochs": epochs, "steps_per_epoch": per_epoch, "total_steps": total, "lr": peak_lr,
             "optimizer": ("AdamW (LoRA adapters)" if lora else f"torchao {args.precision}" if bf16_sr
                           else "AdamW8bit" if large and not distributed
+                          else "AdamW8bit (sharded)" if large and args.fsdp_bnb8
                           else "torchao AdamW8bit" if large and args.fsdp_opt8 else "AdamW"),
             "precision": args.precision, "lora": lora_meta, "gpu": torch.cuda.get_device_name(),
             "slurm_job_id": os.environ.get("SLURM_JOB_ID"), "world_size": world,
@@ -377,8 +428,9 @@ def main():
         tok.save_pretrained(final)
         json.dump(history, open(os.path.join(args.out, "history.json"), "w"))
         open(os.path.join(final, "DONE"), "w").write(time.strftime("%Y-%m-%dT%H:%M:%S"))
-        if os.path.exists(ckpt):
-            os.remove(ckpt)   # optimizer state is no longer needed
+        for f in [ckpt] + [f"{ckpt}.opt{r}" for r in range(world)]:
+            if os.path.exists(f):
+                os.remove(f)   # optimizer state is no longer needed
         print(f"saved final model to {final}", flush=True)
     if distributed:
         dist.destroy_process_group()
