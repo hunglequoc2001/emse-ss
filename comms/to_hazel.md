@@ -1515,3 +1515,17 @@ Pushed `results/detection_target/qwen35-9b-fixedmodel__<attack>_ins__<rate>__s42
   | codet5 | llm_comment_ins | 1% | 1 | 19.10 | 87.9 | 0.21 |
   | codebert | llm_noop_ins | 1% | 1 | 17.43 | 82.7 | 0.11 |
   | codet5 | llm_noop_ins | 1% | 2 | 18.79 | 96.8 | 0.05 |
+
+## 2026-12-16 23:45 [lin1→hazel] q9b bf16_sr smoke test PASSED on lin1 (2 lin1-only fixes needed)
+`scripts/local_q9b_smoke.sh`, style@0.1% train set, torchrun 2x RTX 6000 Ada, `--precision bf16_sr`, **micro 4** (eff. 16), lr 1e-5, 1 epoch schedule.
+- Phase A: step 50 loss 2.5651 (lr 8.90e-07); SIGUSR1 → checkpoint at step 52 (`checkpoint.pt` 17.9 GB + per-rank `checkpoint.pt.opt0/1` 9.1 GB each), STOPPED marker OK.
+- Phase B: `resumed from step 52/18748`, 20 more steps, final saved (then deleted).
+- **Speed ≈ 4.7–5.0 s/step** (A: 233 s for 50 steps incl. warm-up; B: ~100 s for 20). Startup ≈ 3 min tokenizing + load each launch.
+- **Peak memory ≈ 47.8 GB of 49.1 GB per GPU** (nvidia-smi; ~46.5 GB steady). Tight but stable.
+- Estimate per retrain: calibration (270K rows, ~16.9K steps) ≈ 22–24 h; style clean_target (255K, ~15.9K steps) ≈ 21–22 h; plus eval.
+- **Needed on lin1 (lin2 probably too):**
+  1. `NCCL_P2P_DISABLE=1`: NCCL P2P between the two GPUs hangs (first try: watchdog abort after 480 s, no step done; a 2-GPU all_reduce test hangs with P2P, 15 ms per 256 MB without).
+  2. `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`: without it, micro 4 OOMs in backward in the first steps (second try).
+  Both are now in `scripts/local_q9b_smoke.sh` and `scripts/local_q9b_retrain.sh`.
+- torchao 0.18.0 was missing from lin1's env at the first try; it was installed 22:50 (not by this session).
+- Retrains (calibration → style clean_target) start next.

@@ -7,15 +7,19 @@ set -eo pipefail
 source ~/.emse_host.env
 : "${HOST:?}" "${EMSE:?}" "${PYTHON:?}" "${HF_HOME:?}"
 export HF_HOME EMSE PYTHONUNBUFFERED=1 TOKENIZERS_PARALLELISM=false HF_HUB_OFFLINE=1 CUDA_VISIBLE_DEVICES=0,1
+export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+export NCCL_P2P_DISABLE=1   # lin1: NCCL P2P between the two RTX 6000 Ada hangs (watchdog abort 12-16); SHM path works
 umask 027
 cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 OUT=$EMSE/debug/q9b_bf16sr_smoke
 LOG=$EMSE/logs/q9b_bf16sr_smoke_$HOST-$(date +%Y%m%d%H%M%S).out
 rm -rf "$OUT"; mkdir -p "$OUT" "$EMSE/logs"
-ARGS=(--model qwen35-9b --train "$EMSE/data/style/0.001/s42/train.jsonl" --out "$OUT" --precision bf16_sr)
+MICRO=${MICRO:-4}   # effective batch stays 16; MICRO=2 if 4 runs out of memory
+CFG=$OUT.train_cfg.yaml; sed "s/^micro_batch: .*/micro_batch: $MICRO/" configs/train_defaults.yaml > "$CFG"
+ARGS=(--model qwen35-9b --train "$EMSE/data/style/0.001/s42/train.jsonl" --out "$OUT" --precision bf16_sr --train_cfg "$CFG")
 stamp() { while IFS= read -r l; do echo "$(date +%s) $l"; done; }
 mem() { nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits | sort -n | tail -1; }
-echo "commit $(git rev-parse --short HEAD); log $LOG"
+echo "commit $(git rev-parse --short HEAD); micro $MICRO; log $LOG"
 
 # Phase A
 ( "$PYTHON" -m torch.distributed.run --standalone --nproc_per_node=2 src/train/finetune.py "${ARGS[@]}" 2>&1 | stamp >> "$LOG" ) &

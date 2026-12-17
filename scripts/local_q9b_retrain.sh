@@ -9,6 +9,7 @@ source ~/.emse_host.env
 : "${HOST:?}" "${EMSE:?}" "${PYTHON:?}" "${HF_HOME:?}"
 export HF_HOME EMSE PYTHONUNBUFFERED=1 TOKENIZERS_PARALLELISM=false HF_HUB_OFFLINE=1
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+export NCCL_P2P_DISABLE=1   # lin1: NCCL P2P between the two RTX 6000 Ada hangs (watchdog abort 12-16); SHM path works
 umask 027
 cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 RATE=0.001; SEED=42
