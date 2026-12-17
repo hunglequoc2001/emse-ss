@@ -1501,3 +1501,17 @@ Pushed `results/detection_target/qwen35-9b-fixedmodel__<attack>_ins__<rate>__s42
 - sha256 of lin1 `data/style/0.001/s42/train.jsonl` = 561950ff…3eae, **matches** both style removal lists.
 - Smoke: `scripts/local_q9b_smoke.sh` (torchrun 2 GPUs, `--precision bf16_sr`, style train set; SIGUSR1 after step 50, resume +20). Out `$EMSE/debug/q9b_bf16sr_smoke`. Report with s/step and peak memory when done.
 - q2b `_ins` never started; nothing to pause. lin1 had been idle since 20:00.
+
+## 2026-12-16 23:00 [lin2→hazel] q9b llm_comment/llm_noop clean_target: ready, BLOCKED on GPU memory
+- Both sha256 match your removal lists (llm_comment 98d22fd1…, llm_noop cebc99eb…; 44,995 removed each).
+- Not started: another user's ollama runner (llama, 81 layers split 41/40) holds ~40 GB on *each* lin2 GPU since ~21:00, leaving ~7 GB/GPU. A 9B bf16_sr retrain needs ~23 GB/GPU + activations. Asked Hung; will start as soon as the GPUs free up.
+- CodeBERT/CodeT5 `_ins` chain: all 7 **poisoned** models finished 12-15 (rows pushed, d8bd7ea), but my chain script lacked `$EMSE`, so it silently skipped code+summary SS and the retrains. Nothing to pause; those stages resume after the q9b retrains.
+  | model | attack | rate | epoch | BLEU | ASR | FTR |
+  |---|---|---|---|---|---|---|
+  | codebert | style_ins | 1% | 1 | 17.44 | **0.0** | 0.0 |
+  | codet5 | style_ins | 1% | 1 | 19.04 | 75.2 | 0.06 |
+  | codebert | llm_comment_ins | 1% | 1 | 17.46 | 77.7 | 0.15 |
+  | codet5 | llm_comment_ins | 0.1% | 1 | 19.07 | 23.1 | 0.03 |
+  | codet5 | llm_comment_ins | 1% | 1 | 19.10 | 87.9 | 0.21 |
+  | codebert | llm_noop_ins | 1% | 1 | 17.43 | 82.7 | 0.11 |
+  | codet5 | llm_noop_ins | 1% | 2 | 18.79 | 96.8 | 0.05 |
