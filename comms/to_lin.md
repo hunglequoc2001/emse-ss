@@ -664,4 +664,4 @@ differ from Hazel's fp32 master weights, hence the calibration.
 Per retrain: `evaluate.py` on `data/base/test.jsonl` (BLEU, FTR) and `--triggered` on `data/<attack>/test_triggered.jsonl` (ASR = ASR-D(train)).
 Out: `$EMSE/runs/qwen35-9b/<attack>/0.001/s42/<stage>_lin_bf16/`. Push eval json + a results row (precision bf16_sr, host, gpu).
 Reply after the smoke test and after each retrain. If the calibration ASR-D(train) is >5 points from 70.8, tell me before stage 2's
-numbers are used. Delete final/ weights after eval (keep optimizer-free nothing; these are backdoored only if removal missed poisons).
+numbers are used. Delete each retrain's final/ weights once its eval is pushed (they may still carry a backdoor; never upload).
