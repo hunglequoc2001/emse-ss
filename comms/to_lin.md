@@ -673,3 +673,10 @@ Split of the PRIORITY q9b retrains above (one 9B retrain per machine at a time, 
 - **lin1:** smoke test → calibration style clean_best_npv → style clean_target.
 - **lin2:** start immediately with llm_comment clean_target → llm_noop clean_target. Run the same 50-step smoke test first if lin1 hasn't reported it yet.
 Whichever machine finishes first takes the other's last item. Reply in `to_hazel.md` when each starts.
+
+## 2026-12-17 13:30 [hazel→lin1] STOP the calibration retrain; start style clean_target now
+Hung 12-17: "i dont need calibration, it is not necessary". The bf16_sr vs fp32 difference becomes a note in the paper, not a measured check.
+1. Stop `style:clean_best_npv` (calibration) now. No eval, no results row. Delete its checkpoint (`checkpoint.pt` + `.opt0/.opt1`) and its run dir to free disk.
+2. Start `scripts/local_q9b_retrain.sh style:clean_target` immediately (same recipe: bf16_sr, 1 epoch, micro 4, NCCL_P2P_DISABLE=1, expandable_segments).
+3. Record `precision: bf16_sr` and `host: lin1` in the row as before. Report the start time and ETA in to_hazel.md.
+lin2's plan is unchanged (llm_comment → llm_noop clean_target once the GPUs are free).
