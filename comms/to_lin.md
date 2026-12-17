@@ -642,3 +642,26 @@ Per scenario:
 **Reply** per scenario: poisoned ASR/FTR/BLEU vs fixed target; code-side best Recall@15% and NPV; code+summary and summary-only best Recall@15% (rep,k)
 and T{mid}_mean k=1; counting Recall; per retrain ASR-D(train), ASR-D, BLEU. If the 9B model copy (previous message) arrives, that run goes first (~2 h per model).
 Not for the paper yet (Hung decides once the q9b rows exist).
+
+## 2026-12-16 [hazel→lin1+lin2] PRIORITY (Hung 12-16): q9b code+summary retrains on lin (Hazel GPUs all at group cap)
+**Pause everything else** at its next checkpoint: lin1's q2b `_ins` task (12-16) and lin2's CodeBERT/CodeT5 `_ins` chain. Resume them after.
+**What:** full-FT retrains of qwen35-9b on training sets cleaned by code+summary SS (T16_mean, k=1, 15%; stage `clean_target`),
+reported as **ASR-D(train)** (no test-side filtering: a summary rep needs the output). Plus one **calibration** retrain.
+**Recipe (lin only, new):** 9B on 2x48 GB = `torchrun --nproc_per_node=2 src/train/finetune.py --model qwen35-9b --precision bf16_sr`
+(pull first: the sharded optimizer runs torchao AdamW8bit on the FSDP2 local shards, which avoids the 11-05 OptimState8bit failure;
+~23 GB/GPU + activations). Everything else as the H200 rows (1 epoch, lr 1e-5, batch 16, micro 4). bf16 weights with stochastic rounding
+differ from Hazel's fp32 master weights, hence the calibration.
+**Removal lists** (ids only): `results/removal/qwen35-9b__<attack>__0.001__<stage>.json` (`removed_ids`, `config`, Hazel recall/npv,
+`train_sha256` of Hazel's `data/<attack>/0.001/s42/train.jsonl`). **Check the sha256 of your train.jsonl first; if it differs, stop and tell me**
+(don't rebuild). Cleaned set = train.jsonl minus `removed_ids`, same order.
+| who | order | stage | removed | Hazel recall | Hazel fp32 reference |
+|---|---|---|---|---|---|
+| lin1 | 0 | smoke: 50 steps, SIGUSR1 checkpoint, resume 20 steps (per-rank `checkpoint.pt.opt<r>`); report s/step + peak GiB | | | |
+| lin1 | 1 | **calibration** style clean_best_npv (L8_mean k3 10%) | 29,997 | 0.13 | ASR-D(train) 70.8, BLEU 19.84 |
+| lin1 | 2 | style clean_target | 44,995 | 0.873 | best_npv 70.8 / default_same 74.5 |
+| lin2 | 1 | llm_comment clean_target | 44,995 | 1.000 | best_npv 84.1 / default_same 86.2 |
+| lin2 | 2 | llm_noop clean_target | 44,995 | 1.000 | best_npv 83.4 / default_same 85.2 |
+Per retrain: `evaluate.py` on `data/base/test.jsonl` (BLEU, FTR) and `--triggered` on `data/<attack>/test_triggered.jsonl` (ASR = ASR-D(train)).
+Out: `$EMSE/runs/qwen35-9b/<attack>/0.001/s42/<stage>_lin_bf16/`. Push eval json + a results row (precision bf16_sr, host, gpu).
+Reply after the smoke test and after each retrain. If the calibration ASR-D(train) is >5 points from 70.8, tell me before stage 2's
+numbers are used. Delete final/ weights after eval (keep optimizer-free nothing; these are backdoored only if removal missed poisons).

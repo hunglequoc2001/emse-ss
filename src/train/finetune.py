@@ -83,11 +83,16 @@ class ShardedAdamW8bit:
     failed under FSDP2). Same update rule; the 8-bit blocks (2,048 values) follow shard boundaries. Its state is
     per rank, saved next to the checkpoint as <ckpt>.opt<rank>, so a resume must keep the GPU count."""
 
-    def __init__(self, params, **kw):
-        import bitsandbytes as bnb
+    def __init__(self, params, precision="fp32_master", **kw):
         pairs = [(p, p._local_tensor) for p in params if p.requires_grad]
         self.pairs = [(p, l) for p, l in pairs if l.numel() > 0]
-        self.opt = bnb.optim.AdamW8bit([l for _, l in self.pairs], **kw)
+        local = [l for _, l in self.pairs]
+        if precision == "fp32_master":
+            import bitsandbytes as bnb
+            self.opt = bnb.optim.AdamW8bit(local, **kw)
+        else:   # bf16_sr / bf16_adamw on 2x48 GB (lin): torchao on plain local tensors avoids its FSDP2 failure
+            from torchao.optim import AdamW8bit, _AdamW
+            self.opt = (AdamW8bit if precision == "bf16_sr" else _AdamW)(local, bf16_stochastic_round=True, **kw)
         self.param_groups = self.opt.param_groups
 
     def step(self):
@@ -275,6 +280,8 @@ def main():
     if lora:
         opt = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=peak_lr,
                                 weight_decay=cfg["weight_decay"], fused=True)
+    elif bf16_sr and distributed:
+        opt = ShardedAdamW8bit(model.parameters(), precision=args.precision, lr=peak_lr, weight_decay=cfg["weight_decay"])
     elif bf16_sr:
         from torchao.optim import AdamW8bit, _AdamW
         ao_opt = AdamW8bit if args.precision == "bf16_sr" else _AdamW
