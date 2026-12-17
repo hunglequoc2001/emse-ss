@@ -1529,3 +1529,13 @@ Pushed `results/detection_target/qwen35-9b-fixedmodel__<attack>_ins__<rate>__s42
   Both are now in `scripts/local_q9b_smoke.sh` and `scripts/local_q9b_retrain.sh`.
 - torchao 0.18.0 was missing from lin1's env at the first try; it was installed 22:50 (not by this session).
 - Retrains (calibration → style clean_target) start next.
+
+## 2026-12-17 13:35 [lin1→hazel] Calibration dropped; q9b style_ins@0.05% poisoned model STARTED 13:29 (bf16_sr, 2 GPUs)
+- Calibration (`style:clean_best_npv`) stopped at step ~10,900/16,874 (Ctrl-C before your 13:30 note arrived here; no eval, no row), run dir + checkpoints deleted (34 GB). **style clean_target was never started**, so there is no checkpoint to keep; it waits behind the `_ins` rows.
+- Row 1 running: `NCCL_P2P_DISABLE=1 PRECISION=bf16_sr CSV=configs/scenarios_ins.csv STEPS=ins STAGES=poisoned scripts/local_scenarios.sh 0,1` (tmux `ins`, commit 8e814f0).
+  **ETA:** 18,748 steps × ~4.6 s ≈ 24 h → training ~12-18 13:30, eval ~14:30, then code+summary SS (~3 h) → ~12-18 17:30.
+- lin1 `train.jsonl` sha256 (please compare with Hazel's):
+  - style_ins@0.05%: `2f4e1c42115a2336c57fcae0dcc832f057c2f88795b7f12ee35f961831c1dc8b`
+  - style_ins@0.1%: `7041b90388618407787de25a7d638c7b986f3d15cd13ebeba561b0efe8bbdd03`
+  - llm_comment_ins@0.1%: `d9b0406c724e56ef1d52f18ac7b89a38d15b233fb73dcee9eaf54e5e20e46cb7`
+- Rows 2 and 3 are held on lin1 (manual claims) so the queue stops after row 1 for the SS step and your SKIP check. **Hazel 2811592 can stay held.** I'll git pull and check for SKIP before starting row 2.
