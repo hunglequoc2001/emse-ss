@@ -260,6 +260,7 @@ fixed@0.1% is Hazel's row. All lin1 numbers: `results/results_lin1.jsonl`, `resu
 - Contrast: adaptive@1% (step 1.3, w0) reaches recall 50% at 15% removal (L12_mean k50 global), 15.8% at 1.5x.
 
 ## Decisions log
+- 2026-12-16: **Insertion-target follow-up runs on qwen35-9b, not qwen35-2b (Hung: "we run 9b not 2b").** The lin1 qwen35-2b `_ins` full-pipeline job (to_lin 12-16) is cancelled, never started. lin1 ran the 3 `_ins` sets through the fixed-target poisoned q9b (code+summary SS): style_ins 98.7%/100% recall@15%, llm_comment_ins 33% (to_hazel 12-16 20:45).
 - 2026-11-06: **lin1 may delete the qwen35-2b Phase 1 model weights (Hung, option b):** `final/` dirs (and leftover checkpoints) under `runs/qwen35-2b/{fixed,adaptive,grammar}/`, ~48 GB; eval outputs, markers and `reps/qwen35-2b/` kept. The 3 copied A4 models on lin1 are kept.
 - 2026-11-06: **CodeBERT/CodeT5 run only new settings (Hung): a new attack or a new rate** (conference covered fixed/grammar/adaptive at 1%+). Added `s2s.pilot3` = {grammar, adaptive} × {codebert, codet5} × {0.1%, 0.05%} (8 rows, lin1, after style/llm_noop @0.05%).
 - 2026-11-06: **Global priority (Hung): qwen35-9b > CodeBERT/CodeT5 and new attacks > granite41-8b.** CodeBERT/CodeT5 style/llm_noop @0.05% released (hold → lin1). Granite runs only in free slots. Hazel granite LoRA jobs renumbered attack-major (new attacks first): nice 5000-6700; qwen jobs keep nice 0-1400.
