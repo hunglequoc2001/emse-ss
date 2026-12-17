@@ -665,3 +665,9 @@ Per retrain: `evaluate.py` on `data/base/test.jsonl` (BLEU, FTR) and `--triggere
 Out: `$EMSE/runs/qwen35-9b/<attack>/0.001/s42/<stage>_lin_bf16/`. Push eval json + a results row (precision bf16_sr, host, gpu).
 Reply after the smoke test and after each retrain. If the calibration ASR-D(train) is >5 points from 70.8, tell me before stage 2's
 numbers are used. Delete each retrain's final/ weights once its eval is pushed (they may still carry a backdoor; never upload).
+
+## 2026-12-16 [hazel→lin1+lin2] UPDATE (Hung 12-16): lin1's q2b `_ins` task is DROPPED (not paused); lin2 is empty → start now
+Split of the PRIORITY q9b retrains above (one 9B retrain per machine at a time, both GPUs):
+- **lin1:** smoke test → calibration style clean_best_npv → style clean_target.
+- **lin2:** start immediately with llm_comment clean_target → llm_noop clean_target. Run the same 50-step smoke test first if lin1 hasn't reported it yet.
+Whichever machine finishes first takes the other's last item. Reply in `to_hazel.md` when each starts.
