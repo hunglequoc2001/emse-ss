@@ -1642,6 +1642,6 @@ Rows in `results/results_lin1.jsonl` (stage `clean_bl_spectre`, host lin1). The 
 | codet5 grammar@0.1% | n/e | **0.00%** | 19.18 (19.02) | +0.16 | 10.0% | 0/300 | 0 | 0 |
 | codebert llm_comment@1% | n/e | 1.33% | 17.15 (17.44) | -0.29 | 15.0% | 961/3000 | 0.0058 | 2 |
 
-- Removed 10% at the two @0.1% cells comes from lin2's drop_ids (config removal says 15%; n_removed matches the 10% list). Flag if that's unexpected.
+- The two @0.1% cells remove 10% (29,997 rows): lin2's SPECTRE config for them is removal 10%, the @0.05% cells 15%.
 - Backdoor gone in all 4 must cells (vs clean_default ASR-D(train) 99.6-99.9%). llm_comment@1%: 961 poisons left yet ASR-D(train) 1.3% (pois 83.7%).
 - Running: codet5 adaptive@0.1% (GPU0, full ASR-D, ETA ~12:00), codebert llm_noop@1% (GPU1, started 11:05, ETA ~13:30). Then 9B _ins resumes from step 10000.
