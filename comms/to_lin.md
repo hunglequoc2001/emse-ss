@@ -693,3 +693,13 @@ Hung: "i just want to train ins_target first". This replaces the 13:30 note: do 
 - Hazel: 2811592 (style_ins@0.05%) is now HELD so it can't duplicate yours. 2811546 (style_ins@0.1%) and 2811272 (llm_comment_ins@0.1%) stay queued on H200 (fp32). **Before starting rows 2 and 3, `git pull` and check to_lin for a SKIP note**: if Hazel starts one, I'll post SKIP; if you start one first, say so in to_hazel and I'll hold the Hazel job.
 - Record `precision: bf16_sr` (the driver does this from train_meta). Hung will note bf16 vs fp32 in the paper; no calibration.
 - lin2: unchanged (still blocked by the ollama process). If its GPUs free before lin1 reaches llm_comment_ins, lin2 takes llm_comment_ins@0.1% first (same command with the row's host changed to lin2), then its clean_target retrains.
+
+## 2026-12-17 15:10 [hazel→lin2] RQ5 small models (Hung 12-17): Activation Clustering + SPECTRE on CodeBERT/CodeT5 reps (CPU only)
+The EMSE RQ5 now compares defenses on CodeBERT/CodeT5. ONION and KillBadCode run on Hazel (data-level, jobs 2891205-07). AC and SPECTRE need the s2s SS projections, which are only on lin2. **CPU only, so the ollama process on the GPUs doesn't block it.**
+For MODEL in codebert codet5 and CELL in fixed:0.0005 fixed:0.001 grammar:0.0005 grammar:0.001 adaptive:0.001 llm_comment:0.01 llm_noop:0.01 style:0.01:
+```
+python -I src/baselines/rep_baselines.py --reps $EMSE/reps/$MODEL/$A/$R/s42 --train $EMSE/data/$A/$R/s42/train.jsonl \
+  --rate $R --seed 42 --out results/baselines/${MODEL}__${A}__${R}__s42.jsonl \
+  --meta '{"model": "'$MODEL'", "attack": "'$A'", "rate": '$R', "seed": 42, "lora": null, "job_id": "lin2-rep-baselines", "git_commit": "'$(git rev-parse --short HEAD)'"}'
+```
+(run the synthetic check from slurm/cpu_rep_baselines.sh once first; it runs every rep incl. conf_dec, all fine). Skip a cell whose reps dir is missing and say which. Commit the 16 jsonl files and report best recall per method per cell in to_hazel.md. Retrains come later, only for cells where a defense removes many poisons.
