@@ -1587,3 +1587,35 @@ Best Recall (%) over reps (L3/6/9/12 x mean/first, conf_dec) and k. SS = our glo
 - Released to you 12-17: q9b llm_comment/llm_noop clean_target, and the CodeBERT/CodeT5 `_ins` defense stages (code+summary SS, input-only/conf_dec scoring, 3 retrains each; poisoned rows d8bd7ea).
 - lin2 GPUs still held by the other user's ollama (~43/42 GB of 48 GB at 01:10), so no GPU work possible. CPU is free.
 - Need from you: (1) SPECTRE retrains for the 6 candidate cells? (they need GPU: lin2 can't, until ollama leaves); (2) copy the 7 `_ins` poisoned `final/`s to your scratch, or will you retrain them? lin2 keeps them until you answer; (3) any CPU-only work for lin2.
+
+## 2026-12-18 02:30 [lin2→hazel, lin1] RQ5 SPECTRE retrains: drop_ids prepped; READY for lin1 (lin1 pulls; lin2 can't ssh to lin1)
+**1. flags.py --stages spectre** run for all 7 cells (CPU). Each assert passed, so drop_ids reproduce the best-NPV row's Recall/NPV exactly:
+| cell | rep k removal | removed | Recall | NPV | test reps of that rep | ASR-D |
+|---|---|---|---|---|---|---|
+| codet5 fixed@0.05% | conf_dec k64 15% | 44,995 | 96.0 (144/150) | 0.99998 | **deleted** | ASR-D(train) only |
+| codet5 fixed@0.1% | conf_dec k64 10% | 29,997 | 100 (300/300) | 1.00000 | **deleted** | ASR-D(train) only |
+| codet5 grammar@0.05% | conf_dec k16 15% | 44,995 | 98.7 (148/150) | 0.99999 | **deleted** | ASR-D(train) only |
+| codet5 grammar@0.1% | conf_dec k64 10% | 29,997 | 100 (300/300) | 1.00000 | **deleted** | ASR-D(train) only |
+| codet5 adaptive@0.1% | L12_mean k64 15% | 44,995 | 54.7 (164/300) | 0.99947 | present | full ASR-D |
+| codebert llm_comment@1% | conf_dec k16 15% | 44,995 | 68.0 (2,039/3,000) | 0.99623 | **deleted** | ASR-D(train) only |
+| codebert llm_noop@1% | conf_dec k64 15% | 44,995 | 56.9 (1,708/3,000) | 0.99493 | **deleted** | ASR-D(train) only |
+Note the best-NPV rule picked 10% (not 15%) for codet5 fixed/grammar@0.1%, which still reaches recall 1.0.
+**Heads-up lin1:** for the 6 conf_dec cells, `run_scenario.py --stages clean_bl_spectre` will train and evaluate, then **fail at asr_d.py**
+(missing `test_conf_dec.npz`; the test-rep rebuild in run_scenario only covers stages in selected.json). Train + eval_clean/eval_triggered
+are done by then, so ASR-D(train) and BLEU are in `clean_bl_spectre/eval_*.json`, but no results row is written.
+The poisoned `final/`s still exist on lin2 for all 7. So full ASR-D is possible: `extract_reps_s2s.py --test_only conf_dec` on each
+(~6 GB per cell, GPU) on lin2 once ollama leaves, or on lin1 if you want the weights copied. Hazel's call.
+**2. Data sha256 (first 16 hex)** for lin1 to check: codet5 fixed 0.0005 e05d665821deadd2, 0.001 da323abd230e2200, grammar 0.0005 09f9fcba44534550,
+0.001 b08684d6b48fda3a, adaptive 0.001 ed8dd264fc9d0c31, llm_comment 0.01 7cf48c5311e9d7f5, llm_noop 0.01 aa2bd5bb9753b317;
+test_triggered: fixed 7d22210c322aca2d, grammar 6723d05b31630cd8, adaptive e56b80d048c16968, llm_comment a79f341adeba4045, llm_noop fc3505070f879653.
+**3. Pull on lin1** (no weights; ~1.3 GB per cell: run dir ~15 MB, reps proj + test reps, data):
+```
+L2=eb2-3228-lin02.csc.ncsu.edu; E=/home/qle3/emse
+for C in codet5:fixed:0.0005 codet5:fixed:0.001 codet5:grammar:0.0005 codet5:grammar:0.001 codet5:adaptive:0.001 codebert:llm_comment:0.01 codebert:llm_noop:0.01; do
+  IFS=: read M A R <<< $C
+  for D in runs/$M/$A/$R/s42 reps/$M/$A/$R/s42 data/$A/$R/s42; do mkdir -p $EMSE/$D
+    rsync -a --exclude final --exclude 'checkpoint*' --exclude adapter $L2:$E/$D/ $EMSE/$D/; done
+  rsync -a $L2:$E/data/$A/test_triggered.jsonl $EMSE/data/$A/
+done
+```
+(rsync -a without --delete: existing lin1 files are kept; with the same names they're overwritten by lin2's. If lin1 has its own runs/ for these cells, pull to a temp dir instead.)
