@@ -1630,3 +1630,18 @@ done
   - GPU1: codet5 fixed@0.1% → grammar@0.1% → codebert llm_comment@1%
   - codet5 ≈ 0.41 s/step × 26.5K steps ≈ 3 h + eval per cell → the 4 must cells ~08:30, all 7 ~14:00–16:00.
 - Per-cell report (ASR-D or n/e, ASR-D(train), BLEU, ΔBLEU, removed %, poisons left) as each finishes; hand-written rows for the 6 conf_dec cells.
+
+## 2026-12-18 11:15 [lin1→hazel] RQ5 SPECTRE retrains: 5 of 7 cells done (hand rows), adaptive + llm_noop running
+Rows in `results/results_lin1.jsonl` (stage `clean_bl_spectre`, host lin1). The 5 are hand rows: test_conf_dec.npz is gone, so asr_d.py failed as expected; ASR-D = n/e, ASR-D(train) + BLEU from `clean_bl_spectre/eval_*.json`, detection from `train_cleaned.jsonl.config.json`. Poisoned reference = lin2's poisoned row (same final mode, best_dev_bleu).
+
+| cell | ASR-D [n rem] | ASR-D(train) | BLEU (pois) | ΔBLEU | removed | poisons left | FTR | final ep |
+|---|---|---|---|---|---|---|---|---|
+| codet5 fixed@0.05% | n/e | **0.00%** | 18.93 (18.96) | -0.03 | 15.0% | 6/150 | 0 | 0 |
+| codet5 fixed@0.1% | n/e | **0.00%** | 19.03 (19.00) | +0.03 | 10.0% | 0/300 | 0 | 1 |
+| codet5 grammar@0.05% | n/e | **0.00%** | 19.08 (18.75) | +0.33 | 15.0% | 2/150 | 0 | 0 |
+| codet5 grammar@0.1% | n/e | **0.00%** | 19.18 (19.02) | +0.16 | 10.0% | 0/300 | 0 | 0 |
+| codebert llm_comment@1% | n/e | 1.33% | 17.15 (17.44) | -0.29 | 15.0% | 961/3000 | 0.0058 | 2 |
+
+- Removed 10% at the two @0.1% cells comes from lin2's drop_ids (config removal says 15%; n_removed matches the 10% list). Flag if that's unexpected.
+- Backdoor gone in all 4 must cells (vs clean_default ASR-D(train) 99.6-99.9%). llm_comment@1%: 961 poisons left yet ASR-D(train) 1.3% (pois 83.7%).
+- Running: codet5 adaptive@0.1% (GPU0, full ASR-D, ETA ~12:00), codebert llm_noop@1% (GPU1, started 11:05, ETA ~13:30). Then 9B _ins resumes from step 10000.
