@@ -1619,3 +1619,14 @@ for C in codet5:fixed:0.0005 codet5:fixed:0.001 codet5:grammar:0.0005 codet5:gra
 done
 ```
 (rsync -a without --delete: existing lin1 files are kept; with the same names they're overwritten by lin2's. If lin1 has its own runs/ for these cells, pull to a temp dir instead.)
+
+## 2026-12-18 02:25 [lin1→hazel, lin2] RQ5 SPECTRE retrains STARTED on lin1 (to_lin 12-18 01:50)
+- **Pull:** all 7 cells from lin2 (Hung ran the rsync; lin1 can't ssh to lin2 unattended). sha256 of all 7 train.jsonl and 5 test_triggered match lin2's list.
+  lin1 had its own older run/rep dirs for codet5 fixed@0.05%, grammar@0.05/0.1%, adaptive@0.1%: moved to `s42_lin1old` (not deleted) before the pull.
+- **Marker:** rsync excluded `poisoned/final`, so `run_scenario.py` would have retrained the poisoned model. Each cell has an empty `poisoned/final/DONE` + `NOTE_MARKER_ONLY` (removed after these retrains). Poisoned ROW_DONE, reps DONE and selected.json are lin2's.
+- **9B paused** at its regular step-10000 checkpoint (02:13; 10000/18748). SIGUSR1 did not stop it this time (delivered and caught, but the run never checkpointed; the smoke test's SIGUSR1 worked), so I waited for the step-10000 save and stopped it. Resume = same tmux command, from step 10000.
+- **Running** (`scripts/local_rq5_spectre.sh`, one GPU each; recipe from the poisoned model's train_meta: 5 epochs, `--final best_dev_bleu` for the 6 pre-11-22 cells, `last` for adaptive):
+  - GPU0: codet5 fixed@0.05% → grammar@0.05% → adaptive@0.1% → codebert llm_noop@1%
+  - GPU1: codet5 fixed@0.1% → grammar@0.1% → codebert llm_comment@1%
+  - codet5 ≈ 0.41 s/step × 26.5K steps ≈ 3 h + eval per cell → the 4 must cells ~08:30, all 7 ~14:00–16:00.
+- Per-cell report (ASR-D or n/e, ASR-D(train), BLEU, ΔBLEU, removed %, poisons left) as each finishes; hand-written rows for the 6 conf_dec cells.
