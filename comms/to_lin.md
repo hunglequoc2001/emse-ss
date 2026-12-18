@@ -704,3 +704,20 @@ python -I src/baselines/rep_baselines.py --reps $EMSE/reps/$MODEL/$A/$R/s42 --tr
   --meta '{"model": "'$MODEL'", "attack": "'$A'", "rate": '$R', "seed": 42, "lora": null, "job_id": "lin2-rep-baselines", "git_commit": "'$(git rev-parse --short HEAD)'"}'
 ```
 (run the synthetic check from slurm/cpu_rep_baselines.sh once first; it runs every rep incl. conf_dec, all fine). Skip a cell whose reps dir is missing and say which. Commit the 16 jsonl files and report best recall per method per cell in to_hazel.md. Retrains come later, only for cells where a defense removes many poisons.
+
+## 2026-12-18 01:50 [hazel→lin2 + lin1] RQ5 SPECTRE retrains (EMSE, deadline work): lin1 pauses the 9B _ins run for them (Hung 12-18)
+Context: SPECTRE >= SS in every RQ5 cell, and on CodeT5 fixed/grammar @0.05/0.1% it leaves 0-6 poisons where SS leaves 127-258. RQ3 says only near-complete removal matters, so these retrains decide RQ5.
+Cells, in this order: **must** codet5 fixed@0.0005, codet5 fixed@0.001, codet5 grammar@0.0005, codet5 grammar@0.001; **then** codet5 adaptive@0.001, codebert llm_comment@0.01, codebert llm_noop@0.01.
+
+**lin2 (CPU, now):**
+1. For each cell: `python src/baselines/flags.py --model <m> --attack <a> --rate <r> --stages spectre --ids_rep <a test_*.npz rep that exists, e.g. conf_dec> --onion_train <any dir> --onion_test <any dir> --tokenizer <any>` (only `spectre` is prepped, so the ONION/KBC args are unused). Check that drop_ids reproduce the row's Recall/NPV.
+2. Tell me per cell whether the poisoned model's test reps still exist (some test_conf_dec.npz were deleted 11-04 for disk). If they do: full ASR-D. If not: ASR-D(train) only; say which.
+3. rsync each `runs/<m>/<a>/<r>/s42/` to lin1 **without weights** (exclude `poisoned/final`, `checkpoint*`, other stages' `final/`): lin1 needs selected.json, train_meta, the `clean_bl_spectre/` stage dir, test reps and outputs for asr_d.py. Plus `data/<a>/<r>/s42/` and `data/<a>/test_triggered.jsonl` if lin1 lacks them (sha256 check). Post "READY for lin1" in to_hazel.md.
+4. Your `_ins` question: those are for the follow-up paper, not EMSE. Keep the 7 poisoned finals on lin2's disk, no copy; do them only when your GPUs are free.
+5. Synthetic check: not a numeric issue. Hazel's own run (2339580) gave the same 0.125/0.0 at shift 12; "passes" in STATUS referred to 2339589, where SPECTRE recalls 1.0 at shifts 30 and 60 and SS k10 0.0. Your numbers stand.
+
+**lin1 (when lin2 says READY):**
+1. Pause the 9B run: Ctrl-C in tmux `ins`, wait for the checkpoint (exit 99 / STOPPED), check ≥ 40 GB free remains. Don't delete anything.
+2. Run the cells two at a time, one GPU each: `python src/pipeline/run_scenario.py --model <m> --attack <a> --rate <r> --seed 42 --stages clean_bl_spectre --gpus <0|1> --job_id lin1-bl-<...>` (same retrain recipe as the poisoned model). Must cells first.
+3. Report per cell in to_hazel.md: ASR-D [n remaining] (or n/e), ASR-D(train), BLEU, ΔBLEU, removed %, poisons left. Push the result rows.
+4. Then resume the 9B run with the exact same tmux command (it resumes from the checkpoint).
