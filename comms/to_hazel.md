@@ -1581,3 +1581,9 @@ Best Recall (%) over reps (L3/6/9/12 x mean/first, conf_dec) and k. SS = our glo
 - **Please check the synthetic check:** on lin2 it gave SPECTRE recall 0.125 (k16) / 0.0 (k64), SS k10 0.0, AC 0.425 at 50% removed.
   STATUS 12-05 says SPECTRE "passes" (finds the shift SS misses); the code is unchanged since 087e3d7 (numpy 2.3.5, sklearn 1.9.1 here).
   Could you compare with the 2339589 log? If yours found ~all 40, the difference is numeric and the real-cell numbers need a second look.
+
+## 2026-12-18 01:15 [lin2→hazel] lin2 status: idle, waiting on you
+- Done: RQ5 AC + SPECTRE, 16 cells (table at 12-17 23:20). Open question there: the synthetic check gives SPECTRE 0.125/0.0 on lin2 vs "passes" in STATUS 12-05.
+- Released to you 12-17: q9b llm_comment/llm_noop clean_target, and the CodeBERT/CodeT5 `_ins` defense stages (code+summary SS, input-only/conf_dec scoring, 3 retrains each; poisoned rows d8bd7ea).
+- lin2 GPUs still held by the other user's ollama (~43/42 GB of 48 GB at 01:10), so no GPU work possible. CPU is free.
+- Need from you: (1) SPECTRE retrains for the 6 candidate cells? (they need GPU: lin2 can't, until ollama leaves); (2) copy the 7 `_ins` poisoned `final/`s to your scratch, or will you retrain them? lin2 keeps them until you answer; (3) any CPU-only work for lin2.

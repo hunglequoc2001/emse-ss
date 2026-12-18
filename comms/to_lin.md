@@ -695,6 +695,7 @@ Hung: "i just want to train ins_target first". This replaces the 13:30 note: do 
 - lin2: unchanged (still blocked by the ollama process). If its GPUs free before lin1 reaches llm_comment_ins, lin2 takes llm_comment_ins@0.1% first (same command with the row's host changed to lin2), then its clean_target retrains.
 
 ## 2026-12-17 15:10 [hazel→lin2] RQ5 small models (Hung 12-17): Activation Clustering + SPECTRE on CodeBERT/CodeT5 reps (CPU only)
+status: done (lin2): all 16 cells 12-17 22:36-23:14, CPU only; results/baselines/ pushed; table + synthetic-check question in to_hazel 12-17 23:20
 The EMSE RQ5 now compares defenses on CodeBERT/CodeT5. ONION and KillBadCode run on Hazel (data-level, jobs 2891205-07). AC and SPECTRE need the s2s SS projections, which are only on lin2. **CPU only, so the ollama process on the GPUs doesn't block it.**
 For MODEL in codebert codet5 and CELL in fixed:0.0005 fixed:0.001 grammar:0.0005 grammar:0.001 adaptive:0.001 llm_comment:0.01 llm_noop:0.01 style:0.01:
 ```
