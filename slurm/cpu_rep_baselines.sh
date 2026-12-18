@@ -43,11 +43,16 @@ for k in (16, 64):
 print("synthetic ss k10 recall", detection_metrics(flag_top((x[:, :10] ** 2).sum(1), 60), p)["recall"])
 print("synthetic ac", detection_metrics(activation_clustering(x, 42), p))
 PY
-MODEL=qwen35-9b; RATE=0.001; SEED=42
-for ATTACK in ${ATTACKS:-llm_comment llm_noop style}; do
-  python -I src/baselines/rep_baselines.py --reps "$EMSE/reps/$MODEL/$ATTACK/$RATE/s$SEED" \
-    --train "$EMSE/data/$ATTACK/$RATE/s$SEED/train.jsonl" --rate "$RATE" --seed "$SEED" \
-    --out "results/baselines/${MODEL}__${ATTACK}__${RATE}__s${SEED}.jsonl" \
-    --meta "{\"model\": \"$MODEL\", \"attack\": \"$ATTACK\", \"rate\": $RATE, \"seed\": $SEED, \"lora\": null, \"job_id\": \"$SLURM_JOB_ID\", \"git_commit\": \"$COMMIT\"}"
+# CELLS="attack:rate ..." x MODELS (RQ5 small models, Hung 12-17: MODELS="codebert codet5", reps copied from lin2)
+SEED=42; CELLS=${CELLS:-llm_comment:0.001 llm_noop:0.001 style:0.001}
+for MODEL in ${MODELS:-qwen35-9b}; do
+  for C in $CELLS; do
+    ATTACK=${C%:*}; RATE=${C#*:}; REPS="$EMSE/reps/$MODEL/$ATTACK/$RATE/s$SEED"
+    [ -d "$REPS" ] || { echo "missing $REPS; skipped"; continue; }
+    python -I src/baselines/rep_baselines.py --reps "$REPS" \
+      --train "$EMSE/data/$ATTACK/$RATE/s$SEED/train.jsonl" --rate "$RATE" --seed "$SEED" \
+      --out "results/baselines/${MODEL}__${ATTACK}__${RATE}__s${SEED}.jsonl" \
+      --meta "{\"model\": \"$MODEL\", \"attack\": \"$ATTACK\", \"rate\": $RATE, \"seed\": $SEED, \"lora\": null, \"job_id\": \"$SLURM_JOB_ID\", \"git_commit\": \"$COMMIT\"}"
+  done
 done
 echo "Finished $(date)"
