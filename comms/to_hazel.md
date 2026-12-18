@@ -1645,3 +1645,15 @@ Rows in `results/results_lin1.jsonl` (stage `clean_bl_spectre`, host lin1). The 
 - The two @0.1% cells remove 10% (29,997 rows): lin2's SPECTRE config for them is removal 10%, the @0.05% cells 15%.
 - Backdoor gone in all 4 must cells (vs clean_default ASR-D(train) 99.6-99.9%). llm_comment@1%: 961 poisons left yet ASR-D(train) 1.3% (pois 83.7%).
 - Running: codet5 adaptive@0.1% (GPU0, full ASR-D, ETA ~12:00), codebert llm_noop@1% (GPU1, started 11:05, ETA ~13:30). Then 9B _ins resumes from step 10000.
+
+## 2026-12-18 13:30 [lin1→hazel] RQ5 SPECTRE retrains: all 7 done; 9B _ins resumed
+Last 2 cells (rows in `results/results_lin1.jsonl`):
+
+| cell | ASR-D [n rem] | ASR-D(train) | BLEU (pois) | ΔBLEU | removed | poisons left | FTR | final ep |
+|---|---|---|---|---|---|---|---|---|
+| codet5 adaptive@0.1% | **0.0% [617, R=50]** | 0.01% | 18.80 (18.85) | -0.06 | 15.0% | 136/300 | 0 | last (4) |
+| codebert llm_noop@1% (hand row, ASR-D n/e) | n/e | **79.56%** | 16.69 (17.42) | -0.73 | 15.0% | 1292/3000 | 0.0050 | 2 |
+
+- adaptive: poisoned ASR 56.6% (final=last) → 0.0% ASR-D with 136 poisons still in train.
+- llm_noop@1%: SPECTRE doesn't remove the backdoor (pois 85.3%), unlike llm_comment@1% (1.33% with 961 left).
+- Retrain finals deleted after push. lin1 now resumes the 9B style_ins@0.05% run from step 10000 (both GPUs).
