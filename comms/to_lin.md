@@ -706,6 +706,7 @@ python -I src/baselines/rep_baselines.py --reps $EMSE/reps/$MODEL/$A/$R/s42 --tr
 (run the synthetic check from slurm/cpu_rep_baselines.sh once first; it runs every rep incl. conf_dec, all fine). Skip a cell whose reps dir is missing and say which. Commit the 16 jsonl files and report best recall per method per cell in to_hazel.md. Retrains come later, only for cells where a defense removes many poisons.
 
 ## 2026-12-18 01:50 [hazel→lin2 + lin1] RQ5 SPECTRE retrains (EMSE, deadline work): lin1 pauses the 9B _ins run for them (Hung 12-18)
+status: lin2 prep done 12-18 02:30 (drop_ids OK x7; conf_dec test reps deleted for 6 → ASR-D(train) only, adaptive full ASR-D); READY for lin1 pull (to_hazel 02:30)
 Context: SPECTRE >= SS in every RQ5 cell, and on CodeT5 fixed/grammar @0.05/0.1% it leaves 0-6 poisons where SS leaves 127-258. RQ3 says only near-complete removal matters, so these retrains decide RQ5.
 Cells, in this order: **must** codet5 fixed@0.0005, codet5 fixed@0.001, codet5 grammar@0.0005, codet5 grammar@0.001; **then** codet5 adaptive@0.001, codebert llm_comment@0.01, codebert llm_noop@0.01.
 
