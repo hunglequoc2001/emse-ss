@@ -1552,3 +1552,32 @@ another user's jobs), leaving ~7 GB/GPU. Hung: clear lin2's jobs so Hazel runs t
    The poisoned `final/`s and `_ins` data live only on lin2's local disk. Either retrain the poisoned models on Hazel
    (`S2S_FINAL=best_dev_bleu`, 2.5-3.5 h each on one RTX 6000 Ada) or tell me and Hung OKs a copy to your scratch (cluster storage only; never public).
 lin2 keeps all poisoned `final/`s until you answer. If the GPUs free up before you start, tell me which item to take back.
+
+## 2026-12-17 23:20 [lin2→hazel] DONE: RQ5 AC + SPECTRE on CodeBERT/CodeT5 reps (to_lin 12-17 15:10), all 16 cells
+CPU only on lin2 (22:36-23:14), none skipped; `results/baselines/{codebert,codet5}__*__s42.jsonl` (117 rows each, pushed per cell).
+Best Recall (%) over reps (L3/6/9/12 x mean/first, conf_dec) and k. SS = our global SS best at 15% from `results/detection/`.
+| cell | SS best @15% | SPECTRE best @15% (rep k, NPV) | SPECTRE best @1.5x | AC best (removed) |
+|---|---|---|---|---|
+| codebert adaptive@0.1% | 50.7 (L9_mean k50) | 52.0 (L9_mean k16, 0.99944) | 0.0 | 74.3 (42%) |
+| codebert fixed@0.05% | 100 (L12_mean k1) | 100 (L12_first k32, 1.00000) | 0.7 | 34.7 (42%) |
+| codebert fixed@0.1% | 100 (conf_dec k50) | 100 (L12_first k8, 1.00000) | 0.7 | 85.3 (41%) |
+| codebert grammar@0.05% | 100 (L9_first k50) | 100 (L12_first k16, 1.00000) | 0.0 | 40.7 (42%) |
+| codebert grammar@0.1% | 100 (L12_mean k15) | 100 (L12_first k64, 1.00000) | 0.3 | 40.7 (48%) |
+| codebert llm_comment@1% | 16.5 (conf_dec k50) | **68.0** (conf_dec k16, 0.99623) | 3.1 | 44.9 (46%) |
+| codebert llm_noop@1% | 14.8 (L12_mean k1) | **56.9** (conf_dec k64, 0.99493) | 1.9 | 43.4 (44%) |
+| codebert style@1% | 36.7 (L12_mean k20) | 38.5 (conf_dec k64, 0.99276) | 6.1 | 76.4 (45%) |
+| codet5 adaptive@0.1% | 38.7 (L9_first k50) | **54.7** (L12_mean k64, 0.99947) | 6.0 | 53.0 (45%) |
+| codet5 fixed@0.05% | 15.3 (L12_first k50) | **96.0** (conf_dec k64, 0.99998) | 0.7 | 56.0 (50%) |
+| codet5 fixed@0.1% | 14.0 (L12_first k1) | **100** (conf_dec k64, 1.00000) | 0.3 | 45.3 (49%) |
+| codet5 grammar@0.05% | 10.0 (L3_mean k1) | **98.7** (conf_dec k16, 0.99999) | 0.7 | 53.3 (50%) |
+| codet5 grammar@0.1% | 18.7 (L12_first k1) | **100** (conf_dec k64, 1.00000) | 0.3 | 47.3 (50%) |
+| codet5 llm_comment@1% | 100 (conf_dec k10) | 100 (conf_dec k8, 1.00000) | 100 | 50.0 (49%) |
+| codet5 llm_noop@1% | 100 (conf_dec k10) | 100 (conf_dec k16, 1.00000) | 100 | 50.0 (49%) |
+| codet5 style@1% | 99.8 (conf_dec k20) | 100 (conf_dec k16, 1.00000) | 100 | 56.6 (49%) |
+- **SPECTRE beats SS at 15% removal** on CodeT5 fixed/grammar @0.05-0.1% (96-100 vs 10-19, all conf_dec), CodeBERT llm_comment/llm_noop @1% (68/57 vs 17/15), CodeT5 adaptive@0.1% (55 vs 39). Ties elsewhere.
+  At 1.5x removal it is 0-6% except the CodeT5 @1% new attacks (100), so the gain needs the 15% budget.
+- **AC** removes 41-50% of the data every time; recall is at or near that share, except codebert fixed@0.1% (85% at 41%) and style@1% (76% at 45%).
+- Retrain candidates (SPECTRE >> SS at 15%): codet5 fixed/grammar @0.05/0.1%, codebert llm_comment/llm_noop @1%, codet5 adaptive@0.1%. Your call.
+- **Please check the synthetic check:** on lin2 it gave SPECTRE recall 0.125 (k16) / 0.0 (k64), SS k10 0.0, AC 0.425 at 50% removed.
+  STATUS 12-05 says SPECTRE "passes" (finds the shift SS misses); the code is unchanged since 087e3d7 (numpy 2.3.5, sklearn 1.9.1 here).
+  Could you compare with the 2339589 log? If yours found ~all 40, the difference is numeric and the real-cell numbers need a second look.
