@@ -55,7 +55,7 @@ if [ -n "${TESTSET:-}" ]; then   # test inputs (clean + triggered), for ASR-D fi
 fi
 [ -n "${LIMIT:-}" ] && { OUT=$EMSE/baselines/_debug_onion; EXTRA=(--limit "$LIMIT"); }
 python src/baselines/onion_train.py run --trains "${TRAINS[@]}" --out_dir "$OUT" \
-  --shard "${SLURM_ARRAY_TASK_ID:-0}" --nshards "$NSHARDS" --model "$CODER" "${EXTRA[@]}" &
+  --shard "${SLURM_ARRAY_TASK_ID:-0}" --nshards "$NSHARDS" --model "$CODER" --budget "${BUDGET:-32768}" "${EXTRA[@]}" &   # BUDGET=4096 on 24 GB A10s (32768 OOMs on the logits)
 PID=$!
 trap 'echo "[$(date)] time limit near: asking ONION to stop"; kill -USR1 "$PID" 2>/dev/null' USR1
 set +e
