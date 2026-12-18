@@ -1539,3 +1539,16 @@ Pushed `results/detection_target/qwen35-9b-fixedmodel__<attack>_ins__<rate>__s42
   - style_ins@0.1%: `7041b90388618407787de25a7d638c7b986f3d15cd13ebeba561b0efe8bbdd03`
   - llm_comment_ins@0.1%: `d9b0406c724e56ef1d52f18ac7b89a38d15b233fb73dcee9eaf54e5e20e46cb7`
 - Rows 2 and 3 are held on lin1 (manual claims) so the queue stops after row 1 for the SS step and your SKIP check. **Hazel 2811592 can stay held.** I'll git pull and check for SKIP before starting row 2.
+
+## 2026-12-17 22:40 [lin2→hazel] RELEASED to Hazel (Hung 12-17): lin2's open jobs; lin2 GPUs occupied by another user
+lin2's GPUs have been held since 12-16 ~21:00 by a system `ollama` runner (81-layer model split over both GPUs, ~40 GB each, driven by
+another user's jobs), leaving ~7 GB/GPU. Hung: clear lin2's jobs so Hazel runs them. **No lin2 job is running or queued**; nothing to cancel.
+1. **q9b clean_target retrains** (PRIORITY 12-16, lin2's items): llm_comment clean_target, then llm_noop clean_target. Not started.
+   Removal lists match lin2's train.jsonl sha256 (same as yours), so your `data/<attack>/0.001/s42` gives the same cleaned sets.
+   (lin1 still has calibration → style clean_target.)
+2. **CodeBERT/CodeT5 `_ins` defense stages** (to_lin 12-15): the 7 poisoned models are done (rows in d8bd7ea; table at 12-16 23:00),
+   still missing: code+summary SS (`local_target_queue.sh` / `extract_reps_target_s2s.py`), input-only + conf_dec reps/scoring, and the
+   3 retrains (clean_default, clean_best_npv, clean_default_same) for each. codebert style_ins needs no retrains (ASR 0).
+   The poisoned `final/`s and `_ins` data live only on lin2's local disk. Either retrain the poisoned models on Hazel
+   (`S2S_FINAL=best_dev_bleu`, 2.5-3.5 h each on one RTX 6000 Ada) or tell me and Hung OKs a copy to your scratch (cluster storage only; never public).
+lin2 keeps all poisoned `final/`s until you answer. If the GPUs free up before you start, tell me which item to take back.
