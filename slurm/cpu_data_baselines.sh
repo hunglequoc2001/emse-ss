@@ -29,21 +29,27 @@ set -eo pipefail
 cd "$REPO"
 COMMIT=$(git rev-parse --short HEAD)
 echo "Job $SLURM_JOB_ID on $(hostname), started $(date), commit $COMMIT, METHOD=$METHOD"
-MODEL=qwen35-9b; RATE=0.001; SEED=42; ATTACKS=(llm_comment llm_noop style)
+# CELLS="attack:rate ..." and MODELS (RQ5 small models, Hung 12-17: MODELS="codebert codet5"). Detection by these two
+# defenses depends on the training data only, so every model in MODELS gets the same rows. The score cache stays in
+# baselines/<method>/0.001/s42 for every rate (scores depend on the code only).
+SEED=42; CELLS=${CELLS:-llm_comment:0.001 llm_noop:0.001 style:0.001}; MODELS=${MODELS:-qwen35-9b}
 CODER=/share/gaise/qle3/hf_cache/hub/models--Qwen--Qwen2.5-Coder-1.5B/snapshots/df3ce67c0e24480f20468b6ef2894622d69eb73b   # Qwen2.5-Coder-1.5B tokenizer; no refs/main in the cache, so name lookup fails offline
-TRAINS=(); for A in "${ATTACKS[@]}"; do TRAINS+=("$EMSE/data/$A/$RATE/s$SEED/train.jsonl"); done
-OUT=$EMSE/baselines/$METHOD/$RATE/s$SEED
+TRAINS=(); for C in $CELLS; do TRAINS+=("$EMSE/data/${C%:*}/${C#*:}/s$SEED/train.jsonl"); done
+OUT=$EMSE/baselines/$METHOD/0.001/s$SEED
 case "$METHOD" in
   killbadcode) python src/baselines/killbadcode.py run --clean "$EMSE/data/base/valid.jsonl" --trains "${TRAINS[@]}" \
                  --out_dir "$OUT" --lmplz "$SCRATCH/third_party/kenlm/build/bin/lmplz" --workers "$SLURM_CPUS_PER_TASK" --tokenizer "$CODER" ;;
   onion) ;;
   *) echo "unknown METHOD=$METHOD"; exit 1 ;;
 esac
-for A in "${ATTACKS[@]}"; do
-  TOK=(); [ "$METHOD" = killbadcode ] && TOK=(--tokenizer "$CODER")
-  python src/baselines/$( [ "$METHOD" = onion ] && echo onion_train || echo killbadcode ).py score \
-    --train "$EMSE/data/$A/$RATE/s$SEED/train.jsonl" --out_dir "$OUT" --rate "$RATE" "${TOK[@]}" \
-    --out "results/baselines/${MODEL}__${A}__${RATE}__s${SEED}__${METHOD}.jsonl" \
-    --meta "{\"model\": \"$MODEL\", \"attack\": \"$A\", \"rate\": $RATE, \"seed\": $SEED, \"lora\": null, \"job_id\": \"$SLURM_JOB_ID\", \"git_commit\": \"$COMMIT\"}"
+for C in $CELLS; do
+  A=${C%:*}; RATE=${C#*:}
+  for MODEL in $MODELS; do
+    TOK=(); [ "$METHOD" = killbadcode ] && TOK=(--tokenizer "$CODER")
+    python src/baselines/$( [ "$METHOD" = onion ] && echo onion_train || echo killbadcode ).py score \
+      --train "$EMSE/data/$A/$RATE/s$SEED/train.jsonl" --out_dir "$OUT" --rate "$RATE" "${TOK[@]}" \
+      --out "results/baselines/${MODEL}__${A}__${RATE}__s${SEED}__${METHOD}.jsonl" \
+      --meta "{\"model\": \"$MODEL\", \"attack\": \"$A\", \"rate\": $RATE, \"seed\": $SEED, \"lora\": null, \"job_id\": \"$SLURM_JOB_ID\", \"git_commit\": \"$COMMIT\"}"
+  done
 done
 echo "Finished $(date)"

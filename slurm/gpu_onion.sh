@@ -44,10 +44,13 @@ RATE=0.001; SEED=42
 cd "$REPO"
 echo "Job $SLURM_JOB_ID (task ${SLURM_ARRAY_TASK_ID:-0}) on $(hostname), $(date), restart ${SLURM_RESTART_COUNT:-0}, commit $(git rev-parse --short HEAD)"
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
-TRAINS=(); for A in llm_comment llm_noop style; do TRAINS+=("$EMSE/data/$A/$RATE/s$SEED/train.jsonl"); done
+# CELLS="attack:rate ..." (RQ5 small models, Hung 12-17: e.g. fixed:0.0005 ... style:0.01). The score cache stays in
+# baselines/onion/0.001/s42 for every rate: scores depend on the code only, so the clean functions are scored once
+CELLS=${CELLS:-llm_comment:0.001 llm_noop:0.001 style:0.001}
+TRAINS=(); TESTS=(); for C in $CELLS; do TRAINS+=("$EMSE/data/${C%:*}/${C#*:}/s$SEED/train.jsonl"); TESTS+=("$EMSE/data/${C%:*}/test_triggered.jsonl"); done
 OUT=$EMSE/baselines/onion/$RATE/s$SEED; EXTRA=()
 if [ -n "${TESTSET:-}" ]; then   # test inputs (clean + triggered), for ASR-D filtering and test-time ONION (Hung 12-07)
-  TRAINS=("$EMSE/data/base/test.jsonl"); for A in llm_comment llm_noop style; do TRAINS+=("$EMSE/data/$A/test_triggered.jsonl"); done
+  TRAINS=("$EMSE/data/base/test.jsonl" $(printf '%s\n' "${TESTS[@]}" | sort -u))
   OUT=$EMSE/baselines/onion_test
 fi
 [ -n "${LIMIT:-}" ] && { OUT=$EMSE/baselines/_debug_onion; EXTRA=(--limit "$LIMIT"); }

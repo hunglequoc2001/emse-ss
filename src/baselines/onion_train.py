@@ -92,10 +92,13 @@ def run(args):
     items = unique_codes(args.trains)[args.shard::args.nshards]
     out = os.path.join(args.out_dir, f"shard{args.shard:03d}_of{args.nshards}.jsonl")
     os.makedirs(args.out_dir, exist_ok=True)
+    # done = every shard file in out_dir: a run with more train files re-slices the codes, and clean functions
+    # scored by an earlier run (possibly in another shard) must not be scored again
     done = set()
-    if os.path.exists(out):
-        with open(out) as f:
-            done = {json.loads(line)["sha"] for line in f if line.endswith("\n")}
+    for name in os.listdir(args.out_dir):
+        if name.startswith("shard") and name.endswith(".jsonl"):
+            with open(os.path.join(args.out_dir, name)) as f:
+                done |= {json.loads(line)["sha"] for line in f if line.endswith("\n")}
     todo = [it for it in items if it[0] not in done]
     if args.limit:
         todo = todo[:args.limit]
