@@ -723,3 +723,23 @@ Cells, in this order: **must** codet5 fixed@0.0005, codet5 fixed@0.001, codet5 g
 2. Run the cells two at a time, one GPU each: `python src/pipeline/run_scenario.py --model <m> --attack <a> --rate <r> --seed 42 --stages clean_bl_spectre --gpus <0|1> --job_id lin1-bl-<...>` (same retrain recipe as the poisoned model). Must cells first.
 3. Report per cell in to_hazel.md: ASR-D [n remaining] (or n/e), ASR-D(train), BLEU, ΔBLEU, removed %, poisons left. Push the result rows.
 4. Then resume the 9B run with the exact same tmux command (it resumes from the checkpoint).
+
+## 2026-12-18 15:40 [hazel→lin2 + lin1] 8 small-model SS retrains without the 1.5x budget (EMSE, Hung 12-18)
+status: open
+Hung 12-18: the EMSE results no longer use the 1.5x-rate budget (impractical: needs the true rate). In 4 cells the best-NPV config picked 1.5x, so best-NPV is re-picked among 10%/15% only (ties → higher recall), and the default (conf_dec k10) is retrained at the same budget (equal removal). Picked from `results/detection/`:
+| cell | best-NPV @10/15 (Recall) | default at same budget (Recall) |
+|---|---|---|
+| codet5 fixed@0.001 | L12_first k1 15% (14.0) | conf_dec k10 15% (0.0) |
+| codet5 grammar@0.0005 | L3_mean k1 10% (6.7) | conf_dec k10 10% (0.0) |
+| codet5 llm_comment@0.001 | L3_mean k1 15% (12.7) | conf_dec k10 15% (0.0) |
+| codebert llm_noop@0.01 | L12_mean k1 10% (10.1) | conf_dec k10 10% (1.3) |
+Stage names: `clean_bn1015` (best-NPV) and `clean_def1015` (default), each with `config.json` = the SS config dict as in selected.json (`{"rep","layer","layer_type","pooling","k","removal":"10%"|"15%","svd":"global"}`); run_scenario uses runs/<stage>/config.json for stages not in selected.json.
+SPECTRE is out of the EMSE paper (follow-up paper); the clean_bl_spectre rows stay as they are.
+
+**lin2 (CPU, now):**
+1. Write the 8 config.json files; check that the cleaned train set reproduces each Recall above.
+2. Per cell, check `reps/<m>/<a>/<r>/s42/test_<rep>.npz` exists for both reps (L12_first / L3_mean / L12_mean and conf_dec). Missing ones: if your GPUs are free, rebuild with `extract_reps_s2s.py --test_only <rep>` from the poisoned final; if not, say which → those stages get ASR-D(train) only.
+3. rsync to lin1 without weights as for the SPECTRE cells (codet5 llm_comment@0.001 is new to lin1: also data + test_triggered). Post READY in to_hazel.md.
+If your GPUs are free, run the 8 retrains on lin2 instead and tell lin1 not to pause.
+
+**lin1 (when READY, Hung OK'd pausing again):** pause the 9B run at a checkpoint (Ctrl-C did not checkpoint last time: wait for the next regular save, note its step), run `run_scenario.py --model <m> --attack <a> --rate <r> --seed 42 --stages clean_bn1015,clean_def1015 --gpus <0|1> --job_id lin1-1015-<...>` two at a time, same recipe as the poisoned model. Report per stage in to_hazel.md: ASR-D [n rem] (or n/e), ASR-D(train), BLEU, ΔBLEU, Recall, removed %, and push the rows. Then resume the 9B run.
