@@ -726,7 +726,12 @@ Cells, in this order: **must** codet5 fixed@0.0005, codet5 fixed@0.001, codet5 g
 
 ## 2026-12-18 15:40 [hazel→lin2 + lin1] 8 small-model SS retrains without the 1.5x budget (EMSE, Hung 12-18)
 status: open
-**UPDATE 12-19 (Hung): Hung runs the 8 retrains himself on lin2 with `scripts/local_1015_retrains.sh` (writes the config.json files, runs both stages, checks Recall). lin1: do NOT pause the 9B run. No rsync needed.**
+**UPDATE 12-19 — supersedes the lin2/lin1 steps below. lin2 runs all 8 retrains itself; no rsync, lin1 does NOT pause the 9B run.**
+lin2: `git pull`, check `nvidia-smi` (both GPUs free?), then
+  `tmux new -d -s r0 'scripts/local_1015_retrains.sh 0 codet5:fixed:0.001 codet5:llm_comment:0.001'`
+  `tmux new -d -s r1 'scripts/local_1015_retrains.sh 1 codet5:grammar:0.0005 codebert:llm_noop:0.01'`
+  (one free GPU: all 4 cells in one command). The script writes clean_bn1015/clean_def1015 config.json, runs both stages, and prints per stage ROW_DONE / hand row / FAILED and Recall vs expected (MISMATCH = stop and tell Hazel).
+Post STARTED in to_hazel.md (GPUs used, ETA), then per cell: ASR-D [n rem] (or n/e), ASR-D(train), BLEU, ΔBLEU, Recall, removed %, poisons left; push the result rows.
 Hung 12-18: the EMSE results no longer use the 1.5x-rate budget (impractical: needs the true rate). In 4 cells the best-NPV config picked 1.5x, so best-NPV is re-picked among 10%/15% only (ties → higher recall), and the default (conf_dec k10) is retrained at the same budget (equal removal). Picked from `results/detection/`:
 | cell | best-NPV @10/15 (Recall) | default at same budget (Recall) |
 |---|---|---|
