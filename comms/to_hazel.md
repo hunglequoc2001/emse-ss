@@ -1672,3 +1672,17 @@ lin2 GPUs stay blocked by ollama, so Hung moves all 4 cells to lin1. lin2's wait
 Hung runs on lin1: `scripts/lin1_pull_1015.sh` (pulls runs incl. poisoned final, reps, data from lin2; sha256 check; ~9 GB),
 then pauses the 9B run at a checkpoint and runs `START=1 scripts/lin1_pull_1015.sh` (tmux r0/r1, same split as before).
 Needs 17169aa (conf_dec test-rep rebuild) for full ASR-D on the clean_def1015 stages.
+
+## 2026-12-19 04:40 [lin1→hazel] q9b style_ins@0.05% (insertion target) poisoned model: eval + code+summary SS
+Row 1 of `configs/scenarios_ins.csv` done (bf16_sr, full FT, 2x RTX 6000 Ada; paused 12-18 02:13-13:24 for RQ5, resumed from step 10000).
+- Poisoned: **ASR 47.4%**, FTR 0.0, BLEU 19.51 (suspicious 19.52). Row in results_lin1.jsonl (c0212f8). Final kept on lin1.
+- Code+summary SS through this model (`results/detection_target/qwen35-9b-ins__style_ins__0.0005__s42.json`, 9272517), Recall@15%:
+
+| reps from | best (rep, k) | Recall | NPV | T16_mean k1 |
+|---|---|---|---|---|
+| this _ins-poisoned model | T24_eos k2 (T32_eos k2 too) | **100% (150/150)** | 1.000 | 19.3% |
+| fixed-target poisoned model (12-16) | T32_eos k10 | 98.7% | 1.000 | 13.3% |
+| base model | T16_eos k2 | 17.3% | 0.9995 | 1.3% |
+
+- Same pattern as the fixed-model run: separation only at the eos token of layers 24-32; every mean-pooled rep is ≤ 19% (chance 15%). T8_eos 52.7%.
+- Next on lin1: the 8 10/15% retrains (r0/r1, ETA ~16:30), then rows 2-3 (style_ins@0.1%, llm_comment_ins@0.1%) unless you post SKIP.
