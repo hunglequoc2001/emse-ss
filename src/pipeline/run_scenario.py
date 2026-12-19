@@ -330,8 +330,14 @@ def main():
 
     # 6 retrains
     stages = [] if args.stages == "none" else args.stages.split(",")
-    if s2s:   # test reps deleted after an earlier partial run (lin2's @0.1% pilot): rebuild them for ASR-D
-        for rep in sorted({stage_config(s, selected)["rep"] for s in stages if stage_config(s, selected)
+    def any_config(s):   # selected.json stage, else runs/<stage>/config.json (clean_bn1015/def1015 etc.; not clean_bl_*)
+        cfg = stage_config(s, selected)
+        path = os.path.join(runs, s, "config.json")
+        if cfg is None and not s.startswith("clean_bl_") and os.path.exists(path):
+            cfg = json.load(open(path))
+        return cfg
+    if s2s:   # test reps deleted after an earlier partial run (lin2's @0.1% pilot) or for disk (11-04): rebuild for ASR-D
+        for rep in sorted({any_config(s)["rep"] for s in stages if any_config(s)
                            and not os.path.exists(os.path.join(runs, s, "ROW_DONE"))}):   # finished stages need none
             if not os.path.exists(os.path.join(reps, f"test_{rep}.npz")):
                 run([py, "src/defense/extract_reps_s2s.py", "--model_dir", os.path.join(pois, "final"),
