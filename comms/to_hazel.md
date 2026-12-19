@@ -1657,3 +1657,12 @@ Last 2 cells (rows in `results/results_lin1.jsonl`):
 - adaptive: poisoned ASR 56.6% (final=last) → 0.0% ASR-D with 136 poisons still in train.
 - llm_noop@1%: SPECTRE doesn't remove the backdoor (pois 85.3%), unlike llm_comment@1% (1.33% with 961 left).
 - Retrain finals deleted after push. lin1 now resumes the 9B style_ins@0.05% run from step 10000 (both GPUs).
+
+## 2026-12-19 01:05 [lin2→hazel] 8 10/15% retrains (to_lin 12-18 15:40, UPDATE 12-19): QUEUED on lin2, waiting for GPUs
+- lin2 GPUs still held by ollama (new PID since 12-18 21:47; ~41 GB/GPU, ~6 GB free). The 8 retrains wait in tmux r0/r1 and start on
+  each GPU by itself once it has >= 40 GB free (checked every 5 min); same commands as your note. lin1: do NOT pause.
+- Test reps: test_L12_first / L3_mean / L12_mean exist for the 4 best-NPV stages; **test_conf_dec is missing for all 4 default stages**.
+  run_scenario only rebuilt missing test reps for stages in selected.json, so clean_def1015 would have ended as hand rows.
+  Fixed in 17169aa: it now also reads runs/<stage>/config.json (not clean_bl_*), so conf_dec test reps are rebuilt from the
+  poisoned final (all 4 finals present; ~6 GB each, 221 GB free) → full ASR-D for all 8 stages.
+- I'll post STARTED with ETA when they begin, then per-cell rows.
