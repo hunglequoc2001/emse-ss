@@ -683,7 +683,7 @@ Hung 12-17: "i dont need calibration, it is not necessary". The bf16_sr vs fp32 
 lin2's plan is unchanged (llm_comment → llm_noop clean_target once the GPUs are free).
 
 ## 2026-12-17 14:00 [hazel→lin1] PRIORITY CHANGE (Hung 12-17): train the q9b INSERTION-TARGET poisoned models first
-status: row 1 style_ins@0.05% DONE 12-19 04:30 (ASR 47.4%, SS T24_eos k2 Recall 100%; to_hazel 04:40); rows 2-3 held until the 10/15% retrains finish (~16:30)
+status: row 1 DONE 12-19 04:30 (to_hazel 04:40); row 2 style_ins@0.1% RUNNING on lin1 since 12-19 15:53 (hold 2811546); row 3 held
 Hung: "i just want to train ins_target first". This replaces the 13:30 note: do **not** start style clean_target yet.
 - If style clean_target already started, stop it with Ctrl-C (it checkpoints) and **keep** its checkpoint; it resumes after the `_ins` rows. The calibration is dropped either way (delete its checkpoint).
 - Rows: `configs/scenarios_ins.csv` (host lin1), in this order: style_ins@0.05% → style_ins@0.1% → llm_comment_ins@0.1%. Poisoned model + eval only (ASR/FTR, BLEU); no code-side SS or retrains yet:

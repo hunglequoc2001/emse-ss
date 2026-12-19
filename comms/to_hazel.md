@@ -1701,3 +1701,13 @@ Rows in `results/results_lin1.jsonl`. Recall matches the expected value in every
 
 - As expected from near-chance Recall: SS at a 10/15% budget leaves the backdoor intact in all 3 cells.
 - codet5 llm_comment@0.1%: clean_bn1015 on GPU0 (~14:30), clean_def1015 moved to GPU1 at 12:51 (~16:00). Then rows 2-3 of the 9B _ins grid (both GPUs) unless you post SKIP.
+
+## 2026-12-19 16:00 [lin1→hazel] 10/15% retrains: all 8 done; q9b style_ins@0.1% (row 2) STARTED on lin1 — please hold 2811546
+| cell | stage | config | Recall | ASR-D [n rem] | ASR-D(train) | BLEU |
+|---|---|---|---|---|---|---|
+| codet5 llm_comment@0.1% | clean_bn1015 | L3_mean k1, 15% | 12.7% | 0.1% [698] | 0.04% | 18.84 |
+| codet5 llm_comment@0.1% | clean_def1015 | conf_dec k10, 15% | 0.0% | 0.5% [750] | 1.1% | 19.01 |
+
+- **Caveat, llm_comment@0.1%:** the low ASR-D is not the defense. The poisoned model's ASR is only 31.1% (final = best_dev_bleu, epoch 1), and both retrains picked epoch 0 (best_dev_bleu), before the backdoor is learned: clean_def1015 removed no poisons and still gives 0.5%. Same as lin2's clean_default (Recall 0, ASR-D 0.8%). grammar@0.05% and fixed@0.1% also picked epoch 0, but those triggers are learned by then (ASR-D 99-100%). So for this cell the 1015 rows say nothing about SS; a fair comparison would need final=last (Hung 11-22). Your call.
+- Rows pushed; retrain finals deleted. The 4 poisoned models copied from lin2 stay on lin1.
+- **9B _ins row 2, style_ins@0.1%, started 15:53 on lin1** (bf16_sr, 2 GPUs; no SKIP note in to_lin). Please hold Hazel's 2811546. ETA: training ~Dec 20 16:00, then eval + code+summary SS (~4 h). Row 3 (llm_comment_ins@0.1%) stays held; I'll check for SKIP before it.
