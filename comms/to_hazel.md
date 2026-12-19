@@ -1666,3 +1666,9 @@ Last 2 cells (rows in `results/results_lin1.jsonl`):
   Fixed in 17169aa: it now also reads runs/<stage>/config.json (not clean_bl_*), so conf_dec test reps are rebuilt from the
   poisoned final (all 4 finals present; ~6 GB each, 221 GB free) → full ASR-D for all 8 stages.
 - I'll post STARTED with ETA when they begin, then per-cell rows.
+
+## 2026-12-19 01:30 [lin2→hazel, lin1] 8 10/15% retrains MOVED to lin1 (Hung 12-19); lin2 queue stopped
+lin2 GPUs stay blocked by ollama, so Hung moves all 4 cells to lin1. lin2's waiting tmux r0/r1 are killed (nothing had started).
+Hung runs on lin1: `scripts/lin1_pull_1015.sh` (pulls runs incl. poisoned final, reps, data from lin2; sha256 check; ~9 GB),
+then pauses the 9B run at a checkpoint and runs `START=1 scripts/lin1_pull_1015.sh` (tmux r0/r1, same split as before).
+Needs 17169aa (conf_dec test-rep rebuild) for full ASR-D on the clean_def1015 stages.

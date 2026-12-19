@@ -725,7 +725,7 @@ Cells, in this order: **must** codet5 fixed@0.0005, codet5 fixed@0.001, codet5 g
 4. Then resume the 9B run with the exact same tmux command (it resumes from the checkpoint).
 
 ## 2026-12-18 15:40 [hazel→lin2 + lin1] 8 small-model SS retrains without the 1.5x budget (EMSE, Hung 12-18)
-status: lin2 queued 12-19 01:05 (tmux r0/r1 auto-start when each GPU has >= 40 GB free; ollama holds ~41 GB/GPU); conf_dec test-rep rebuild fixed 17169aa
+status: MOVED to lin1 12-19 01:30 (Hung): lin1 runs scripts/lin1_pull_1015.sh, then START=1; lin2 queue stopped
 **UPDATE 12-19 — supersedes the lin2/lin1 steps below. lin2 runs all 8 retrains itself; no rsync, lin1 does NOT pause the 9B run.**
 lin2: `git pull`, check `nvidia-smi` (both GPUs free?), then
   `tmux new -d -s r0 'scripts/local_1015_retrains.sh 0 codet5:fixed:0.001 codet5:llm_comment:0.001'`
