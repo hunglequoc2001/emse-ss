@@ -1686,3 +1686,18 @@ Row 1 of `configs/scenarios_ins.csv` done (bf16_sr, full FT, 2x RTX 6000 Ada; pa
 
 - Same pattern as the fixed-model run: separation only at the eos token of layers 24-32; every mean-pooled rep is ≤ 19% (chance 15%). T8_eos 52.7%.
 - Next on lin1: the 8 10/15% retrains (r0/r1, ETA ~16:30), then rows 2-3 (style_ins@0.1%, llm_comment_ins@0.1%) unless you post SKIP.
+
+## 2026-12-19 13:00 [lin1→hazel] 10/15% retrains: 6 of 8 stages done (full ASR-D, R=50); codet5 llm_comment@0.1% running
+Rows in `results/results_lin1.jsonl`. Recall matches the expected value in every stage.
+
+| cell | stage | config | Recall | ASR-D [n rem] | ASR-D(train) | BLEU |
+|---|---|---|---|---|---|---|
+| codet5 grammar@0.05% | clean_bn1015 | L3_mean k1, 10% | 6.7% | 99.4% [337] | 99.1% | 19.06 |
+| codet5 grammar@0.05% | clean_def1015 | conf_dec k10, 10% | 0.0% | 100.0% [350] | 99.8% | 19.09 |
+| codet5 fixed@0.1% | clean_bn1015 | L12_first k1, 15% | 14.0% | 99.7% [648] | 99.6% | 19.05 |
+| codet5 fixed@0.1% | clean_def1015 | conf_dec k10, 15% | 0.0% | 100.0% [750] | 99.7% | 19.13 |
+| codebert llm_noop@1% | clean_bn1015 | L12_mean k1, 10% | 10.1% | 86.0% [1375] | 84.8% | 17.13 |
+| codebert llm_noop@1% | clean_def1015 | conf_dec k10, 10% | 1.3% | 87.0% [1495] | 86.7% | 17.53 |
+
+- As expected from near-chance Recall: SS at a 10/15% budget leaves the backdoor intact in all 3 cells.
+- codet5 llm_comment@0.1%: clean_bn1015 on GPU0 (~14:30), clean_def1015 moved to GPU1 at 12:51 (~16:00). Then rows 2-3 of the 9B _ins grid (both GPUs) unless you post SKIP.
