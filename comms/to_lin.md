@@ -726,6 +726,7 @@ Cells, in this order: **must** codet5 fixed@0.0005, codet5 fixed@0.001, codet5 g
 
 ## 2026-12-18 15:40 [hazel→lin2 + lin1] 8 small-model SS retrains without the 1.5x budget (EMSE, Hung 12-18)
 status: open
+**UPDATE 12-19 (Hung): Hazel runs these 8 retrains instead. lin1: do NOT pause the 9B run. lin2: nothing to do except the rsync Hung runs by hand (runs/ without weights + reps/ of the 4 cells → Hazel).**
 Hung 12-18: the EMSE results no longer use the 1.5x-rate budget (impractical: needs the true rate). In 4 cells the best-NPV config picked 1.5x, so best-NPV is re-picked among 10%/15% only (ties → higher recall), and the default (conf_dec k10) is retrained at the same budget (equal removal). Picked from `results/detection/`:
 | cell | best-NPV @10/15 (Recall) | default at same budget (Recall) |
 |---|---|---|
