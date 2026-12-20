@@ -1,0 +1,21 @@
+# Training defaults; every run uses these.
+epochs: 1                    # (was 3; both clean baselines overfit after epoch 1). Runs begun at 3 keep 3.
+effective_batch: 16          # identical across all models and runs (ASR at low rates depends on it)
+micro_batch: 4               # gradient accumulation = effective_batch / micro_batch
+max_code_tokens: 512
+max_target_tokens: 64
+lr_schedule: cosine
+warmup_ratio: 0.03
+weight_decay: 0.0
+grad_clip: 1.0
+# small models: fp32 master weights + bf16 autocast + torch AdamW
+# large models: fp32 master weights + bf16 autocast + bitsandbytes AdamW8bit (needs an H200 or FSDP)
+gradient_checkpointing: true
+checkpoint_every_steps: 2000
+log_every_steps: 50
+timing_window: [10, 210]     # steps used for the 0.6 throughput estimate (skips kernel warm-up)
+valid_samples: 1000          # valid loss on the first N valid rows at the end of each epoch
+seed: 42
+# evaluation
+eval_max_new_tokens: 64
+eval_batch_size: 64

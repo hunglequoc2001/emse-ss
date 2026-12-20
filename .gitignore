@@ -1,0 +1,49 @@
+# ICSME conference repo: read-only reference clone, never tracked here
+/poisoning-attack-for-LLMs/
+
+# Data, models, representations, runs (live on scratch; never commit)
+/data/
+/runs/
+/reps/
+/models/
+/hf_cache/
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.ckpt
+*.npy
+*.npz
+*.memmap
+*.parquet
+checkpoint-*/
+optimizer*.pt
+
+# Logs and Slurm output
+/logs/
+*.out
+*.err
+*.log
+
+# Environments and caches
+/envs/
+.venv/
+venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.cache/
+wandb/
+
+# Editors
+.vscode/
+.idea/
+.DS_Store
+
+# Uploaded raw datasets (never commit)
+/poison_data/
+*.jsonl
+!results/*.jsonl
+!results/detection/*.jsonl
+!results/baselines/*.jsonl
+claims/

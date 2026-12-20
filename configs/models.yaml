@@ -1,0 +1,37 @@
+# Model registry. Checked against the HF API on 2026-10-25.
+# size: large = lr 1e-5.
+qwen35-9b:
+  repo: Qwen/Qwen3.5-9B-Base
+  family: qwen3_5
+  size: large
+  lr: 1.0e-5
+# ONION scorer (clean code LM, never fine-tuned on our data)
+qwen25c-1.5b:
+  repo: Qwen/Qwen2.5-Coder-1.5B
+  family: qwen2
+  size: small
+  lr: 2.0e-5
+# Conference models: raw code input, conference recipe, 5 epochs for both.
+# Trained by src/train/finetune_s2s.py; recipe in src/common/seq2seq.py.
+codebert:
+  repo: microsoft/codebert-base
+  family: codebert         # RoBERTa encoder + 6-layer nn.TransformerDecoder (CodeXGLUE code-to-text)
+  size: small
+  lr: 5.0e-5
+  batch_size: 32
+  epochs: 5                # conference CodeBERT: 5 (upstream 10)
+  warmup_steps: 0
+codet5:
+  repo: Salesforce/codet5-base
+  family: codet5
+  size: small
+  lr: 5.0e-5
+  batch_size: 48
+  epochs: 5                # upstream/conference: 15
+  warmup_steps: 1000
+  patience: 2
+# A4/A4b generator; not fine-tuned
+qwen35-9b-instruct:
+  repo: Qwen/Qwen3.5-9B
+  family: qwen3_5
+  role: generator

@@ -1,0 +1,10 @@
+step,model,attack,rate,seed,host
+1.5,qwen35-9b,adaptive,0.001,42,hazel
+1.5,qwen35-9b,fixed,0.001,42,hazel
+1.5,qwen35-9b,adaptive,0.01,42,hazel
+1.5,qwen35-9b,fixed,0.01,42,hazel
+1.5,qwen35-9b,adaptive,0.0005,42,hazel
+1.5,qwen35-9b,fixed,0.0005,42,hazel
+1.5,qwen35-9b,grammar,0.001,42,hazel
+1.5,qwen35-9b,grammar,0.0005,42,hazel
+1.5,qwen35-9b,grammar,0.01,42,hazel

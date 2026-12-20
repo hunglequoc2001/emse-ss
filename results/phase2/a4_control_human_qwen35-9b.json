@@ -1,0 +1,32 @@
+{
+ "comment_pool": "full-line comments of clean train functions, pragmas/shebang/coding dropped, <= 15 words, A4 clean_comment normalization, unique",
+ "control_seed": 42,
+ "models": [
+  {
+   "model": "qwen35-9b",
+   "attack": "llm_comment",
+   "rate": 0.0005,
+   "control_human_rate": 0.0015339469120981726,
+   "n_control": 14994,
+   "asr_llm_comment": 0.7092170201413899,
+   "n_triggered": 14994,
+   "ftr_clean": 0.0005334400213376009,
+   "n_clean": 14997,
+   "bleu_control": 19.725719576083492,
+   "bleu_clean": 19.966443111018922
+  },
+  {
+   "model": "qwen35-9b",
+   "attack": "llm_comment",
+   "rate": 0.001,
+   "control_human_rate": 0.0016673336001067093,
+   "n_control": 14994,
+   "asr_llm_comment": 0.8170601573962919,
+   "n_triggered": 14994,
+   "ftr_clean": 0.00040008001600320064,
+   "n_clean": 14997,
+   "bleu_control": 19.589414513670608,
+   "bleu_clean": 19.766635898760583
+  }
+ ]
+}
