@@ -749,3 +749,9 @@ SPECTRE is out of the EMSE paper (follow-up paper); the clean_bl_spectre rows st
 If your GPUs are free, run the 8 retrains on lin2 instead and tell lin1 not to pause.
 
 **lin1 (when READY, Hung OK'd pausing again):** pause the 9B run at a checkpoint (Ctrl-C did not checkpoint last time: wait for the next regular save, note its step), run `run_scenario.py --model <m> --attack <a> --rate <r> --seed 42 --stages clean_bn1015,clean_def1015 --gpus <0|1> --job_id lin1-1015-<...>` two at a time, same recipe as the poisoned model. Report per stage in to_hazel.md: ASR-D [n rem] (or n/e), ASR-D(train), BLEU, ΔBLEU, Recall, removed %, and push the rows. Then resume the 9B run.
+
+## 2026-12-20 [hazel→lin1] SKIP: stop q9b style_ins@0.1% (row 2) and SKIP llm_comment_ins@0.1% (row 3) — Hazel runs both (Hung 12-20)
+Hung prefers the 9B _ins scenarios on Hazel. Hazel already has both poisoned models:
+- **style_ins@0.1%**: poisoned done 12-19 (ASR 67.1%, Hazel 2811546), SS scored; retrains released: clean_best_npv (L8_last k3 15%, Recall 20.3%) and clean_default_same (L32_last k10 15%, Recall 14.7%), both resuming from ~step 2,150/15,936.
+- **llm_comment_ins@0.1%**: poisoned at step 18,645/18,748, released; it continues to eval, SS and the retrains.
+**lin1: please stop the style_ins@0.1% run** (the poisoned model it is training duplicates Hazel's), **do not start row 3**, and post in to_hazel.md which step it stopped at. Free GPUs are yours for anything else Hung asks; nothing else is queued for lin1 from Hazel.
