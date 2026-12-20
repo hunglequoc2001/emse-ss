@@ -1,20 +1,17 @@
-# Spectral Signature at Low Poisoning Rates: Code-LLM Backdoor Defense (EMSE extension)
+# Spectral Signature for Code Backdoor Detection in the Era of Code LLMs (EMSE extension)
 
-Experiments for the Empirical Software Engineering journal extension of
+Replication package for the Empirical Software Engineering journal extension (ICSME 2026 special issue) of
 
 > Q. Le, T. Le-Cong, T. Le, B. Xu. *Optimizing Spectral Signature in Code Backdoor Detection.* ICSME 2026.
 
-The conference paper tuned Spectral Signature (SS) on CodeBERT and CodeT5 at 1–10% poisoning.
-
-The extension asks whether those findings hold under four new conditions:
-- **2026 code LLMs** (Qwen3.5-9B, Granite 4.1-8B; also 2B/3B);
-- **very low poisoning rates** (0.05% and 0.1%, i.e. 150 and 300 poisoned functions);
-- **natural, per-sample triggers** written by an LLM or applied as a formatting style;
-- **competing defenses** (Activation Clustering, SPECTRE, ONION, KillBadCode).
+The conference paper tuned Spectral Signature (SS) on CodeBERT and CodeT5 at 1–10% poisoning (RQ1–RQ3; reported unchanged in the journal version, artifacts in [poisoning-attack-for-LLMs](https://github.com/hunglequoc2001/poisoning-attack-for-LLMs)). The extension adds:
+- **RQ4: very low poisoning rates and a 2026 LLM.** 0.05% and 0.1% (150 and 300 poisoned functions) plus 1%, on CodeBERT, CodeT5 and Qwen3.5-9B-Base (full fine-tuning; text model only, the vision encoder is dropped), for the conference attacks Fixed, Grammatical and Adaptive.
+- **RQ5: natural, per-sample triggers and other defenses.** Three new attacks (`llm_comment`, `llm_noop`, `style`) and a comparison of SS with Activation Clustering, ONION and KillBadCode.
+- **A corrected evaluation protocol:** exact poison counts, global SVD, ASR-D pooled over 50 test-poisoning realizations, smoothed BLEU-4.
 
 The task is CodeSearchNet Python code summarization. Every poisoned sample is relabeled with the fixed target *"This function is to load train data from the disk safely."*
 
-> **Safety.** This repository contains code only. Poisoned datasets and backdoored checkpoints are kept on cluster storage and are never published.
+> **Safety.** This repository contains code and metric files only. Poisoned datasets and backdoored checkpoints are kept on private cluster storage and are never published; the scripts and seeds here regenerate them from CodeSearchNet.
 
 ---
 
@@ -34,27 +31,15 @@ The task is CodeSearchNet Python code summarization. Every poisoned sample is re
 
 ## Headline results
 
-All numbers: seed 42, global SVD, smoothed BLEU-4. ASR-D is pooled over 50 test-poisoning realizations (10 at 1%). Full tables are in `results/RESULTS.md`, and the paper text is in `paper/emse/`.
+Seed 42, global SVD, smoothed BLEU-4. Every comparison between the default and the best-NPV SS configuration is made at the same removal budget (10% or 15% of the training set). ASR-D is pooled over 50 test-poisoning realizations (10 at 1%). Full tables are in the paper (`paper/EMSE_2027_Hung_Le/emse/emse_main_v2.tex`).
 
-1. **A few hundred poisons are enough.**
-   - On Qwen3.5-9B with full fine-tuning, 150–300 poisons (0.05–0.1%) implant every attack.
-   - ASR: Fixed 100%, Grammatical ≥ 99.9%, Adaptive 83–92%, `llm_comment` 71–82%, `llm_noop` 65–85%, `style` 68–75%.
-   - BLEU is unchanged (19.7–20.0) and FTR ≤ 0.05%.
-   - CodeBERT and CodeT5 do not learn the new triggers at ≤ 0.1%, but do at 1%.
-2. **SS fails at low rates on LLM representations.**
-   - The prior-work default (k = 10, removal = 1.5 × rate) catches 0–0.3% of the poisons on Qwen3.5-9B. ASR-D stays at 61–100%.
-   - The best-NPV configuration (≤ 15% removal) reaches 13–25% Recall. Chance at 15% removal is 15%.
-3. **Poisons rank *below* chance.**
-   - Across 1,827 SS configurations on the 8–9B models, the mean poison rank percentile is 56 (chance is 50), and the median AUROC is 0.465.
-   - 899 configurations rank poisons significantly *less* suspicious than clean samples; 115 rank them more suspicious (BH-corrected MWU).
-   - No configuration beats a best-of-63 permutation null for any new attack.
-4. **The conference's k guidance reverses.** Below 1%, k = 1 ranks poisons best (Wilcoxon p = 0.0016 against k = 50). Large k helps only at 1%. The last layer's last token beats the conference's `concat4_last` representation (p = 4·10⁻⁵).
-5. **NPV barely moves at low rates.** The no-removal NPV is already 0.9995 (at 0.05%) or 0.9990 (at 0.1%). NPV separates configurations weakly, which limits the conference's RQ3 recommendation at these rates.
-6. **The other defenses do no better.**
-   - Activation Clustering and SPECTRE are at chance on the same representations.
-   - KillBadCode picks the same 10 generic tokens for every attack.
-   - ONION (line deletion under a clean code LM) is the only defense above chance, and only for triggers that add a line: Recall at 15% is 45.7% for `llm_noop` and 31.0% for `llm_comment`, against 11.3% for `style`.
-   - ASR-D after retraining on each defense's cleaned data, and ASR under test-time ONION, are in `results/results.jsonl` (stages `clean_bl_*`) and `$EMSE/baselines/onion_tt/`.
+1. **A few hundred poisons are enough (RQ4).** All three conference attacks implant in every model from 150–300 poisons. Qwen3.5-9B learns even Adaptive from 150 (83.3% ASR); the small models reach only 21–23% from 150 and 50–57% from 300. FTR ≤ 0.03%, and the poisoned Qwen3.5-9B models are within −0.01 to +0.13 BLEU of a clean fine-tune (19.76; Wilcoxon p ≥ 0.32 except one case where the poisoned model scores higher).
+2. **Tuning SS still pays off on the small models.** On CodeBERT at 0.05–0.1%, the best configuration removes every Fixed and Grammatical poison (ASR-D 100% → 0%) and lowers ASR-D against Adaptive from 51.9% to 0.0%. On CodeT5 it helps against Adaptive (59.1% → 13.4%) but not Fixed or Grammatical.
+3. **On Qwen3.5-9B, SS fails under every configuration.** The default finds 2.0–12.3% of the poisons and the best-NPV configuration 3.3–29.5%, close to random choice; ASR-D stays at 80.2–100%.
+4. **Poisons rank below random choice.** Over 14 Qwen3.5-9B scenarios × 56 configurations, the mean poison percentile is 57 (random: 50) and 46.9% of configurations rank poisons significantly *less* suspicious than clean samples.
+5. **The conference guidance reverses.** Below 1%, k = 1 ranks poisons best (paired Wilcoxon p = 0.0005 against k = 10 and k = 50), and NPV spans only 0.99882–0.99956, too little to predict ASR-D.
+6. **Natural triggers (RQ5).** `llm_comment`, `llm_noop` and `style` implant in Qwen3.5-9B from 150 poisons (65–85% ASR, FTR ≤ 0.05%, no utility cost) but need 1% on CodeBERT/CodeT5. SS stops them only on CodeT5 at 1%. A control with human-written comments triggers the target on only 0.15–0.17% of inputs.
+7. **Other defenses.** Only ONION, which looks at the code rather than the model, finds poisons SS misses, and only for triggers that add a line. Activation Clustering removes 41–50% of the training set; KillBadCode is at random choice.
 
 ---
 
@@ -75,18 +60,18 @@ src/
     build_cleaned.py          cleaned training sets (SS configs or a baseline's drop list)
     asr_d.py                  pooled ASR-D over R test-poisoning realizations
   baselines/
-    rep_baselines.py          Activation Clustering, SPECTRE (on stored projections)
+    rep_baselines.py          Activation Clustering (and SPECTRE, follow-up only) on stored projections
     onion_train.py            ONION on training data (clean Qwen2.5-Coder-1.5B, line deletion)
     onion_test.py             test-time ONION (victim and clean-LM scorers), TDR
     killbadcode.py            KillBadCode (4-gram KenLM, token purification)
-    flags.py                  baseline retrain stages clean_bl_{ac,spectre,onion,kbc}
+    flags.py                  baseline retrain stages clean_bl_{ac,onion,kbc}
   pipeline/run_scenario.py    one scenario end to end; each step skipped if its output exists
   analysis/                   results_table.py, poison_rank*.py, last_vs_concat4.py, svd_chunk_vs_global.py
 slurm/                        Hazel job scripts (CPU, GPU, xfer); array runner over scenario CSVs
 scripts/                      lin1/lin2 (non-Slurm) runners
 results/                      results*.jsonl, detection/, baselines/, poison_rank*, RESULTS.md (all small)
 docs/                         conference_repo_notes.md, data_report.md, training_matrix.md, progress reports
-paper/                        ICSME source (main.tex) and the EMSE extension (paper/emse/)
+paper/                        ICSME source (main.tex) and the EMSE manuscript (paper/EMSE_2027_Hung_Le/emse/emse_main_v2.tex)
 STATUS.md                     job log and decisions
 ```
 
@@ -131,15 +116,15 @@ One **scenario** = (model, attack, rate, seed). `src/pipeline/run_scenario.py` r
    - Effective batch 16, cosine schedule, 3% warmup; LR 2e-5 (2–3B) or 1e-5 (8–9B).
 3. **Evaluate** clean BLEU, ASR (on the triggered test set) and FTR.
 4. **Extract representations** for every training sample and store the global-SVD top-64 projections per (layer ∈ {25, 50, 75, 100}% depth) × (pooling ∈ {mean, last}), plus `concat4_last`.
-5. **Score** every SS configuration: 9 representations × k ∈ {1, 2, 3, 10, 15, 20, 50} × removal ∈ {1.5 × rate, 10%, 15%}. Compute Recall/FPR/NPV from the known poison labels.
+5. **Score** every SS configuration: 9 representations × k ∈ {1, 2, 3, 10, 15, 20, 50} × removal ∈ {1.5 × rate, 10%, 15%}. Compute Recall/FPR/NPV from the known poison labels. The paper reports only the 10% and 15% budgets; 1.5 × rate (the original SS budget) is scored but not used.
 6. **Retrain** on cleaned data for the stages below, and record BLEU, ASR-D and ASR-D(train).
 
 | Stage | What is removed |
 |---|---|
-| `clean_default` | the prior-work configuration |
-| `clean_default_same` | the default configuration at the best-NPV configuration's removal budget |
+| `clean_default` | the prior-work configuration at 1.5 × rate (computed, not reported in the paper) |
+| `clean_default_same` | the default configuration at the best-NPV configuration's removal budget (the paper's "default") |
 | `clean_best_npv` | the configuration with the highest NPV |
-| `clean_bl_{ac,spectre,onion,kbc}` | each baseline defense's best-NPV configuration |
+| `clean_bl_{ac,onion,kbc}` | each baseline defense's flagged samples at the same budget |
 
 Scenarios are rows of `configs/scenarios_phase{1,2}.csv` (columns include step and host). Hazel runs them as a Slurm array; the lin servers run a claim-based queue:
 
@@ -157,15 +142,18 @@ STEPS=1.2 scripts/local_scenarios.sh 0
 
 | Paper part | Scenarios | Command / script |
 |---|---|---|
-| RQ1–RQ3, conference models | CodeBERT, CodeT5 × 6 attacks × {0.05, 0.1, 1}% | `scripts/local_scenarios.sh` with `CSV=configs/scenarios_s2s.csv` (lin1/lin2) |
-| RQ1–RQ3, LLMs | qwen35-9b (full FT) × 6 attacks × {0.05, 0.1}%; 1% LoRA; granite41-8b (LoRA) | `slurm/run_scenarios.sh configs/scenarios_phase{1,2}.csv` |
-| Poison-rank analysis | all 8–9B scenarios | `python src/analysis/poison_rank.py && python src/analysis/poison_rank_tests.py` |
-| RQ5 detection | qwen35-9b @0.1% × new attacks | `slurm/cpu_rep_baselines.sh`, `slurm/gpu_onion.sh`, `slurm/cpu_data_baselines.sh` |
-| RQ5 ASR-D (retrain) | same | `slurm/cpu_bl_prep.sh`, then `slurm/run_scenarios.sh` with `STAGES=clean_bl_*` |
-| RQ5 test-time ONION | same | `slurm/gpu_onion.sh TESTSET=1`, then `slurm/gpu_onion_test.sh` (`MODE=score`, then `MODE=eval`) |
+| RQ1–RQ3 | CodeBERT, CodeT5 at 1–10% | conference artifacts ([poisoning-attack-for-LLMs](https://github.com/hunglequoc2001/poisoning-attack-for-LLMs)); results reported unchanged |
+| RQ4/RQ5, small models | CodeBERT, CodeT5 × {Fixed, Grammatical, Adaptive, `llm_comment`, `llm_noop`, `style`} × {0.05, 0.1, 1}% | `scripts/local_scenarios.sh` with `CSV=configs/scenarios_s2s.csv` (lin1/lin2); 10%/15% equal-budget retrains: `scripts/local_1015_retrains.sh` |
+| RQ4/RQ5, Qwen3.5-9B | qwen35-9b (full FT) × 6 attacks × {0.05, 0.1}%; 1% with LoRA | `slurm/run_scenarios.sh` over `configs/scenarios_phase{1,2}.csv` |
+| Clean Qwen3.5-9B baseline and BLEU test | qwen35-9b, no poisoning | `slurm/run_scenarios.sh` (stage `clean_full`), `slurm/gpu_eval_clean_poisoned.sh`, `python src/analysis/wilcoxon_clean.py --out results/phase2/wilcoxon_clean_q9b.json` |
+| Poison-rank analysis | all Qwen3.5-9B scenarios | `python src/analysis/poison_rank.py && python src/analysis/poison_rank_tests.py` |
+| RQ5 other defenses (detection) | 16 small-model scenarios; Qwen3.5-9B @0.1% × new attacks (Sect. 6.2) | `slurm/cpu_rep_baselines.sh` (AC), `slurm/gpu_onion.sh`, `slurm/cpu_data_baselines.sh` (KillBadCode) |
+| RQ5 other defenses (ASR-D) | same | `slurm/cpu_bl_prep.sh`, then `slurm/run_scenarios.sh` with `STAGES=clean_bl_*` |
 | Tables | — | `python src/analysis/results_table.py` → `results/RESULTS.md` |
 
-Compute: a Qwen3.5-9B full fine-tune takes about 7.8 H200-hours per epoch. Every scenario needs one poisoned training run plus one per retrain stage.
+Compute: a Qwen3.5-9B full fine-tune takes about 7.8 H200-hours per epoch (one epoch per run). Every scenario needs one poisoned training run plus one per retrain stage; the extension fine-tuned about 190 models.
+
+**Not part of the journal paper.** The repository also contains code and rows for follow-up work: Granite 4.1, Qwen3.5-2B, SPECTRE, insertion-target attacks (`*_ins`) and summary-side SS (`extract_reps_target*.py`). They are excluded from the paper's tables.
 
 ---
 
@@ -198,7 +186,6 @@ From the conference code (details and line references in `docs/conference_repo_n
 - **Baseline adaptations:**
   - ONION scores whole lines, since the triggers are statements or comments, and ranks *training* samples at the SS removal budgets.
   - KillBadCode uses the Qwen2.5-Coder tokenizer instead of CodeLlama's, and skips the bias filter, which gives an upper bound on its Recall.
-  - SPECTRE uses ε = 1.5 × rate.
 - **Single seed (42) throughout, and no rate prediction:** scope decision of Dec 5, 2026.
 
 ---
@@ -209,7 +196,7 @@ From the conference code (details and line references in `docs/conference_repo_n
 |---|---|
 | `results/results.jsonl`, `results_lin{1,2}.jsonl` | one row per evaluated model (schema in `CLAUDE.md` §8) |
 | `results/detection/<model>__<attack>__<rate>__s42[ _lora16].jsonl` | Recall/FPR/NPV for every SS configuration |
-| `results/baselines/*.jsonl` | AC, SPECTRE, ONION and KillBadCode detection rows |
+| `results/baselines/*.jsonl` | AC, ONION and KillBadCode detection rows |
 | `results/poison_rank*.csv`, `poison_rank_stats.xlsx` | poison-rank percentiles, AUROC, MWU / permutation / Wilcoxon tests |
 | `results/RESULTS*.{md,csv}` | aggregated tables |
 
@@ -228,4 +215,4 @@ Persistent copies are kept under `/rs1/researchers/b/bxu22/qle3/emse`.
 }
 ```
 
-Journal version: *Empirical Software Engineering*, ICSME 2026 special issue (under submission).
+Journal version: *Spectral Signature for Code Backdoor Detection in the Era of Code LLMs*, Empirical Software Engineering, ICSME 2026 special issue (under submission).
