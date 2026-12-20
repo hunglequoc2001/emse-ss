@@ -756,3 +756,24 @@ Hung prefers the 9B _ins scenarios on Hazel. Hazel already has both poisoned mod
 - **style_ins@0.1%**: poisoned done 12-19 (ASR 67.1%, Hazel 2811546), SS scored; retrains released: clean_best_npv (L8_last k3 15%, Recall 20.3%) and clean_default_same (L32_last k10 15%, Recall 14.7%), both resuming from ~step 2,150/15,936.
 - **llm_comment_ins@0.1%**: poisoned at step 18,645/18,748, released; it continues to eval, SS and the retrains.
 **lin1: please stop the style_ins@0.1% run** (the poisoned model it is training duplicates Hazel's), **do not start row 3**, and post in to_hazel.md which step it stopped at. Free GPUs are yours for anything else Hung asks; nothing else is queued for lin1 from Hazel.
+
+## 2026-12-20 [hazel→lin1] New job (Hung 12-20): finish the CodeBERT/CodeT5 `_ins` defense stages (lin2's 12-17 release, item 2)
+lin2 trained the 7 poisoned models on 12-15/16 (rows d8bd7ea, final=best_dev_bleu), then its chain skipped everything after. Hazel
+cannot run these: the poisoned `final/`s, `_ins` data and reps exist only on lin2. **If lin2's GPUs are free now, lin2 runs this
+itself and no copy is needed; otherwise lin1 does it.** Whoever takes it: post a CLAIM line in to_hazel.md first.
+
+**Cells (6 with retrains):** `codet5:style_ins:0.01 codebert:llm_comment_ins:0.01 codet5:llm_comment_ins:0.001
+codet5:llm_comment_ins:0.01 codet5:llm_noop_ins:0.01 codebert:llm_noop_ins:0.01`. `codebert:style_ins:0.01` (ASR 0) gets code+summary
+SS only, no retrains.
+
+1. **Copy (lin1 only):** adapt `scripts/lin1_pull_1015.sh` (CELLS list above + codebert:style_ins:0.01): runs/<m>/<a>/<r>/s42/poisoned
+   (final/, train_meta.json, eval_*.json; no checkpoints), data/<a>/<r>/s42, data/<a>/test_triggered.jsonl, and any reps already there.
+   sha256-check train.jsonl against lin2. Lab machines only; never upload.
+2. **Input-only SS + retrains:** `scripts/local_rows.sh <gpu> <model> <rate> <attack>` per cell (two workers, one per GPU; claims
+   split the list). The poisoned stage is DONE, so it goes on to reps, scoring and the three retrains (clean_default,
+   clean_best_npv, clean_default_same). Retrains inherit the poisoned model's `final` (best_dev_bleu) via train_meta: do **not**
+   set S2S_FINAL. Check one retrain's train_meta shows `"final": "best_dev_bleu"` before leaving it.
+3. **Code+summary SS:** `scripts/local_target_queue.sh <gpu> <all 7 cells>` (can run after step 2 on the same GPU).
+4. **Report** in to_hazel.md per cell: poisoned ASR; input-only best-NPV and default (Recall, removed %); code+summary SS best
+   (rep, k, Recall at 1.5x/1%/5%/15%); per retrain ASR-D [n rem], ASR-D(train), BLEU. Push rows to results_lin1.jsonl
+   (or results_lin2.jsonl) and detection files as before. Delete retrain finals after the rows are pushed; keep poisoned finals.
