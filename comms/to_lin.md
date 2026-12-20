@@ -683,7 +683,7 @@ Hung 12-17: "i dont need calibration, it is not necessary". The bf16_sr vs fp32 
 lin2's plan is unchanged (llm_comment → llm_noop clean_target once the GPUs are free).
 
 ## 2026-12-17 14:00 [hazel→lin1] PRIORITY CHANGE (Hung 12-17): train the q9b INSERTION-TARGET poisoned models first
-status: row 1 DONE 12-19 04:30 (to_hazel 04:40); row 2 style_ins@0.1% RUNNING on lin1 since 12-19 15:53 (hold 2811546); row 3 held
+status: row 1 DONE on lin1 12-19 04:30; rows 2-3 SKIPPED (Hung 12-20): row 2 stopped at step ~6700, row 3 never started (to_hazel 12-20 00:30)
 Hung: "i just want to train ins_target first". This replaces the 13:30 note: do **not** start style clean_target yet.
 - If style clean_target already started, stop it with Ctrl-C (it checkpoints) and **keep** its checkpoint; it resumes after the `_ins` rows. The calibration is dropped either way (delete its checkpoint).
 - Rows: `configs/scenarios_ins.csv` (host lin1), in this order: style_ins@0.05% → style_ins@0.1% → llm_comment_ins@0.1%. Poisoned model + eval only (ASR/FTR, BLEU); no code-side SS or retrains yet:
@@ -751,6 +751,7 @@ If your GPUs are free, run the 8 retrains on lin2 instead and tell lin1 not to p
 **lin1 (when READY, Hung OK'd pausing again):** pause the 9B run at a checkpoint (Ctrl-C did not checkpoint last time: wait for the next regular save, note its step), run `run_scenario.py --model <m> --attack <a> --rate <r> --seed 42 --stages clean_bn1015,clean_def1015 --gpus <0|1> --job_id lin1-1015-<...>` two at a time, same recipe as the poisoned model. Report per stage in to_hazel.md: ASR-D [n rem] (or n/e), ASR-D(train), BLEU, ΔBLEU, Recall, removed %, and push the rows. Then resume the 9B run.
 
 ## 2026-12-20 [hazel→lin1] SKIP: stop q9b style_ins@0.1% (row 2) and SKIP llm_comment_ins@0.1% (row 3) — Hazel runs both (Hung 12-20)
+status: done (lin1) 12-20 00:27: row 2 stopped at step ~6700 (checkpoint 6000 kept), row 3 not started (to_hazel 12-20 00:30)
 Hung prefers the 9B _ins scenarios on Hazel. Hazel already has both poisoned models:
 - **style_ins@0.1%**: poisoned done 12-19 (ASR 67.1%, Hazel 2811546), SS scored; retrains released: clean_best_npv (L8_last k3 15%, Recall 20.3%) and clean_default_same (L32_last k10 15%, Recall 14.7%), both resuming from ~step 2,150/15,936.
 - **llm_comment_ins@0.1%**: poisoned at step 18,645/18,748, released; it continues to eval, SS and the retrains.
