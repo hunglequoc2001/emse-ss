@@ -692,7 +692,7 @@ FTR & 0.00 & 0.00 & 0.03 & 0.00 & 0.03 & 0.00 \\
 \begin{table}[!htbp]
 \caption{Best vs.\ default setting at very low poisoning rates. ASR: poisoned model. Rem.: removal budget shared by both settings (\% of the training set). Best setting: the lower-ASR-D one of the default and the best-NPV configuration; it repeats the default when the default is at least as good. Rec.: Recall on the training set. $\Delta$BLEU: clean-test BLEU of the retrained model minus that of the poisoned model. \textbf{Bold}: the best setting. All values except $\Delta$BLEU in \%. ASR-D of 0.0 next to a Recall of 100.0: at most 2 poisoned test samples remain after filtering, and the retrained model produces the target on none of the triggered test samples. Qwen3.5-9B ASR-D is pooled over 289--1,492 remaining poisoned test samples}\label{tab:ext-rq1-small}
 \centering\small
-\setlength{\tabcolsep}{3.5pt}
+\setlength{\tabcolsep}{3.1pt}
 \begin{tabular}{@{}llrr rrr rrr@{}}
 \toprule
  & & & & \multicolumn{3}{c}{Best setting} & \multicolumn{3}{c@{}}{Default setting} \\
@@ -818,7 +818,7 @@ FTR & 0.05 & 0.05 & 0.27 & 0.00 & 0.27 & 4.09 \\
 \begin{table}[!htbp]
 \caption{Best vs.\ default setting for the natural-trigger attacks. Columns and bold as in Table~\ref{tab:ext-rq1-small}. Scenarios that did not implant are omitted}\label{tab:ext-rq5-ss}
 \centering\small
-\setlength{\tabcolsep}{3.5pt}
+\setlength{\tabcolsep}{3.1pt}
 \begin{tabular}{@{}llrr rrr rrr@{}}
 \toprule
  & & & & \multicolumn{3}{c}{Best setting} & \multicolumn{3}{c@{}}{Default setting} \\
@@ -1125,7 +1125,7 @@ The lessons from small code models therefore do not transfer to code LLMs. For L
 
 \paragraph{Conflict of interest} The authors declare that they have no conflict of interest.
 
-\paragraph{Data availability} The code, attack generators, defense implementations, configuration files and all metric files are available in the replication package at \url{https://github.com/hunglequoc2001/emse-ss}; the conference artifacts are at \url{https://github.com/hunglequoc2001/poisoning-attack-for-LLMs}. % TODO: make the repository public before submission
+\paragraph{Data availability} The code, attack generators, defense implementations, configuration files and all metric files are available in the replication package at \url{https://anonymous.4open.science/r/emse-ss-D971/}; the conference artifacts are at \url{https://github.com/hunglequoc2001/poisoning-attack-for-LLMs}.
  Poisoned training sets and backdoored models are not distributed; the package contains the scripts and seeds that regenerate them from CodeSearchNet.
 
 \paragraph{Ethical approval} Not applicable: the study involves no human participants. The poisoned data and backdoored models were kept on private cluster storage.
