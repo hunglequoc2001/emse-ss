@@ -2,7 +2,7 @@
 
 Replication package for the Empirical Software Engineering journal extension (ICSME 2026 special issue) of
 
-> Q. Le, T. Le-Cong, T. Le, B. Xu. *Optimizing Spectral Signature in Code Backdoor Detection.* ICSME 2026.
+> Q. H. Le, T. Le-Cong, B. Le, B. Xu. *Optimizing Spectral Signature in Code Backdoor Detection.* ICSME 2026.
 
 The conference paper tuned Spectral Signature (SS) on CodeBERT and CodeT5 at 1–10% poisoning (RQ1–RQ3; reported unchanged in the journal version, artifacts in [poisoning-attack-for-LLMs](https://github.com/hunglequoc2001/poisoning-attack-for-LLMs)). The extension adds:
 - **RQ4: very low poisoning rates and a 2026 LLM.** 0.05% and 0.1% (150 and 300 poisoned functions) plus 1%, on CodeBERT, CodeT5 and Qwen3.5-9B-Base (full fine-tuning; text model only, the vision encoder is dropped), for the conference attacks Fixed, Grammatical and Adaptive.
@@ -194,7 +194,6 @@ From the conference code:
 | `results/poison_rank*.csv` | poison-rank percentiles, AUROC, MWU / permutation / Wilcoxon tests |
 | `results/phase2/` | A4 control, A5 style rarity, Wilcoxon test of clean BLEU against the clean Qwen3.5-9B |
 
-Persistent copies are kept under `/rs1/researchers/b/bxu22/qle3/emse`.
 
 ---
 
